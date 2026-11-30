@@ -94,6 +94,7 @@ def test_antigravity_gemini_key_is_an_optional_explicit_secret() -> None:
         ("1.4.2", {"toolPermission": "always-proceed"}),
         ("1.4.12", {"agentMode": "auto", "toolPermission": "always-proceed"}),
         ("1.5.17", {"agentMode": "auto", "toolPermission": "always-proceed"}),
+        ("1.5.20", {"agentMode": "auto", "toolPermission": "always-proceed"}),
     ],
 )
 def test_antigravity_settings_seed_sets_auto_agent_mode_from_1_4_12(

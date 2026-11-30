@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: integrating 2026-11-27. The SDK fix and live component validation passed on the fix branch. Owner release merge is next.
+State: active 2026-11-30; fast-forwarded `ws-component-catalog/version-upgrades` to `origin/release-0.3.1` (`7ba21368`, after PR #78 and RC4 merged), re-checked all 14 catalog components on `linux-amd64`, and upgraded `antigravity-cli` (`1.5.17` → `1.5.20`, matrix `embedded-37`) targeting `release-0.3.1`; `gh` and `gcloud` queued next
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-component-catalog/rc4-sdk-links` from release `85b2e078`. Previous `ws-component-catalog/version-upgrades` integrated through PR #74.
+Branch association: `ws-component-catalog/version-upgrades` from `origin/release-0.3.1` (`7ba21368`). Previous `ws-component-catalog/rc4-sdk-links` integrated through PR #78 and `ws-component-catalog/version-upgrades` slice through PR #74.
 
 Integration target: `release-0.3.1`
 
@@ -34,6 +34,13 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+- 2026-11-30. Fast-forwarded `ws-component-catalog/version-upgrades` to `origin/release-0.3.1` (`7ba21368`, after PR #78 merged into `release-0.3.1` at `b32ab2fa` / `v0.3.1-rc4` and propagated to `main` via PR #77 at `86008370`). Re-checked all 14 catalog components against live upstream discovery channels for `release-0.3.1` (`embedded-36` → `embedded-37`):
+  - **1 component upgraded on `linux-amd64`:**
+    - `antigravity-cli`: `1.5.17` → **`1.5.20`** (vendor manifest SHA-512, downloaded `cli_linux_x64.tar.gz` SHA-256 `7a29d559...`, and extracted binary `--version` verified).
+  - **13 components confirmed at latest upstream version (`no update needed`):**
+    - `codex` (`0.172.0`), `claude-code` (`2.1.332`), `vscode` (`1.148.0`), `codium` (`1.143.17232`), `pycharm` (`2026.3.0.2`), `intellij` (`2026.3.0.1`), `rider` (`2026.3.0.2`), `eclipse` (`2026-09-R`), `xfce4-terminal` (`1.1.3`), `dotnet-sdk` (`11.0.100`), `graphviz` (`16.1.2`), `playwright` (`1.65.2`), and `postgresql-client` (`16`).
+  - Regenerated all 12 golden lock files under `devcapsule-src/tests/resources/golden_locks/` for `embedded-37`.
 
 - 2026-11-25. Completed the `release-0.3.1` `linux-amd64` all-component version-upgrades sweep (`embedded-35` → `embedded-36`) on `ws-component-catalog/version-upgrades` off `origin/release-0.3.1` (`82a83b9a`):
   - **10 components upgraded on `linux-amd64` (with `linux-arm64` pins intentionally left untouched per owner direction because no `linux-arm64` test environment is available here):**
@@ -294,9 +301,7 @@ No release or website publishing.
 
 ## Planned Next Step
 
-Owner merges `ws-component-catalog/rc4-sdk-links` into `release-0.3.1`. Maintenance then validates the release revision and propagates it to main for RC4. The owner selected component-catalog to take the blocking SDK correction on November 27. After that correction, resume the optional component work. Earlier sequence follows.
-
-1. Open and merge the `ws-component-catalog/version-upgrades` → `release-0.3.1` pull request for the `linux-amd64` version-upgrades sweep (`embedded-36`) and all-components instantiation integration test.
+1. Open and merge the `ws-component-catalog/version-upgrades` → `release-0.3.1` pull request for the `linux-amd64` catalog refresh (`embedded-37`, `antigravity-cli` `1.5.20`), or continue directly with `gh` and `gcloud` on this branch per owner direction.
 2. Implement `gh` (GitHub CLI) and `gcloud` (Google Cloud CLI) as available optional components targeting `release-0.3.1`.
 3. Existing rollback, pin recovery, and proposal-export questions remain in Open Threads.
 
