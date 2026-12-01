@@ -54,4 +54,5 @@ Deliver [Work Order: Project Initialization Profiles (`--profile static-web`)](.
 
 - [Current status](CURRENT-STATUS.md) — active state, tasks, and open threads
 - [Project initialization profiles work order](../../work-orders/2026-12-01-project-profiles.md) — binding scope and six owner decisions
+- [Work-order review brief](evidence/2026-12-01-work-order-review-brief.md) — `claude-fable-5-2` (`--effort high`) review instructions
 - [Intake dispositions](intake-dispositions.md) and [intake](intake/README.md) — coordination queue and log
