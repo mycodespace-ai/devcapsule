@@ -4,7 +4,7 @@ Mnemonic: `project-profiles`
 
 Start date: 2026-12-01
 
-State: active 2026-12-01; work-order review by `claude-fable-5-2` (`--effort high`) completed (`PROCEED TO SLICE 1`, [assessment](evidence/2026-12-01-work-order-review.md)); implementing Slice 1 next
+State: active 2026-12-01; Slice 1 implemented and local gates green (`nox -s build` + `test_project_profiles.py`); opening PRn and starting `claude-fable-5-2` (`--effort high`) Pair Review (`PRn.1`) next
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -14,7 +14,7 @@ Integration target: `release-0.3.1`
 
 Delivery method: pull request, merge commit; Pair Review with Claude Code (`claude-fable-5-2`, `--effort high`); owner merges PRn
 
-Requirements: `R-PRODUCT-001`, `R-PRODUCT-002`, `R-PRODUCT-004`, `R-CONFIG-001`, `R-GIT-001`, `R-DOCS-002`, and proposed `R-PROFILE-001`
+Requirements: `R-PRODUCT-001`, `R-PRODUCT-002`, `R-PRODUCT-004`, `R-CONFIG-001`, `R-GIT-001`, `R-DOCS-002`, and `R-PROFILE-001`
 
 ## Goal
 
@@ -22,6 +22,12 @@ Deliver [Work Order: Project Initialization Profiles (`--profile static-web`)](.
 
 ## Current State
 
+- 2026-12-01. Implemented Slice 1 (`devcapsule/profiles.py`, `devcapsule/assets/project_profiles/static_web/*`, `ManifestPreset` in `configuration/operations.py`, `--profile` + slot `help`/`list`/`?` queries in `commands/project.py`, `noxfile.py` smoke checks, `R-PROFILE-001`, `docs/your-project/new-project.md`, `devcapsule-src/README.md`, `tests/unit/devcapsule/test_profiles.py`, `tests/unit/devcapsule/configuration/test_operations.py`, and `tests/integration/test_project_profiles.py`):
+  - Local gates passed: `nox -s build` (`build`: 3,421 unit tests, `mypy` on 381 files, `0` convention breaches, CLI smoke, PEX build + smoke, and `website` content contract across 249 pages; `webconsole`: 474 tests + `mypy` on 9 files) and `pytest -m integration tests/integration/test_project_profiles.py` (6 passed, including real PTY prompt sequence and Playwright Chromium desktop/mobile/overflow verification).
+  - Implementation judgments recorded for review:
+    1. When `ManifestPreset` is active on a fresh initialization, `_elicit_owner_selection` suppresses the personal default-agent (`antigravity-agent`) prompt even when the user overrides `--offer` (such as `--offer codex-agent` or `--offer none`), because `--profile` already settles the agent selection explicitly.
+    2. When a user declines the host Git identity (`no`), `git-user-name` and `git-user-email` require explicit non-empty answers rather than falling back to the declined host values on an empty `Enter`.
+    3. `docs/your-project/new-project.md` carries the user-facing `--profile static-web` and slot-query documentation on `release-0.3.1` (`R-DOCS-002`, `R-PRODUCT-002`), verified against `website` `check:content`.
 - 2026-12-01. Completed the `claude-fable-5-2` (`--effort high`, session `de05868c-321f-4b9b-b70c-61dfb6393a70`, exit `0`) review of [the work order](../../work-orders/2026-12-01-project-profiles.md) ([assessment](evidence/2026-12-01-work-order-review.md)):
   - Verdict: **`PROCEED TO SLICE 1`** (zero contradictions among the six owner decisions; zero manifest/lock/checkout schema changes).
   - Incorporated twenty-one technical remedies (`T1`–`T21`: pre-`argparse` and in-capsule slot-query handling, strict consent-first write ordering before `git init`/`site/`, `ManifestPreset` on `InitializeRequest` decoupling manifest host recommendations from `--authorize` checkout overrides, non-destructive standing-project re-runs, canonical `--require` merging and `--offer` replacement, `_with_default_agent` guard when policy already offers/requires `antigravity-agent`, `check.py.asset` packaging for `mypy` + wheel/PEX, and legacy-test-mirror avoidance) and two platform disclosures (`N1` `linux-arm64` `--unverified` requirement; `N2` macOS Docker Desktop bridge substitution).
@@ -45,7 +51,7 @@ Deliver [Work Order: Project Initialization Profiles (`--profile static-web`)](.
 ## Open Threads
 
 - **Awaiting the human:** None during work-order review and Slice 1 implementation unless `claude-fable-5-2` surfaces a product contradiction.
-- **Weighed and unresolved:** Exact placement of user documentation (`docs/your-project/new-project.md` vs `docs/getting-started/first-session.md`) will be checked against existing `docs/` structure before Slice 1.
+- **Weighed and unresolved:** None; `docs/your-project/new-project.md` was selected as the canonical user-facing location and passed `website` `check:content`.
 - **Deliberately not preserved:** The raw `website` gitlink pointer difference in the checkout (`3de4a110` vs `eb253238`) is left unstaged and untouched per `WORKFLOW-LOCAL.md`.
 
 ## Workstream Document Index
