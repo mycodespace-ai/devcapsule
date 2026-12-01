@@ -6,6 +6,8 @@ Start date: 2026-12-01
 
 State: active 2026-12-01; workstream opened from [work order `2026-12-01-project-profiles.md`](../../work-orders/2026-12-01-project-profiles.md) targeting `release-0.3.1`; work-order review with `claude-fable-5-2` (`--effort high`) next before Slice 1 implementation
 
+Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
+
 Branch association: `ws-project-profiles/v1` from `origin/release-0.3.1` (`c226c47d`)
 
 Integration target: `release-0.3.1`
@@ -52,4 +54,5 @@ Deliver [Work Order: Project Initialization Profiles (`--profile static-web`)](.
 
 - [Current status](CURRENT-STATUS.md) — active state, tasks, and open threads
 - [Project initialization profiles work order](../../work-orders/2026-12-01-project-profiles.md) — binding scope and six owner decisions
+- [Work-order review brief](evidence/2026-12-01-work-order-review-brief.md) — `claude-fable-5-2` (`--effort high`) review instructions
 - [Intake dispositions](intake-dispositions.md) and [intake](intake/README.md) — coordination queue and log
