@@ -107,6 +107,7 @@ from devcapsule.profiles import (
     InitOptions,
     ProfileHostFacts,
     ProfileInitializeReport,
+    check_starter_destinations,
     elicit_git_identity,
     init_slot_queries,
     install_starter_files,
@@ -391,8 +392,7 @@ class ProjectInitCommand(Command):
                 cls._configure_options(probe, platform_type=str)
                 probe.parse_args(tokens)
                 runnable = Platform.runnable()
-                matrix = MATRICES[runnable[0]] if runnable else MATRICES[Platform.LINUX_AMD64]
-                print(render_slot_query(queries, matrix=matrix, runnable_platforms=runnable))
+                print(render_slot_query(queries, matrix=MATRICES[runnable[0]], runnable_platforms=runnable))
                 return 0
         return super().invoke(prog, argv, context)
 
@@ -436,13 +436,12 @@ def _run_profile_init(
     context: object | None,
     answers: tuple[ProvidedAnswer, ...],
 ) -> int:
-    from devcapsule.platforms import Platform, UnsupportedPlatformError
+    from devcapsule.configuration.storage import project_platform
     from devcapsule.resolution_matrix import MATRICES
 
     directory = _project_context(context).target_path()
     facts, git_executable = _gather_profile_host_facts(directory)
-    selected_platform = arguments.platform or Platform.current()
-    matrix = MATRICES[selected_platform]
+    matrix = MATRICES[arguments.platform or project_platform(directory)]
     plan = plan_profile_initialization(
         InitOptions(
             profile=arguments.profile,
@@ -462,6 +461,8 @@ def _run_profile_init(
         facts,
         matrix,
     )
+    # Every refusal that needs no answer comes before the first question and the first write.
+    check_starter_destinations(directory, plan.profile.materializer.files)
     git_identity, git_identity_action = elicit_git_identity(
         Elicitor(interactive=facts.interactive),
         facts,
@@ -506,14 +507,6 @@ def _run_profile_init(
     )
     resolved = resolve_checkout(directory) if should_resolve else None
 
-    effective_platform: Platform | None = selected_platform
-    if initialized is not None:
-        lock_label = initialized.lock_path.name.removeprefix("devcapsule.").removesuffix(".lock")
-        try:
-            effective_platform = Platform.parse(lock_label)
-        except UnsupportedPlatformError:
-            effective_platform = selected_platform
-
     report = ProfileInitializeReport(
         profile_name=plan.profile.name,
         git_repository_action=git_repository_action,
@@ -525,7 +518,8 @@ def _run_profile_init(
         notes=profile_runtime_notes(
             plan.profile,
             host_os=sys.platform,
-            platform=effective_platform,
+            # The platform of the lock this checkout runs, now that the lock stands.
+            platform=project_platform(directory),
         ),
     )
     print(report.render())

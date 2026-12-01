@@ -339,7 +339,13 @@ class InitializeReport:
     # None when the owner's checkout has no IDE yet: nothing to resolve.
     resolve: ResolveReport | None
 
-    def render(self) -> str:
+    def summary_lines(self) -> list[str]:
+        """What was authored, locked and recorded: every line of the report before the resolution.
+
+        A caller that goes on to change the project, such as a profile that
+        bootstraps the workflow, prints these and then its own final
+        resolution and next step.
+        """
         required = " ".join(self.required) or "none"
         lines = [
             f"Migrated {self.manifest_path} to schema 2; the leading comment block is kept, other comments are not."
@@ -359,6 +365,10 @@ class InitializeReport:
         lines.append("Your checkout: " + (" ".join(selection) if selection else "no IDE or personal capability selected yet"))
         lines.extend(_authorization_lines(self.answered, self.carried, self.recommended))
         lines.append(f"Checkout record: {self.checkout_record}")
+        return lines
+
+    def render(self) -> str:
+        lines = self.summary_lines()
         if self.resolve is not None:
             lines.append(self.resolve.render())
             lines.append("Project initialized; 'devcapsule project run' starts it.")
@@ -459,6 +469,9 @@ def initialize_project(
             load_checkout(input_path, existing_manifest, root)
         if output_path.is_file():
             load_resolution(output_path)
+    # A preset authors a new manifest only: an existing manifest is authored
+    # content, and init never rewrites it from a preset.
+    preset = request.preset if existing_manifest is None else None
 
     if existing_manifest is not None and lock_path.is_file() and not request.regenerate:
         if _fully_initialized(root, existing_manifest):
@@ -500,8 +513,8 @@ def initialize_project(
         lock_action = "Regenerated" if lock_path.is_file() else "Created"
         from .capabilities import resolution_recommendations
         lock_recommendations = (
-            dict(request.preset.capability_resolution)
-            if existing_manifest is None and request.preset is not None
+            dict(preset.capability_resolution)
+            if preset is not None
             else resolution_recommendations(existing_manifest or {})
         )
         shared_lock = generate_lock(identity.policy, matrix, previous=existing_lock,
@@ -523,15 +536,16 @@ def initialize_project(
                                         pinned=Recommendations.read(existing_manifest or {}).ide if legacy else None,
                                         policy_capabilities=policy_capabilities)
     runnable = lock_has_ide or selection.ide is not None
-    preview_manifest = (
-        existing_manifest if existing_manifest is not None else _preview_manifest(identity, request.preset)
-    )
+    preview_manifest = existing_manifest if existing_manifest is not None else _preview_manifest(identity, preset)
     if existing_manifest is None:
         # A bad mount path or slug is refused here, before the first write.
         read_manifest(preview_manifest, manifest_path)
+    # A plain new project may author any curated recommendation by answering
+    # it. A preset has authored its own, so there an answer without a
+    # justification is the owner's checkout answer.
     authoring = (
         frozenset(CURATED_HOST_RECOMMENDATIONS)
-        if existing_manifest is None and request.preset is None
+        if existing_manifest is None and preset is None
         else authored
     )
     if runnable:
@@ -540,16 +554,14 @@ def initialize_project(
     else:
         _reject_answers_needing_an_ide(request.answers, preview_manifest, shared_lock, authoring=authoring)
 
-    recommendations = _elicit_recommendations(
-        elicitor, existing_manifest, authored=authored, preset=request.preset if existing_manifest is None else None,
-    )
+    recommendations = _elicit_recommendations(elicitor, existing_manifest, authored=authored, preset=preset)
     # A recommendation answered without its justification is unanswered:
     # report it now rather than authoring an incomplete block.
     if elicitor.missing():
         elicitor.finish(require_all_consumed=False)
 
     manifest_action, manifest_text = _prepare_manifest(
-        manifest_path, existing_manifest, identity, recommendations, migrate=migrate, preset=request.preset,
+        manifest_path, existing_manifest, identity, recommendations, migrate=migrate, preset=preset,
     )
     if legacy and manifest_action == "Updated":
         raise ProjectConfigurationError(
@@ -592,6 +604,7 @@ def initialize_project(
         platform=str(platform),
         less_pedantic=request.less_pedantic,
         policy=CapabilityPolicy.read(manifest),
+        matrix=matrix,
     )
     accepted_recommendations = _elicit_host_answers(elicitor, manifest, lock, record)
     _elicit_extra_answers(elicitor, request.answers, manifest, lock, record)
@@ -752,7 +765,7 @@ def _existing_selection(root: Path, manifest: Mapping[str, Any] | None) -> _Owne
 def _elicit_owner_selection(
     elicitor: Elicitor, request: InitializeRequest, matrix: ResolutionMatrix, existing: _OwnerSelection,
     *, ask_ide: bool = True, fresh: bool = True, pinned: str | None = None,
-    policy_capabilities: frozenset[str] = frozenset(),
+    policy_capabilities: frozenset[str],
 ) -> _OwnerSelection:
     """Ask the owner's own IDE and agents, for the owner's checkout alone.
 
@@ -892,7 +905,7 @@ def _init_command_line(request: InitializeRequest) -> dict[AnswerKey, str]:
     return command_line
 
 
-def _preview_manifest(identity: _ProjectIdentity, preset: ManifestPreset | None = None) -> dict[str, Any]:
+def _preview_manifest(identity: _ProjectIdentity, preset: ManifestPreset | None) -> dict[str, Any]:
     """The manifest a fresh init is about to author, as a mapping, before any write.
 
     Only what the node registry reads: the requirements and the identity, plus
@@ -1092,7 +1105,7 @@ def _with_default_agent(
     *,
     offer: bool,
     matrix: ResolutionMatrix,
-    policy_capabilities: frozenset[str] = frozenset(),
+    policy_capabilities: frozenset[str],
 ) -> tuple[str, ...]:
     """Offer the default-selected agent for the owner's checkout when none was named.
 
@@ -1146,7 +1159,7 @@ def _yes_no_validator(name: str) -> Any:
 
 def _elicit_recommendations(
     elicitor: Elicitor, existing_manifest: Mapping[str, Any] | None,
-    *, authored: frozenset[str] = frozenset(), preset: ManifestPreset | None = None,
+    *, authored: frozenset[str] = frozenset(), preset: ManifestPreset | None,
 ) -> list[tuple[str, str]]:
     """Ask curated project-authoring questions, separately from local consent.
 
@@ -1155,9 +1168,9 @@ def _elicit_recommendations(
     owner on 2026-08-24.  A command-line answer that contradicts what the
     manifest already declares is a conflict, not an override: the manifest is
     authored content, so changing it is a manifest edit, never a silent init
-    side effect.  When ``preset`` is supplied on a fresh manifest, its curated
-    host recommendations stand without prompting unless explicitly authored on
-    the command line with a justification.
+    side effect.  A ``preset`` answers these questions for a new manifest:
+    its host recommendations stand and no other is asked, except one the
+    command line authors with a justification.
     """
 
     recommendations: list[tuple[str, str]] = []
@@ -1178,7 +1191,7 @@ def _elicit_recommendations(
             if declared is not None:
                 recommendations.append((name, str(declared.get("justification", ""))))
             continue
-        if preset is not None and existing_manifest is None and name not in authored:
+        if preset is not None and name not in authored:
             if name in preset_host:
                 recommendations.append((name, preset_host[name]))
             continue
@@ -1249,7 +1262,8 @@ def _elicit_acquisitions(
     *,
     platform: str,
     less_pedantic: bool = False,
-    policy: CapabilityPolicy | None = None,
+    policy: CapabilityPolicy,
+    matrix: ResolutionMatrix,
 ) -> _Authorizations:
     """Elicit the owner's own executable and vendor-terms authorizations.
 
@@ -1270,7 +1284,7 @@ def _elicit_acquisitions(
     base = declarations.get("base-image")
     if base is None:
         # A legacy image-reference lock has no formation base to authorize.
-        return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy)
+        return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy, matrix=matrix)
     reference = str(base.recommended_value)
     existing_base = record.authorization.get("base-image")
     # Consent binds to the image: the recommended digest, or a local image
@@ -1300,7 +1314,7 @@ def _elicit_acquisitions(
     if answer is not None:
         if answer.source == SOURCE_EXISTING_RECORD:
             settled.settle("base-image", answer.source)
-            return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy)
+            return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy, matrix=matrix)
         if answer.value == "no":
             raise ProjectConfigurationError(
                 "Initialization needs the base authorization to reach a fresh resolution; "
@@ -1318,10 +1332,10 @@ def _elicit_acquisitions(
                 less_pedantic=less_pedantic,
             )
             settled.settle("base-image", answer.source)
-            return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy)
+            return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy, matrix=matrix)
         record.authorize(base, reference)
         settled.settle("base-image", answer.source)
-    return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy)
+    return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy, matrix=matrix)
 
 
 def _elicit_component_acquisitions(
@@ -1330,7 +1344,8 @@ def _elicit_component_acquisitions(
     record: CheckoutRecord,
     settled: _Authorizations,
     *,
-    policy: CapabilityPolicy | None = None,
+    policy: CapabilityPolicy,
+    matrix: ResolutionMatrix,
 ) -> _Authorizations:
     """Ask every component acquisition the lock's formation requires.
 
@@ -1360,24 +1375,33 @@ def _elicit_component_acquisitions(
         if answer is None:
             continue
         if answer.value == "no":
-            if policy is None or declaration.capability in policy.required:
-                removal = f"Remove {declaration.capability!r} from the project's required capabilities"
-            elif declaration.capability in policy.optional:
-                removal = (
-                    f"Omit offered capability {declaration.capability!r} "
-                    f"('--offer none' during init or 'devcapsule project config omit {declaration.capability}')"
-                )
-            else:
-                removal = f"Omit '--with {declaration.capability}'"
             raise ProjectConfigurationError(
                 f"Initialization needs the {declaration.subject} acquisition answered; "
-                f"declined. {removal} or "
+                f"declined. {_without_acquisition(declaration.capability, policy, matrix)} or "
                 f"authorize with 'devcapsule project config authorize "
                 f"{declaration.name} true'."
             )
         record.authorize(declaration, True)
         settled.settle(declaration.name, answer.source)
     return settled
+
+
+def _without_acquisition(capability: str, policy: CapabilityPolicy, matrix: ResolutionMatrix) -> str:
+    """How to initialize without ``capability``, by where its selection came from.
+
+    The project requires it, the project offers it, or the owner chose it for
+    this checkout alone: as the IDE, or with ``--with``.
+    """
+    if capability in policy.required:
+        return f"Remove {capability!r} from the project's required capabilities"
+    if capability in policy.optional:
+        return (
+            f"Omit offered capability {capability!r} (at init, name the capabilities to offer with '--offer', "
+            f"or '--offer none'; on an initialized checkout, 'devcapsule project config omit {capability}')"
+        )
+    if matrix.is_ide(capability):
+        return f"Choose another IDE than {capability!r} with '--ide IDE'"
+    return f"Omit '--with {capability}'"
 
 
 def _acquisition_validator(name: str, accepted_value: str) -> Any:
@@ -1696,6 +1720,7 @@ def _apply_answers_to_standing_checkout(
         platform=str(platform),
         less_pedantic=request.less_pedantic,
         policy=CapabilityPolicy.read(manifest),
+        matrix=MATRICES[platform],
     )
     _elicit_host_answers(elicitor, manifest, lock, record)
     _elicit_extra_answers(elicitor, request.answers, manifest, lock, record)
@@ -1737,7 +1762,7 @@ def _prepare_manifest(
     recommendations: list[tuple[str, str]],
     *,
     migrate: bool = False,
-    preset: ManifestPreset | None = None,
+    preset: ManifestPreset | None,
 ) -> tuple[str, str]:
     """Prepare a fresh manifest, or append only what an existing one lacks, without IO writes.
 
@@ -1750,11 +1775,10 @@ def _prepare_manifest(
     """
 
     if existing_manifest is None or migrate:
-        if existing_manifest is None:
-            document = dict(_preview_manifest(identity, preset))
-            document.pop("host", None)
-        else:
-            document = deepcopy(dict(existing_manifest))
+        # A preset's host recommendations are in the preview already. Each is
+        # in ``recommendations`` too, with the justification the command line
+        # authored where it did, and the loop below writes that one.
+        document = dict(_preview_manifest(identity, preset)) if existing_manifest is None else deepcopy(dict(existing_manifest))
         existing_host = document.get("host", {})
         for name, justification in recommendations:
             path, supported = CURATED_HOST_RECOMMENDATIONS[name]

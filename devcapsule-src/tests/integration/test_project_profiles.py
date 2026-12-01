@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
+import functools
+import http.server
+import importlib.util
 import os
 from pathlib import Path
 import pty
 import select
 import shutil
+import socket
 import subprocess
 import sys
+import threading
 import time
 import tomllib
+from typing import Iterator
+import urllib.request
 
 import pytest
 
@@ -100,8 +107,8 @@ def _assert_fresh_resolution(project: Path, config_home: Path, monkeypatch: pyte
     return checkout
 
 
-def test_slot_queries_exit_zero_without_writing_files_outside_or_inside_capsule_project(tmp_path: Path) -> None:
-    """Slot value queries print choices on stdout, leave empty directories untouched, and work from the capsule root."""
+def test_slot_queries_exit_zero_without_writing_files_outside_or_inside_a_project(tmp_path: Path) -> None:
+    """Slot value queries print choices on stdout, write nothing to the directory or the configuration home, answer inside a project, and still report a retired or unknown flag."""
     workspace = tmp_path / "empty-dir"
     workspace.mkdir()
     env = _isolated_env(tmp_path / "iso")
@@ -121,6 +128,7 @@ def test_slot_queries_exit_zero_without_writing_files_outside_or_inside_capsule_
         assert expected in result.stdout
 
     assert list(workspace.iterdir()) == []
+    assert list((tmp_path / "iso" / "devcapsule-config").iterdir()) == []
 
     in_repo = _run_cli(["project", "init", "--profile", "help"], cwd=REPO_ROOT, env=env)
     assert in_repo.returncode == 0, in_repo.stderr
@@ -128,6 +136,12 @@ def test_slot_queries_exit_zero_without_writing_files_outside_or_inside_capsule_
 
     bogus = _run_cli(["project", "init", "--unknown-option", "--profile", "help"], cwd=workspace, env=env)
     assert bogus.returncode == 2
+    assert "unrecognized arguments: --unknown-option" in bogus.stderr
+
+    retired = _run_cli(["project", "init", "--profile", "help", "--agent", "codex"], cwd=workspace, env=env)
+    assert retired.returncode == 2
+    assert "--agent is retired; use 'devcapsule project init --with CAPABILITY'" in retired.stderr
+    assert retired.stdout == ""
 
 
 def test_static_web_profile_initializes_git_manifest_workflow_starter_and_fresh_resolution(
@@ -231,21 +245,81 @@ def test_static_web_profile_initializes_git_manifest_workflow_starter_and_fresh_
         assert heading in workflow_local
     assert "site/README.md" in (project / "index.md").read_text(encoding="utf-8")
 
+    check = _run_cli(["project", "config", "check"], cwd=project, env=env)
+    assert check.returncode == 0, check.stdout + check.stderr
+    assert "Nothing is pending for this checkout." in check.stdout
 
-def test_static_web_profile_declined_consent_leaves_empty_directory_clean(tmp_path: Path) -> None:
-    """Declining base-image consent during --profile initialization writes neither .devcapsule nor .git."""
-    env = _isolated_env(tmp_path / "iso")
+
+@pytest.mark.parametrize(
+    ("git_identity", "arguments", "reason"),
+    [
+        (("Ada Lovelace", "ada@example.org"), ["--authorize", "base-image", "no"], "base authorization"),
+        (
+            ("Ada Lovelace", "ada@example.org"),
+            ["--authorize", "base-image", "default", "--authorize", "claude-code-download", "no",
+             "--authorize", "antigravity-download", "yes"],
+            "Claude Code acquisition",
+        ),
+        (
+            None,
+            ["--authorize", "base-image", "default", "--authorize", "claude-code-download", "yes",
+             "--authorize", "antigravity-download", "yes"],
+            "git config --global user.name",
+        ),
+        (("Ada Lovelace", "ada@example.org"), ["--authorize", "no-such-node", "true"], "'no-such-node' is not declared"),
+    ],
+    ids=["base-image-declined", "vendor-download-declined", "no-git-identity", "unknown-answer"],
+)
+def test_static_web_profile_refusal_leaves_the_directory_and_configuration_home_empty(
+    tmp_path: Path,
+    git_identity: tuple[str, str] | None,
+    arguments: list[str],
+    reason: str,
+) -> None:
+    """A declined consent, a Git identity nobody can supply and an invalid answer each stop --profile before .devcapsule, .git, site/ or a checkout record exists."""
+    env = _isolated_env(tmp_path / "iso", git_identity=git_identity)
     project = tmp_path / "aborted-site"
     project.mkdir()
 
+    result = _run_cli(["project", "init", "--profile", "static-web", *arguments], cwd=project, env=env)
+
+    assert result.returncode == 2
+    assert reason in result.stderr
+    assert list(project.iterdir()) == []
+    assert list((tmp_path / "iso" / "devcapsule-config").iterdir()) == []
+
+
+@pytest.mark.parametrize("obstacle", ["symbolic-link", "regular-file"])
+def test_static_web_profile_refuses_an_unusable_starter_path_before_any_write(tmp_path: Path, obstacle: str) -> None:
+    """A site path that is a symbolic link or a regular file stops --profile with its reason before .devcapsule or .git exists, and nothing is written behind the link."""
+    env = _isolated_env(tmp_path / "iso")
+    project = tmp_path / "blocked-site"
+    project.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    if obstacle == "symbolic-link":
+        (project / "site").symlink_to(outside)
+        reason = "is a symbolic link; refusing to write through it"
+    else:
+        (project / "site").write_text("not a directory\n", encoding="utf-8")
+        reason = "is not a directory"
+
     result = _run_cli(
-        ["project", "init", "--profile", "static-web", "--authorize", "base-image", "no"],
+        [
+            "project", "init", "--profile", "static-web",
+            "--authorize", "base-image", "default",
+            "--authorize", "claude-code-download", "yes",
+            "--authorize", "antigravity-download", "yes",
+        ],
         cwd=project,
         env=env,
     )
 
-    assert result.returncode == 2
-    assert list(project.iterdir()) == []
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert reason in result.stderr
+    assert [path.name for path in project.iterdir()] == ["site"]
+    assert list(outside.iterdir()) == []
+    assert list((tmp_path / "iso" / "devcapsule-config").iterdir()) == []
 
 
 def test_static_web_profile_interactive_pty_declines_host_git_identity_and_accepts_consents(
@@ -358,6 +432,9 @@ def test_static_web_profile_rerun_repairs_missing_files_preserves_edits_and_reje
             "--authorize",
             "base-image",
             "default",
+            "--authorize",
+            "network",
+            "bridge",
         ],
         cwd=project,
         env=env,
@@ -365,9 +442,12 @@ def test_static_web_profile_rerun_repairs_missing_files_preserves_edits_and_reje
     assert init_result.returncode == 0, init_result.stderr
 
     custom_html = "<!doctype html><html lang='en'><title>Student Portfolio</title></html>\n"
+    custom_local = "# Local Workflow: Student Portfolio\n\nOur own rules.\n"
     (project / "site" / "index.html").write_text(custom_html, encoding="utf-8")
+    (project / "WORKFLOW-LOCAL.md").write_text(custom_local, encoding="utf-8")
     (project / "site" / "js" / "main.js").unlink()
     (project / "AGENTS.md").unlink()
+    configuration_before = _configuration_files(project, iso / "devcapsule-config")
 
     override_attempt = _run_cli(
         ["project", "init", "--profile", "static-web", "--ide", "vscode"],
@@ -379,16 +459,56 @@ def test_static_web_profile_rerun_repairs_missing_files_preserves_edits_and_reje
 
     repair_result = _run_cli(["project", "init", "--profile", "static-web"], cwd=project, env=env)
     assert repair_result.returncode == 0, repair_result.stderr
+    assert "Kept existing .devcapsule/ configuration and checkout choices." in repair_result.stdout
     assert (project / "site" / "index.html").read_text(encoding="utf-8") == custom_html
+    assert (project / "WORKFLOW-LOCAL.md").read_text(encoding="utf-8") == custom_local
     assert (project / "site" / "js" / "main.js").is_file()
     assert (project / "AGENTS.md").is_file()
-    _assert_fresh_resolution(project, iso / "devcapsule-config", monkeypatch)
+    assert _configuration_files(project, iso / "devcapsule-config") == configuration_before
+    checkout = _assert_fresh_resolution(project, iso / "devcapsule-config", monkeypatch)
+    authorization = checkout["authorization"]
+    assert isinstance(authorization, dict)
+    assert authorization["network"]["value"] == "bridge"
 
     nested = project / "nested"
     nested.mkdir()
     nested_result = _run_cli(["project", "init", "--profile", "static-web"], cwd=nested, env=env)
     assert nested_result.returncode == 2
     assert "inside an existing Git repository" in nested_result.stderr
+
+
+def test_static_web_profile_rerun_without_an_ide_repairs_files_and_resolves_nothing(tmp_path: Path) -> None:
+    """Re-running --profile static-web on a project whose checkout selects no IDE repairs a deleted starter file, keeps the configuration as it is, and writes no resolution."""
+    iso = tmp_path / "iso"
+    env = _isolated_env(iso)
+    project = tmp_path / "no-ide-site"
+    project.mkdir()
+    init_result = _run_cli(
+        ["project", "init", "--profile", "static-web", "--ide", "none", "--offer", "none"],
+        cwd=project,
+        env=env,
+    )
+    assert init_result.returncode == 0, init_result.stderr
+    (project / "site" / "css" / "styles.css").unlink()
+    configuration_before = _configuration_files(project, iso / "devcapsule-config")
+
+    repair_result = _run_cli(["project", "init", "--profile", "static-web"], cwd=project, env=env)
+
+    assert repair_result.returncode == 0, repair_result.stderr
+    assert "Profile files initialized without an IDE selection." in repair_result.stdout
+    assert (project / "site" / "css" / "styles.css").is_file()
+    assert _configuration_files(project, iso / "devcapsule-config") == configuration_before
+    assert list((iso / "devcapsule-config").rglob("devcapsule.resolved.toml")) == []
+
+
+def _configuration_files(project: Path, config_home: Path) -> dict[Path, bytes]:
+    """The shared configuration and the checkout record as written: every file but the generated resolution."""
+    return {
+        path: path.read_bytes()
+        for root in (project / ".devcapsule", config_home)
+        for path in sorted(root.rglob("*"))
+        if path.is_file() and path.name != "devcapsule.resolved.toml"
+    }
 
 
 def _playwright_env() -> dict[str, str]:
@@ -416,53 +536,122 @@ def _playwright_ready() -> bool:
     return probe.returncode == 0
 
 
-def test_static_web_starter_playwright_check_verifies_desktop_and_mobile_and_catches_overflow(
-    tmp_path: Path,
-) -> None:
-    """Generated site/checks/check.py passes against the starter site/ and fails on horizontal overflow."""
+@pytest.fixture(scope="module")
+def starter_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A project that --profile static-web initialized, for tests that run its site/checks/check.py."""
     if not _playwright_ready():
         pytest.skip("Playwright headless Chromium is not installed in this Python environment.")
-
-    env = _isolated_env(tmp_path / "iso")
-    pw_env = _playwright_env()
-    project = tmp_path / "checked-site"
+    base = tmp_path_factory.mktemp("starter")
+    project = base / "checked-site"
     project.mkdir()
     init_result = _run_cli(
         ["project", "init", "--profile", "static-web", "--ide", "none"],
         cwd=project,
-        env=env,
+        env=_isolated_env(base / "iso"),
     )
     assert init_result.returncode == 0, init_result.stderr
+    return project
 
-    check_script = project / "site" / "checks" / "check.py"
-    passing = subprocess.run(
-        [sys.executable, str(check_script)],
+
+def _run_check(project: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(project / "site" / "checks" / "check.py"), *arguments],
         cwd=str(project),
-        env=pw_env,
+        env=_playwright_env(),
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
+        timeout=180,
         check=False,
     )
-    assert passing.returncode == 0, passing.stderr
-    assert "OK: verified desktop (1440x920), mobile (390x844)" in passing.stdout
 
-    broken = tmp_path / "broken-site"
-    shutil.copytree(project / "site", broken / "site")
-    html_path = broken / "site" / "index.html"
-    html_path.write_text(
-        html_path.read_text(encoding="utf-8").replace(
-            "</main>",
-            '<div style="width: 5000px; height: 20px;">overflow</div></main>',
-        ),
-        encoding="utf-8",
+
+def _copy_with_page(starter_project: Path, destination: Path, old: str, new: str) -> Path:
+    """A copy of the starter site whose entry page has ``old`` replaced by ``new``."""
+    shutil.copytree(starter_project / "site", destination / "site")
+    page = destination / "site" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert old in html
+    page.write_text(html.replace(old, new), encoding="utf-8")
+    return destination
+
+
+@pytest.fixture
+def served_site(starter_project: Path) -> Iterator[str]:
+    """The starter site on a loopback port of this test, as the URL of its root."""
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(starter_project / "site"))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield f"http://127.0.0.1:{server.server_address[1]}/"
+        finally:
+            server.shutdown()
+
+
+def test_static_web_starter_check_passes_on_the_generated_site(starter_project: Path) -> None:
+    """The generated site/checks/check.py serves the starter site itself and passes in both viewports."""
+    result = _run_check(starter_project)
+
+    assert result.returncode == 0, result.stderr
+    assert "OK: verified desktop (1440x920), mobile (390x844)" in result.stdout
+
+
+def test_static_web_starter_check_reports_horizontal_overflow(starter_project: Path, tmp_path: Path) -> None:
+    """The check fails a page that is wider than the viewport."""
+    broken = _copy_with_page(
+        starter_project, tmp_path / "wide", "</main>", '<div style="width: 5000px; height: 20px;">overflow</div></main>',
     )
-    failing = subprocess.run(
-        [sys.executable, str(broken / "site" / "checks" / "check.py")],
-        cwd=str(broken),
-        env=pw_env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert failing.returncode == 1
-    assert "horizontal overflow" in failing.stderr
+
+    result = _run_check(broken)
+
+    assert result.returncode == 1
+    assert "horizontal overflow" in result.stderr
+
+
+def test_static_web_starter_check_reports_a_missing_main_landmark(starter_project: Path, tmp_path: Path) -> None:
+    """The check fails a page that has no main landmark."""
+    broken = _copy_with_page(starter_project, tmp_path / "no-main", '<main id="top">', '<div id="top">')
+
+    result = _run_check(broken)
+
+    assert result.returncode == 1
+    assert "missing or empty <main> landmark" in result.stderr
+
+
+def test_static_web_starter_check_loads_a_supplied_page_url_as_given(starter_project: Path, served_site: str) -> None:
+    """A URL on the command line may name one page of a running server: the check loads that URL and passes."""
+    result = _run_check(starter_project, served_site + "index.html")
+
+    assert result.returncode == 0, result.stderr
+    assert "OK: verified" in result.stdout
+
+
+def test_static_web_starter_check_reports_an_unreachable_url_as_a_failed_check(starter_project: Path) -> None:
+    """A URL nothing answers fails the check with one line per viewport that names the URL, not with a traceback."""
+    with socket.socket() as held:
+        # Bound and never listening: the port refuses connections and no other process can take it.
+        held.bind(("127.0.0.1", 0))
+        url = f"http://127.0.0.1:{held.getsockname()[1]}/"
+
+        result = _run_check(starter_project, url)
+
+    assert result.returncode == 1
+    assert f"[desktop] navigation to {url} failed" in result.stderr
+    assert f"[mobile] navigation to {url} failed" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_static_web_starter_check_serves_while_another_connection_is_idle(starter_project: Path) -> None:
+    """The check's own server answers a request while an earlier connection stays open and silent, as a browser's spare connection does."""
+    spec = importlib.util.spec_from_file_location("starter_check", starter_project / "site" / "checks" / "check.py")
+    assert spec is not None and spec.loader is not None
+    check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check)
+
+    with check.serve_site(starter_project / "site") as url:
+        port = int(url.rstrip("/").rsplit(":", 1)[1])
+        with socket.create_connection(("127.0.0.1", port), timeout=10):
+            with urllib.request.urlopen(url, timeout=10) as response:
+                status = response.status
+
+    assert status == 200
