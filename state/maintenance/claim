@@ -1,5 +1,0 @@
-who: Costin Cozianu
-branch: ws-maintenance/ubuntu-archive-403
-slice: Fix HTTP 403 on Ubuntu archive locked artifact downloads
-since: 2026-12-01T21:37:36+00:00
-expires: 2026-12-02T09:37:36+00:00
