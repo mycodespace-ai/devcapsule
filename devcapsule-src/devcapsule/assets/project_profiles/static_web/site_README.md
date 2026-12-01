@@ -22,10 +22,11 @@ From the repository root:
 /opt/playwright/venv/bin/python site/checks/check.py
 ```
 
-Pass an explicit URL to check an already-running server:
+Pass an explicit URL to check an already-running server. The check loads the
+URL exactly as given, so it may name one page:
 
 ```bash
-/opt/playwright/venv/bin/python site/checks/check.py http://127.0.0.1:8000
+/opt/playwright/venv/bin/python site/checks/check.py http://127.0.0.1:8000/
 ```
 
 ## Layout

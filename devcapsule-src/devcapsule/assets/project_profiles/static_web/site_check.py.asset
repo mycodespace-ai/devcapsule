@@ -4,6 +4,8 @@
 Starts an ephemeral local HTTP server on ``127.0.0.1`` when no URL is given on
 the command line, then verifies desktop (1440x920) and mobile (390x844)
 rendering with zero HTTP/console/page errors and zero horizontal overflow.
+A URL on the command line is checked exactly as given, so it may name a page
+of a server that already runs: ``check.py http://127.0.0.1:8000/about.html``.
 """
 
 from __future__ import annotations
@@ -12,12 +14,12 @@ import contextlib
 import functools
 import http.server
 import pathlib
-import socketserver
 import sys
 import threading
 from typing import Iterator
 
 try:
+    from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
 except ImportError as exc:
     raise SystemExit(
@@ -33,25 +35,27 @@ VIEWPORTS: tuple[tuple[str, int, int], ...] = (
 
 @contextlib.contextmanager
 def serve_site(directory: pathlib.Path) -> Iterator[str]:
-    class QuietServer(socketserver.TCPServer):
-        allow_reuse_address = True
+    """Serve ``directory`` on a free loopback port and yield the URL of its entry page.
+
+    Each connection gets its own thread, so a connection that a browser opens
+    ahead of need and leaves idle cannot hold back the requests behind it.
+    """
 
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
             return
 
     handler = functools.partial(QuietHandler, directory=str(directory))
-    with QuietServer(("127.0.0.1", 0), handler) as server:
-        port = server.server_address[1]
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            yield f"http://127.0.0.1:{port}"
+            yield f"http://127.0.0.1:{server.server_address[1]}/"
         finally:
             server.shutdown()
 
 
-def run_checks(base_url: str) -> None:
+def run_checks(url: str) -> None:
+    """Load ``url`` in each viewport and exit with every failure found, or report success."""
     errors: list[str] = []
 
     with sync_playwright() as playwright:
@@ -79,10 +83,15 @@ def run_checks(base_url: str) -> None:
                     ),
                 )
 
-                response = page.goto(f"{base_url}/", wait_until="networkidle")
-                if response is None or response.status >= 400:
+                try:
+                    response = page.goto(url, wait_until="networkidle")
                     status = "no response" if response is None else str(response.status)
-                    errors.append(f"[{label}] navigation failed: {status}")
+                    reached = response is not None and response.status < 400
+                except PlaywrightError as exc:
+                    status = str(exc).splitlines()[0]
+                    reached = False
+                if not reached:
+                    errors.append(f"[{label}] navigation to {url} failed: {status}")
                     page.close()
                     continue
 
@@ -115,7 +124,7 @@ def run_checks(base_url: str) -> None:
 def main() -> None:
     site_dir = pathlib.Path(__file__).resolve().parents[1]
     if len(sys.argv) > 1:
-        run_checks(sys.argv[1].rstrip("/"))
+        run_checks(sys.argv[1])
     else:
         with serve_site(site_dir) as url:
             run_checks(url)
