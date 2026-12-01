@@ -10,7 +10,8 @@ special cases.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+import html
 from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, Sequence
@@ -44,11 +45,13 @@ __all__ = [
     "EmbeddedFilesMaterializer",
     "GitIdentity",
     "InitOptions",
+    "PlatformNote",
     "ProfileDefinition",
     "ProfileHostFacts",
     "ProfileInitializeReport",
     "ProfilePlan",
     "StarterInstallReport",
+    "check_starter_destinations",
     "elicit_git_identity",
     "init_slot_queries",
     "install_starter_files",
@@ -92,7 +95,11 @@ CAPABILITY_DESCRIPTIONS: Mapping[str, str] = MappingProxyType(
 
 @dataclass(frozen=True)
 class EmbeddedFileSpec:
-    """One starter file packaged inside DevCapsule and materialized into a project."""
+    """One starter file packaged inside DevCapsule and materialized into a project.
+
+    A ``template`` has its placeholders substituted. In a template whose
+    destination ends in ``.html`` each substituted value is HTML-escaped.
+    """
 
     asset_name: str
     destination: Path
@@ -106,6 +113,23 @@ class EmbeddedFilesMaterializer:
 
     package: str
     files: tuple[EmbeddedFileSpec, ...]
+
+
+@dataclass(frozen=True)
+class PlatformNote:
+    """A caveat of a profile on one capsule platform or one host operating system.
+
+    ``--profile help`` prints every note. The initialization report prints a
+    note when the checkout meets each condition the note names; ``None``
+    names no condition. ``host_os`` is a ``sys.platform`` value.
+    """
+
+    text: str
+    capsule_platform: Platform | None = None
+    host_os: str | None = None
+
+    def applies(self, *, host_os: str, platform: Platform) -> bool:
+        return self.capsule_platform in (None, platform) and self.host_os in (None, host_os)
 
 
 @dataclass(frozen=True)
@@ -123,7 +147,7 @@ class ProfileDefinition:
     host_recommendations: tuple[tuple[str, str], ...]
     adopted_host_authorizations: tuple[tuple[str, str], ...]
     workflow_mode: str
-    platform_notes: tuple[str, ...]
+    platform_notes: tuple[PlatformNote, ...]
     materializer: EmbeddedFilesMaterializer
 
 
@@ -160,8 +184,14 @@ STATIC_WEB_PROFILE = ProfileDefinition(
     ),
     workflow_mode="multiple-streams",
     platform_notes=(
-        "On native linux-arm64 capsules, pass --unverified (or --platform linux-amd64 on Apple Silicon) until arm64 agent/Playwright edges are recorded.",
-        "On macOS Docker Desktop, the launcher runs capsules on bridge networking rather than sharing host localhost.",
+        PlatformNote(
+            "On native linux-arm64 capsules, pass --unverified (or --platform linux-amd64 on Apple Silicon) until arm64 agent/Playwright edges are recorded.",
+            capsule_platform=Platform.LINUX_ARM64,
+        ),
+        PlatformNote(
+            "On macOS Docker Desktop, the launcher runs capsules on bridge networking rather than sharing host localhost.",
+            host_os="darwin",
+        ),
     ),
     materializer=EmbeddedFilesMaterializer(
         package=STATIC_WEB_ASSETS_PACKAGE,
@@ -297,11 +327,9 @@ class ProfileInitializeReport:
             self.git_identity_action,
         ]
         if self.initialized is not None:
-            init_lines = self.initialized.render().splitlines()
-            if self.resolved is not None and len(init_lines) >= 2 and init_lines[-1].startswith("Project initialized;"):
-                # Replace the pre-bootstrap resolution line with the final fresh resolution below.
-                init_lines = init_lines[:-2]
-            lines.extend(init_lines)
+            # The resolution and the next step are this report's own, below:
+            # the workflow bootstrap changes the manifest after that initialization.
+            lines.extend(self.initialized.summary_lines())
         else:
             lines.append("Kept existing .devcapsule/ configuration and checkout choices.")
         if self.starter.created:
@@ -328,45 +356,31 @@ def profile_runtime_notes(
     profile: ProfileDefinition,
     *,
     host_os: str,
-    platform: Platform | None,
+    platform: Platform,
 ) -> tuple[str, ...]:
-    """Return host/platform caveats relevant to the initialized checkout."""
-    notes: list[str] = []
-    if platform is Platform.LINUX_ARM64 and profile.name == STATIC_WEB_PROFILE.name:
-        notes.append(profile.platform_notes[0])
-    if host_os == "darwin" and any(key == "network" and value == "host" for key, value in profile.adopted_host_authorizations):
-        notes.append(
-            "On macOS Docker Desktop, the launcher runs capsules on bridge networking rather than sharing host localhost."
-        )
-    return tuple(notes)
+    """Return the profile's caveats that apply to a checkout on ``host_os`` running as ``platform``."""
+    return tuple(note.text for note in profile.platform_notes if note.applies(host_os=host_os, platform=platform))
 
 
 def init_slot_queries(tokens: Sequence[str]) -> tuple[str, ...]:
     """Return ``project init`` option slots queried with ``help``, ``list`` or ``?``.
 
     Scans raw CLI tokens prior to ``--`` so slot queries succeed before
-    ``argparse`` type converters or launcher-only guards run.
+    ``argparse`` type converters or launcher-only guards run. A slot takes
+    its value from ``--slot=VALUE`` or from the token after ``--slot``.
     """
+    scanned = list(tokens[: tokens.index("--")] if "--" in tokens else tokens)
     queried: list[str] = []
-    known = set(INIT_QUERY_SLOTS)
-    index = 0
-    limit = tokens.index("--") if "--" in tokens else len(tokens)
-    while index < limit:
-        token = tokens[index]
-        if token.startswith("--"):
-            name, eq, value = token[2:].partition("=")
-            if name in known:
-                if eq:
-                    if value.strip().lower() in QUERY_TOKENS and name not in queried:
-                        queried.append(name)
-                    index += 1
-                    continue
-                if index + 1 < limit and tokens[index + 1].strip().lower() in QUERY_TOKENS:
-                    if name not in queried:
-                        queried.append(name)
-                    index += 2
-                    continue
-        index += 1
+    for index, token in enumerate(scanned):
+        if not token.startswith("--"):
+            continue
+        name, equals, value = token[2:].partition("=")
+        if name not in INIT_QUERY_SLOTS or name in queried:
+            continue
+        if not equals:
+            value = scanned[index + 1] if index + 1 < len(scanned) else ""
+        if value.strip().lower() in QUERY_TOKENS:
+            queried.append(name)
     return tuple(queried)
 
 
@@ -406,7 +420,7 @@ def _render_profile_choices() -> str:
         if adopted:
             lines.append(f"  {' ' * width}  Adopts host settings: {adopted} (override with --authorize NAME VALUE).")
         for note in profile.platform_notes:
-            lines.append(f"  {' ' * width}  Note: {note}")
+            lines.append(f"  {' ' * width}  Note: {note.text}")
     return "\n".join(lines)
 
 
@@ -768,7 +782,12 @@ def materialize_embedded_files(
     substitutions: Mapping[str, str],
     existing_paths: frozenset[Path],
 ) -> tuple[tuple[tuple[Path, str, int], ...], tuple[Path, ...]]:
-    """Compute starter file writes and preserved paths without touching the filesystem."""
+    """Compute starter file writes and preserved paths without touching the filesystem.
+
+    Each write is ``(destination, text, mode)``. A template in an ``.html``
+    destination takes its substituted values HTML-escaped: a value is text,
+    never markup.
+    """
     missing = {spec.asset_name for spec in files} - set(assets)
     if missing:
         raise ValueError(f"Missing packaged profile assets: {', '.join(sorted(missing))}")
@@ -780,11 +799,36 @@ def materialize_embedded_files(
             continue
         text = assets[spec.asset_name].decode("utf-8")
         if spec.template:
+            as_html = spec.destination.suffix == ".html"
             for placeholder, value in substitutions.items():
-                text = text.replace(placeholder, value)
+                text = text.replace(placeholder, html.escape(value) if as_html else value)
         mode = 0o755 if spec.executable else 0o644
         writes.append((spec.destination, text, mode))
     return tuple(writes), tuple(preserved)
+
+
+def check_starter_destinations(project: Path, files: Sequence[EmbeddedFileSpec]) -> None:
+    """Refuse a starter destination that ``install_starter_files`` could not write safely.
+
+    A destination that is a symbolic link, or lies under one, would be
+    written outside ``project``. A destination under a path that is not a
+    directory cannot be created. Reads ``project`` and writes nothing, so a
+    caller runs it before its first write.
+    """
+    for spec in files:
+        for part in (spec.destination, *spec.destination.parents):
+            if part == Path("."):
+                continue
+            path = project / part
+            if path.is_symlink():
+                raise ProjectConfigurationError(
+                    f"Starter path {path} is a symbolic link; refusing to write through it."
+                )
+            if part != spec.destination and path.exists() and not path.is_dir():
+                raise ProjectConfigurationError(
+                    f"Starter path {path} is not a directory, so {project / spec.destination} cannot be created; "
+                    "move it aside and run the command again."
+                )
 
 
 def install_starter_files(
@@ -794,18 +838,15 @@ def install_starter_files(
     *,
     project_name: str,
 ) -> StarterInstallReport:
-    """Materialize starter files into ``project``, preserving existing files and refusing symlinks."""
+    """Materialize starter files into ``project``, preserving every destination that already exists.
+
+    Refuses as ``check_starter_destinations`` does, before the first write.
+    A control character in ``project_name`` is written as U+FFFD, so a name
+    stays on the one line each template gives it.
+    """
+    check_starter_destinations(project, files)
     clean_name = "".join("\ufffd" if ord(ch) < 0x20 or ch == "\x7f" else ch for ch in project_name)
-    existing: set[Path] = set()
-    for spec in files:
-        relative = spec.destination
-        for part in (relative, *relative.parents):
-            if part != Path(".") and (project / part).is_symlink():
-                raise ProjectConfigurationError(
-                    f"Starter path {project / part} is a symbolic link; refusing to write through it."
-                )
-        if (project / relative).exists():
-            existing.add(relative)
+    existing = {spec.destination for spec in files if (project / spec.destination).exists()}
     writes, preserved = materialize_embedded_files(
         files,
         assets,
