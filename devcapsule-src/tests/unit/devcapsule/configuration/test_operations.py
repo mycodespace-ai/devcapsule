@@ -1,18 +1,22 @@
-"""Unit tests of ``devcapsule/configuration/operations.py``: which platform's lock ``project init`` writes.
+"""Unit tests of ``devcapsule/configuration/operations.py``: which platform's lock ``project init``
+writes, and what a ``ManifestPreset`` authors.
 
-Each test initializes a project under ``tmp_path`` without an IDE, so nothing resolves or reaches
-Docker, and names its host with ``on_host`` where it is not the suite's amd64 Linux.
+Each test initializes a project under ``tmp_path`` and names its host with ``on_host`` where it is
+not the suite's amd64 Linux. A test that selects an IDE resolves the checkout from the base the
+lock recommends, so nothing reaches Docker.
 """
 from __future__ import annotations
 
 import io
 from pathlib import Path
+import re
 
 import pytest
 
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.manifest_document import Recommendations
 from devcapsule.configuration.operations import (
+    InitializeReport,
     InitializeRequest,
     ManifestPreset,
     ProvidedAnswer,
@@ -196,14 +200,38 @@ def test_initialize_project_with_preset_decouples_checkout_authorize_overrides_f
     assert checkout["authorization"]["host-browser"]["value"] is False
 
 
-def test_initialize_project_skips_default_agent_prompt_when_preset_or_policy_settles_agents(tmp_path: Path) -> None:
-    """Interactive init does not ask to add antigravity-agent personally when a preset is active or policy already offers it."""
-    preset_project = tmp_path / "preset-no-agents"
-    preset_project.mkdir()
-    preset_asked = io.StringIO()
-    preset_report = initialize_project(
+def test_initialize_project_with_preset_takes_a_recommendation_authored_on_the_command_line(tmp_path: Path) -> None:
+    """A justification on the command line authors that recommendation in the preset's place; the preset's other recommendations stand."""
+    project = tmp_path / "authored-site"
+    project.mkdir()
+
+    initialize_project(
         InitializeRequest(
-            directory=preset_project,
+            directory=project,
+            require=("node",),
+            ide="none",
+            project_name="Authored Site",
+            creator=CREATOR,
+            answers=(ProvidedAnswer("authorize", "network", "host", "Classroom preview on the lab network."),),
+            interactive=False,
+            preset=_static_web_preset(),
+        ),
+    )
+
+    host = load_toml(project / ".devcapsule" / "devcapsule.toml")["host"]
+    assert host["network"]["mode"]["recommended"]["justification"] == "Classroom preview on the lab network."
+    assert host["browser"]["host-open"]["recommended"]["justification"] == "Opens local preview URLs on the host."
+
+
+def test_initialize_project_with_preset_never_offers_the_default_agent(tmp_path: Path) -> None:
+    """A preset settles the agents, so an interactive init asks no default-agent question even when the preset offers none."""
+    project = tmp_path / "preset-no-agents"
+    project.mkdir()
+    asked = io.StringIO()
+
+    report = initialize_project(
+        InitializeRequest(
+            directory=project,
             require=("node",),
             offer=(),
             ide="none",
@@ -213,15 +241,22 @@ def test_initialize_project_skips_default_agent_prompt_when_preset_or_policy_set
             preset=_static_web_preset(),
         ),
         input_stream=io.StringIO(""),
-        output_stream=preset_asked,
+        output_stream=asked,
     )
 
-    policy_project = tmp_path / "offered-agent"
-    policy_project.mkdir()
-    policy_asked = io.StringIO()
-    policy_report = initialize_project(
+    assert asked.getvalue() == ""
+    assert report.agents == ()
+
+
+def test_initialize_project_does_not_offer_the_default_agent_the_project_already_offers(tmp_path: Path) -> None:
+    """When the project offers the default agent, an interactive init does not ask to select it for the owner's checkout as well."""
+    project = tmp_path / "offered-agent"
+    project.mkdir()
+    asked = io.StringIO()
+
+    report = initialize_project(
         InitializeRequest(
-            directory=policy_project,
+            directory=project,
             require=("node",),
             offer=("antigravity-agent",),
             ide="none",
@@ -230,37 +265,93 @@ def test_initialize_project_skips_default_agent_prompt_when_preset_or_policy_set
             interactive=True,
         ),
         input_stream=io.StringIO("\n" * 4),
-        output_stream=policy_asked,
+        output_stream=asked,
     )
 
-    assert preset_asked.getvalue() == ""
-    assert preset_report.agents == ()
-    assert "antigravity-agent" not in policy_asked.getvalue()
-    assert policy_report.agents == ()
+    assert "default agent" not in asked.getvalue()
+    assert report.agents == ()
 
 
-def test_initialize_project_declined_optional_acquisition_names_omit_remedy(tmp_path: Path) -> None:
-    """Declining vendor acquisition consent for an offered agent names --offer none and project config omit."""
-    project = tmp_path / "declined-agent"
+@pytest.mark.parametrize(
+    ("selection", "declined", "remedy"),
+    [
+        (
+            {"require": ("node", "claude-code-agent")},
+            "claude-code-download",
+            "Remove 'claude-code-agent' from the project's required capabilities or authorize",
+        ),
+        (
+            {"offer": ("claude-code-agent",)},
+            "claude-code-download",
+            "Omit offered capability 'claude-code-agent' (at init, name the capabilities to offer with '--offer', "
+            "or '--offer none'; on an initialized checkout, 'devcapsule project config omit claude-code-agent') "
+            "or authorize",
+        ),
+        (
+            {"agents": ("claude-code-agent",)},
+            "claude-code-download",
+            "Omit '--with claude-code-agent' or authorize",
+        ),
+        (
+            {"ide": "vscode-ide"},
+            "vscode-download",
+            "Choose another IDE than 'vscode-ide' with '--ide IDE' or authorize",
+        ),
+    ],
+    ids=["required", "offered", "with", "ide"],
+)
+def test_initialize_project_declined_acquisition_names_the_remedy_for_how_it_was_selected(
+    tmp_path: Path, selection: dict[str, object], declined: str, remedy: str,
+) -> None:
+    """Declining a vendor acquisition writes nothing and names the way to initialize without the capability: by whether the project requires it, offers it, or the owner chose it as the IDE or with --with."""
+    project = tmp_path / "declined"
     project.mkdir()
+    arguments: dict[str, object] = {
+        "directory": project,
+        "require": ("node",),
+        "ide": "frontend-ide",
+        "project_name": "Declined",
+        "creator": CREATOR,
+        "answers": (
+            ProvidedAnswer("authorize", "base-image", "default"),
+            ProvidedAnswer("authorize", declined, "no"),
+        ),
+        "interactive": False,
+        **selection,
+    }
 
-    with pytest.raises(ProjectConfigurationError, match="project config omit claude-code-agent"):
-        initialize_project(
-            InitializeRequest(
-                directory=project,
-                require=("node",),
-                offer=("claude-code-agent",),
-                ide="frontend-ide",
-                project_name="Declined Agent",
-                creator=CREATOR,
-                answers=(
-                    ProvidedAnswer("authorize", "base-image", "default"),
-                    ProvidedAnswer("authorize", "claude-code-download", "no"),
-                    ProvidedAnswer("authorize", "network", "host"),
-                    ProvidedAnswer("authorize", "host-browser", "true"),
-                ),
-                interactive=False,
-                preset=_static_web_preset(),
-            ),
-        )
-    assert not (project / ".devcapsule").exists()
+    with pytest.raises(ProjectConfigurationError, match=re.escape(remedy)):
+        initialize_project(InitializeRequest(**arguments))  # type: ignore[arg-type]
+
+    assert list(project.iterdir()) == []
+
+
+def test_initialize_report_summary_lines_end_before_the_resolution(tmp_path: Path) -> None:
+    """The summary is the report up to the checkout record: it carries no resolution and no next step, which a continuing caller states itself."""
+    report = InitializeReport(
+        manifest_path=tmp_path / ".devcapsule" / "devcapsule.toml",
+        manifest_action="Created",
+        project_name="Class Site",
+        creator="mailto:owner@example.test",
+        slug="class-site",
+        project_mount="/workspace/class-site",
+        required=("node",),
+        offered=(),
+        lock_path=tmp_path / ".devcapsule" / "devcapsule.linux-amd64.lock",
+        lock_action="Created",
+        base_display="base",
+        recommendations=(),
+        ide=None,
+        agents=(),
+        answered=(),
+        carried=(),
+        recommended=(),
+        checkout_record=tmp_path / "checkout.toml",
+        resolve=None,
+    )
+
+    lines = report.summary_lines()
+
+    assert lines[0] == f"Created {tmp_path / '.devcapsule' / 'devcapsule.toml'}"
+    assert lines[-1] == f"Checkout record: {tmp_path / 'checkout.toml'}"
+    assert not any(line.startswith("Project initialized") for line in lines)
