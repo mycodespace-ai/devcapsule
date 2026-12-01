@@ -324,6 +324,7 @@ history; record current decisions in the active documents above.
 
 ## Bugs
 
+- [Ubuntu archive `.deb` artifact downloads fail with `HTTP Error 403: Forbidden`](engineering-docs/bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md)
 - [Inside a capsule on another machine, `devcapsule` warns on `/home/devcapsule/.cache/pex` and aborts with `Permission denied` reading `/etc/devcapsule/home/settings.toml`](engineering-docs/bugs/devcapsule/2026-11-15-in-capsule-devcapsule-fails-on-mounted-settings-and-pex-cache.md)
 - [Markdown-only changes run the whole Python unit suite: the hosted path filter lists too few non-inputs, and the local gate has no filter](engineering-docs/bugs/devcapsule/2026-11-10-markdown-only-changes-run-the-python-unit-suite.md)
 - [Unit tests read the developer's real launcher settings inside a capsule: the consent and trust tests fail or prove nothing there](engineering-docs/bugs/devcapsule/2026-11-10-unit-tests-read-the-capsules-mounted-launcher-settings.md)
