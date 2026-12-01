@@ -1088,8 +1088,11 @@ devcapsule project --path /path/to/project run --print-command > launch.sh
 ```
 
 For a directory without DevCapsule configuration, start with
-`devcapsule project --path /path/to/project init`. Select the required
-capabilities and review the developer-owned authorizations before running.
+`devcapsule project --path /path/to/project init` (or use a curated starter
+preset such as `devcapsule project --path /path/to/project init --profile static-web`;
+run `devcapsule project init --profile help` or `--ide help` to inspect valid
+choices). Select the required capabilities and review the developer-owned
+authorizations before running.
 
 `pycharm run` is retired in 0.2.14. It no longer launches a container or
 accepts legacy image/profile options; use the project path above. This is an

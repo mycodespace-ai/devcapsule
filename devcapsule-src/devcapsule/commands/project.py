@@ -14,12 +14,16 @@ embedded resolution matrix.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import getpass
+from importlib.resources import files
 import warnings
 from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 import os
+import shutil
+import subprocess
 import sys
 import termios
 import shlex
@@ -31,6 +35,7 @@ from devcapsule.commands.framework import (
     CarrierAnswer,
     Command,
     Group,
+    _LeafParser,
     add_carrier_options,
     capsule_platform_argument,
     carrier_answers,
@@ -94,7 +99,24 @@ from devcapsule.configuration.operations import (
     ProvidedAnswer,
     apply_configuration_answers,
     initialize_project,
+    resolve_checkout,
 )
+from devcapsule.elicitation import Elicitor
+from devcapsule.profiles import (
+    GitIdentity,
+    InitOptions,
+    ProfileHostFacts,
+    ProfileInitializeReport,
+    check_starter_destinations,
+    elicit_git_identity,
+    init_slot_queries,
+    install_starter_files,
+    parse_git_identity,
+    plan_profile_initialization,
+    profile_runtime_notes,
+    render_slot_query,
+)
+from devcapsule.workflow_bootstrap import WorkflowBootstrapError, bootstrap_project
 from devcapsule.project_runtime_plan import project_runtime_plan
 from devcapsule.recursive_dogfood import (
     RECURSIVE_E2E_ENABLED_ENV,
@@ -308,6 +330,25 @@ class ProjectInitCommand(Command):
 
     @classmethod
     def configure(cls, parser: argparse.ArgumentParser) -> None:
+        cls._configure_options(parser, platform_type=capsule_platform_argument)
+
+    @classmethod
+    def _configure_options(
+        cls,
+        parser: argparse.ArgumentParser,
+        *,
+        platform_type: Callable[[str], Any],
+    ) -> None:
+        parser.add_argument(
+            "--profile",
+            metavar="PROFILE",
+            help=(
+                "Initialize from a curated starter profile such as static-web "
+                "(Git repository, capabilities, workflow and starter files in one step). "
+                "Pass 'help' to '--profile', '--ide', '--require', '--offer', '--with' or '--platform' "
+                "to list available values."
+            ),
+        )
         parser.add_argument(
             "--require", action="append", default=[], metavar="CAPABILITY",
             help="A capability every checkout must have, optionally NAME>=VERSION. Repeatable.",
@@ -318,7 +359,7 @@ class ProjectInitCommand(Command):
         )
         _add_owner_options(parser)
         parser.add_argument(
-            "--platform", type=capsule_platform_argument, metavar="PLATFORM",
+            "--platform", type=platform_type, metavar="PLATFORM",
             help="Add the lock for this capsule platform, such as linux-arm64; the project then runs as it here. "
                  "Default: the platform this host runs the project as.",
         )
@@ -338,6 +379,24 @@ class ProjectInitCommand(Command):
         add_carrier_options(parser)
 
     @classmethod
+    def invoke(cls, prog: str, argv: Sequence[str], context: object | None = None) -> int:
+        tokens = list(argv)
+        before_separator = tokens[:tokens.index("--")] if "--" in tokens else tokens
+        if not any(token in {"-h", "--help"} for token in before_separator):
+            queries = init_slot_queries(before_separator)
+            if queries:
+                from devcapsule.platforms import Platform
+                from devcapsule.resolution_matrix import MATRICES
+
+                probe = _LeafParser(prog=prog, description=cls.help or None, allow_abbrev=False)
+                cls._configure_options(probe, platform_type=str)
+                probe.parse_args(tokens)
+                runnable = Platform.runnable()
+                print(render_slot_query(queries, matrix=MATRICES[runnable[0]], runnable_platforms=runnable))
+                return 0
+        return super().invoke(prog, argv, context)
+
+    @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         answers = tuple(
             ProvidedAnswer(
@@ -348,6 +407,8 @@ class ProjectInitCommand(Command):
             )
             for answer in _carrier_answers(arguments)
         )
+        if arguments.profile is not None:
+            return _run_profile_init(arguments, context, answers)
         require, offer, ide, agents = _init_selection(arguments)
         report = initialize_project(
             InitializeRequest(
@@ -368,6 +429,240 @@ class ProjectInitCommand(Command):
         )
         print(report.render())
         return 0
+
+
+def _run_profile_init(
+    arguments: argparse.Namespace,
+    context: object | None,
+    answers: tuple[ProvidedAnswer, ...],
+) -> int:
+    from devcapsule.configuration.storage import project_platform
+    from devcapsule.resolution_matrix import MATRICES
+
+    directory = _project_context(context).target_path()
+    facts, git_executable = _gather_profile_host_facts(directory)
+    matrix = MATRICES[arguments.platform or project_platform(directory)]
+    plan = plan_profile_initialization(
+        InitOptions(
+            profile=arguments.profile,
+            require=tuple(arguments.require),
+            offer=tuple(arguments.offer),
+            ide_raw=arguments.ide,
+            capabilities=tuple(arguments.capabilities),
+            project_name=arguments.project_name,
+            slug=arguments.slug,
+            creator=arguments.creator,
+            project_mount=arguments.project_mount,
+            answers=answers,
+            regenerate=arguments.regenerate,
+            allow_unverified=arguments.allow_unverified,
+            platform=arguments.platform,
+        ),
+        facts,
+        matrix,
+    )
+    # Every refusal that needs no answer comes before the first question and the first write.
+    check_starter_destinations(directory, plan.profile.materializer.files)
+    git_identity, git_identity_action = elicit_git_identity(
+        Elicitor(interactive=facts.interactive),
+        facts,
+    )
+    assert git_executable is not None
+
+    if plan.fresh_manifest:
+        initialized = initialize_project(plan.initialize_request(git_identity))
+        project_display_name = initialized.project_name
+    else:
+        initialized = None
+        _, standing_manifest = manifest_for(directory)
+        project_display_name = str(standing_manifest["project"]["name"])
+
+    git_repository_action = _ensure_git_repository(
+        directory,
+        git_executable,
+        git_identity,
+        needs_git_init=plan.needs_git_init,
+        has_local_git_identity=facts.local_git_identity is not None,
+    )
+    asset_root = files(plan.profile.materializer.package)
+    starter_assets = {
+        spec.asset_name: asset_root.joinpath(spec.asset_name).read_bytes()
+        for spec in plan.profile.materializer.files
+    }
+    starter_report = install_starter_files(
+        directory,
+        plan.profile.materializer.files,
+        starter_assets,
+        project_name=project_display_name,
+    )
+    try:
+        bootstrapped = bootstrap_project(directory, today=datetime.now(timezone.utc).date())
+    except WorkflowBootstrapError as exc:
+        raise ProjectConfigurationError(str(exc)) from exc
+
+    should_resolve = (
+        initialized.resolve is not None
+        if initialized is not None
+        else _standing_checkout_has_ide(directory, matrix)
+    )
+    resolved = resolve_checkout(directory) if should_resolve else None
+
+    report = ProfileInitializeReport(
+        profile_name=plan.profile.name,
+        git_repository_action=git_repository_action,
+        git_identity_action=git_identity_action,
+        initialized=initialized,
+        starter=starter_report,
+        bootstrapped=bootstrapped,
+        resolved=resolved,
+        notes=profile_runtime_notes(
+            plan.profile,
+            host_os=sys.platform,
+            # The platform of the lock this checkout runs, now that the lock stands.
+            platform=project_platform(directory),
+        ),
+    )
+    print(report.render())
+    return 0
+
+
+def _git_config_get(
+    git_executable: str,
+    directory: Path | None,
+    key: str,
+    *,
+    local_only: bool = False,
+) -> str | None:
+    command = [
+        git_executable,
+        *(("-C", str(directory)) if directory is not None else ()),
+        "config",
+        *(("--local",) if local_only else ()),
+        "--get",
+        key,
+    ]
+    completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    if completed.returncode != 0:
+        return None
+    return completed.stdout.rstrip("\r\n")
+
+
+def _gather_profile_host_facts(directory: Path) -> tuple[ProfileHostFacts, str | None]:
+    root = directory.expanduser().resolve()
+    directory_exists = root.is_dir()
+    manifest_exists = (root / ".devcapsule" / "devcapsule.toml").is_file()
+    git_executable = shutil.which("git")
+    git_dir_exists = (root / ".git").exists()
+    enclosing_git_root: Path | None = None
+    local_git_identity: GitIdentity | None = None
+    host_git_identity: GitIdentity | None = None
+
+    if git_executable is not None:
+        if directory_exists and not git_dir_exists:
+            rev_parse = subprocess.run(
+                [git_executable, "-C", str(root), "rev-parse", "--show-toplevel"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if rev_parse.returncode == 0 and rev_parse.stdout.strip():
+                candidate = Path(rev_parse.stdout.strip()).resolve()
+                if candidate != root:
+                    enclosing_git_root = candidate
+        if directory_exists and git_dir_exists:
+            local_git_identity = parse_git_identity(
+                _git_config_get(git_executable, root, "user.name", local_only=True),
+                _git_config_get(git_executable, root, "user.email", local_only=True),
+            )
+        probe_dir = root if directory_exists else None
+        host_git_identity = parse_git_identity(
+            _git_config_get(git_executable, probe_dir, "user.name"),
+            _git_config_get(git_executable, probe_dir, "user.email"),
+        )
+
+    return (
+        ProfileHostFacts(
+            directory=root,
+            directory_exists=directory_exists,
+            manifest_exists=manifest_exists,
+            git_available=git_executable is not None,
+            git_dir_exists=git_dir_exists,
+            enclosing_git_root=enclosing_git_root,
+            local_git_identity=local_git_identity,
+            host_git_identity=host_git_identity,
+            interactive=sys.stdin.isatty(),
+        ),
+        git_executable,
+    )
+
+
+def _ensure_git_repository(
+    root: Path,
+    git_executable: str,
+    git_identity: GitIdentity,
+    *,
+    needs_git_init: bool,
+    has_local_git_identity: bool,
+) -> str:
+    if needs_git_init:
+        init_result = subprocess.run(
+            [git_executable, "init", "-b", "main", str(root)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if init_result.returncode != 0:
+            plain_init = subprocess.run(
+                [git_executable, "init", str(root)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if plain_init.returncode != 0:
+                detail = (plain_init.stderr or init_result.stderr).strip()
+                raise ProjectConfigurationError(f"git init failed in {root}: {detail}")
+            symref = subprocess.run(
+                [git_executable, "-C", str(root), "symbolic-ref", "HEAD", "refs/heads/main"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if symref.returncode != 0:
+                raise ProjectConfigurationError(
+                    f"git symbolic-ref HEAD refs/heads/main failed in {root}: {symref.stderr.strip()}"
+                )
+        action = f"Initialized Git repository on branch main in {root / '.git'}"
+    else:
+        action = f"Kept existing Git repository in {root / '.git'}"
+
+    if not has_local_git_identity:
+        for key, value in (("user.name", git_identity.name), ("user.email", git_identity.email)):
+            configured = subprocess.run(
+                [git_executable, "-C", str(root), "config", "--local", key, value],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if configured.returncode != 0:
+                raise ProjectConfigurationError(
+                    f"git config --local {key} failed in {root}: {configured.stderr.strip()}"
+                )
+    return action
+
+
+def _standing_checkout_has_ide(root: Path, matrix: Any) -> bool:
+    _, manifest = manifest_for(root)
+    input_path, _ = checkout_record_paths(manifest, root)
+    if not input_path.is_file():
+        return False
+    checkout = load_checkout(input_path, manifest, root)
+    if any(matrix.is_ide(name) for name in LocalCapabilities.read(checkout).selected):
+        return True
+    try:
+        _, lock = lock_for(root, manifest)
+    except ProjectConfigurationError:
+        return False
+    return bool(lock.get("components", {}).get("interactive-surface"))
 
 
 def _add_owner_options(parser: argparse.ArgumentParser) -> None:
@@ -2597,6 +2892,8 @@ class ProjectCommand(Group):
                     retired[flag](parser, argparse.Namespace(), None, flag)
         if leaf in (ConfigRequireGroup, ConfigOfferGroup, ConfigDropGroup) and tokens[2:3] == ["tool"]:
             raise ProjectConfigurationError(f"config {tokens[1]} tool is retired; use 'devcapsule project config {tokens[1]} CAPABILITY'.")
+        if leaf is ProjectInitCommand and init_slot_queries(parsed_tokens[1:]):
+            return context
         access = _capsule_access(leaf)
         if access.selects_capsule_project and context.selected_path is None:
             context = replace(context, capsule_root=runtime_configuration.capsule_project_root(Path(".")))

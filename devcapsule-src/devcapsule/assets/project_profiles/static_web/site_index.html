@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{PROJECT_NAME}}</title>
+  <meta name="description" content="{{PROJECT_NAME}} — static website starter.">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">{{PROJECT_NAME}}</a>
+      <nav aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="#highlights">Highlights</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">Static Web Starter</p>
+        <h1>Clean HTML, modern CSS, and progressive JavaScript.</h1>
+        <p class="lead">
+          Edit the files under <code>site/</code> in VSCodium or describe what you
+          want to build to your coding agent. Preview locally and verify every
+          change in a real headless browser.
+        </p>
+        <div class="actions">
+          <a class="button button-primary" href="#highlights">Explore structure</a>
+          <a class="button button-secondary" href="#contact">Next steps</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="highlights" class="section">
+      <div class="container">
+        <h2>Starter Foundations</h2>
+        <div class="card-grid">
+          <article class="card">
+            <h3>Zero Build Friction</h3>
+            <p>Plain semantic HTML5 and CSS custom properties render directly in the browser with no bundler required.</p>
+          </article>
+          <article class="card">
+            <h3>Responsive by Default</h3>
+            <p>Fluid typography and CSS Grid adapt cleanly from mobile phones to desktop monitors without horizontal overflow.</p>
+          </article>
+          <article class="card">
+            <h3>Browser-Checked</h3>
+            <p><code>site/checks/check.py</code> verifies desktop and mobile viewports in Chromium before every checkpoint.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="section section-muted">
+      <div class="container">
+        <h2>About This Workspace</h2>
+        <p>
+          Website source files live in <code>site/</code> while DevCapsule and
+          workflow records stay at the repository root, keeping public web assets
+          cleanly separated from engineering notes.
+        </p>
+      </div>
+    </section>
+
+    <section id="contact" class="section">
+      <div class="container">
+        <h2>Ready to Customize</h2>
+        <p>
+          Start a local server with
+          <code>python3 -m http.server 8000 --bind 0.0.0.0 --directory site</code>
+          and replace these starter sections with your own content.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; <span id="current-year">2026</span> {{PROJECT_NAME}}.</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
