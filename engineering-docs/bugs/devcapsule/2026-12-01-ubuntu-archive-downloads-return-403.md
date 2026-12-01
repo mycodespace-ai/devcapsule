@@ -76,6 +76,10 @@ Fixed on branch `ws-maintenance/ubuntu-archive-403` forked from `origin/release-
     WebKitGTK/GStreamer/libsoup `.deb` URLs in the Eclipse native dependency
     closure (`eclipse_native_pin.py` and `linux_arm64_pins.py`) now answer
     `404 Not Found` due to Ubuntu Noble security package rotation.
+- Merged into `release-0.3.1` via [PR #82](https://github.com/mycodespace-ai/devcapsule/pull/82)
+  at `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`. Pre-candidate `nox -s integration`
+  passed on `b0eeb374` (`471 passed, 19 skipped`, including live Docker
+  all-components instantiation with Xfce Terminal and Graphviz).
 
 ## Close criteria
 

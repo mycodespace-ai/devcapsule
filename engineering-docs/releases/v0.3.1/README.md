@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-11-28. RC4 is published. The downloaded executable passed the live SDK check. Release acceptance remains open.
+Updated 2026-12-01. RC5 preflight passed at `b0eeb374` (`471 passed, 19 skipped`) and awaits `4PR-8-release-0.3.1` merge to `main` before tagging `v0.3.1-rc5`. RC4 is published; release acceptance remains open.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -13,6 +13,15 @@ Update this file as decisions and evidence arrive. Chat highlights changes
 and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
+
+## RC5 preflight — 2026-12-01
+
+Since `v0.3.1-rc4` (`b32ab2fa`), three pull requests merged into `release-0.3.1`:
+- [PR #79](https://github.com/mycodespace-ai/devcapsule/pull/79) (`c226c47d`): refreshes Antigravity CLI to `1.5.20` on `linux-amd64` (`embedded-37`).
+- [PR #80](https://github.com/mycodespace-ai/devcapsule/pull/80) (`4e837df4`, reviewed in [PR #81](https://github.com/mycodespace-ai/devcapsule/pull/81)): adds `devcapsule project init --profile static-web` and `project init` slot value queries (`help`, `list`, `?`).
+- [PR #82](https://github.com/mycodespace-ai/devcapsule/pull/82) (`b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`): sends `User-Agent: DevCapsule-artifact-acquisition` in `acquire_artifact`, fixing `HTTP Error 403: Forbidden` on clean-cache Ubuntu archive `.deb` downloads (`xfce4-terminal`, `graphviz`; see [bug record](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md)).
+
+**Pre-candidate verification.** On release commit `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`, `nox -s integration` passed (`471 passed, 19 skipped in 144.54s`), including `test_all_supported_components_instantiate_live_capsule` (live Docker Xfce Terminal, Graphviz `16.1.1`, Antigravity CLI `1.5.20`, .NET SDK `11.0.100`, and Playwright; recorded in [test-runs.json](test-runs.json)). Throwaway copy `4PR-8-release-0.3.1` carries `release-0.3.1` cleanly into `main` without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. Once the owner merges `4PR-8-release-0.3.1` into `main`, tag `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea` as `v0.3.1-rc5`.
 
 ## RC4 preflight — 2026-11-27
 
