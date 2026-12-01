@@ -200,6 +200,31 @@ def test_initialize_project_with_preset_decouples_checkout_authorize_overrides_f
     assert checkout["authorization"]["host-browser"]["value"] is False
 
 
+def test_initialize_project_without_an_ide_reports_the_recommendations_the_checkout_accepted(tmp_path: Path) -> None:
+    """Without an IDE nothing resolves, and the report still names each project recommendation that the owner's checkout accepted."""
+    project = tmp_path / "no-ide-site"
+    project.mkdir()
+
+    report = initialize_project(
+        InitializeRequest(
+            directory=project,
+            require=("node",),
+            ide="none",
+            project_name="No IDE Site",
+            creator=CREATOR,
+            answers=(
+                ProvidedAnswer("authorize", "network", "host"),
+                ProvidedAnswer("authorize", "host-browser", "false"),
+            ),
+            interactive=False,
+            preset=_static_web_preset(),
+        ),
+    )
+
+    assert report.resolve is None
+    assert report.recommended == ("network",)
+
+
 def test_initialize_project_with_preset_takes_a_recommendation_authored_on_the_command_line(tmp_path: Path) -> None:
     """A justification on the command line authors that recommendation in the preset's place; the preset's other recommendations stand."""
     project = tmp_path / "authored-site"
