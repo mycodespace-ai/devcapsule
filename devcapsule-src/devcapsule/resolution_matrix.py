@@ -84,7 +84,7 @@ class ResolutionError(ProjectConfigurationError):
     """
 
 
-_MATRIX_VERSION = "embedded-36"
+_MATRIX_VERSION = "embedded-37"
 
 
 # --------------------------------------------------------------------------
@@ -1592,6 +1592,27 @@ _ANTIGRAVITY_CLI_1_5_17 = _ComponentPin(
     },
 )
 
+_ANTIGRAVITY_CLI_1_5_20 = _ComponentPin(
+    component_id="antigravity-cli",
+    version="1.5.20",
+    lock_table={
+        "version": "1.5.20",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": "antigravity-download",
+        "license": "Proprietary",
+        "terms-url": "https://antigravity.google/terms/",
+        "distribution": "user-acquired-not-redistributed",
+        "artifacts": {
+            "linux-amd64": {
+                "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624/linux-x64/cli_linux_x64.tar.gz",
+                "sha256": "7a29d559fed896471a846e067023eee84e4bed60654f1dd0c9e00f70671565eb",
+                "archive-member": "antigravity",
+                "upstream-sha512": "18f3e9fde2aa605762b1b0950915fa6675ec19c2fbc207119ef20b1e8ff02ff6a85e5c7b90e3db44004127dc32bd0b5da717284624d339b7c559a143a30f2f4c"
+            }
+        }
+    },
+)
+
 _LINUX_AMD64_MATRIX = ResolutionMatrix(
     platform=Platform.LINUX_AMD64,
     matrix_version=_MATRIX_VERSION,
@@ -1639,6 +1660,7 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _ANTIGRAVITY_CLI_1_4_2,
             _ANTIGRAVITY_CLI_1_4_12,
             _ANTIGRAVITY_CLI_1_5_17,
+            _ANTIGRAVITY_CLI_1_5_20,
         ),
         "postgresql-client": (_POSTGRESQL_CLIENT_16,),
     },
@@ -1684,6 +1706,12 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             "pycharm", "2026.3.0.2", _BASE_FAMILY_UBUNTU_24_04,
             "provisional: owner-directed 0.3.1 linux-amd64 catalog refresh 2026-11-25; "
             "JetBrains release feed SHA-256 verified; "
+            "all-components instantiation smoke awaits non-recursive host run",
+        ),
+        _VerifiedEdge(
+            "antigravity-cli", "1.5.20", _BASE_FAMILY_UBUNTU_24_04,
+            "provisional: owner-directed 0.3.1 linux-amd64 catalog refresh 2026-11-30; "
+            "vendor manifest SHA-512, downloaded archive SHA-256, and extracted binary --version verified; "
             "all-components instantiation smoke awaits non-recursive host run",
         ),
         _VerifiedEdge(
