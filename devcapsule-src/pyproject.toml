@@ -76,6 +76,14 @@ include = ["devcapsule*"]
   "templates/single-stream/*.template",
   "templates/multiple-streams/*.template",
 ]
+"devcapsule.assets.project_profiles.static_web" = [
+  "WORKFLOW-LOCAL.md.template",
+  "site_index.html",
+  "site_styles.css",
+  "site_main.js",
+  "site_README.md",
+  "site_check.py.asset",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

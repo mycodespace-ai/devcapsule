@@ -86,6 +86,7 @@ status file; internal WIP/archive documents use the local index in that status.
 - [R-TOOLS-001 Graphviz as a selectable capsule component](engineering-docs/requirements/product/r-tools-001-graphviz-component.md)
 
 - [Conservative configuration writers and tolerant readers](engineering-docs/requirements/product/r-config-001-conservative-writers-tolerant-readers.md) — R-CONFIG-001, accepted 0.3 direction.
+- [R-PROFILE-001 Project initialization profiles](engineering-docs/requirements/product/r-profile-001-project-initialization-profiles.md)
 - [R-WRAP-001 Wrapped projects](engineering-docs/requirements/product/r-wrap-001-wrapped-projects.md)
 - [R-CONSOLE-001 Every capsule serves a web console](engineering-docs/requirements/product/r-console-001-capsule-web-console.md)
 - [R-UPGRADE-001 Local Component Upgrades And Recoverable Version Sets](engineering-docs/requirements/product/r-upgrade-001-component-version-sets.md)

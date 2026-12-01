@@ -74,7 +74,7 @@ The product owner decided these six items on 2026-12-01:
 4. **Capabilities, IDE, all three agents, and adopted preview host access.**
    - Shared manifest `[capabilities]`:
      - `required = ["browser-automation", "node"]`, with reason on `browser-automation` naming `site/checks/check.py`.
-     - `optional = ["antigravity-agent", "claude-code-agent", "codex-agent"]`, so all three curated agents resolve to their verified catalog versions in `.devcapsule/devcapsule.<platform>.lock`, elicit per-checkout vendor acquisition consent for `claude-code` and `antigravity-cli` during `init` (`codex` needs no vendor terms gate), and download into the capsule image ready to use, while still allowing `config omit` after initialization or `--offer` replacement (`--offer none` for no agents) at initialization.
+     - `optional = ["antigravity-agent", "claude-code-agent", "codex-agent"]`, so all three curated agents resolve to their verified catalog versions in `.devcapsule/devcapsule.<platform>.lock`, elicit per-checkout vendor acquisition consent (`claude-code-download` and `antigravity-download`) during `init` (`codex` needs no vendor terms gate), and download into the capsule image ready to use, while still allowing `config omit` after initialization or `--offer` replacement (`--offer none` for no agents) at initialization.
      - `[recommendations] ide = "frontend-ide"` and `[capabilities.resolution] frontend-ide = "codium"`.
      - `graphviz` is not included, keeping first-launch materialization fast.
    - Owner's checkout: `ide = "frontend-ide"` resolved to `codium` (unless `--ide` overrides it).
