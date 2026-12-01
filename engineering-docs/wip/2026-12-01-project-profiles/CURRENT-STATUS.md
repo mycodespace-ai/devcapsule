@@ -60,4 +60,5 @@ Deliver [Work Order: Project Initialization Profiles (`--profile static-web`)](.
 - [Project initialization profiles work order](../../work-orders/2026-12-01-project-profiles.md) — binding scope and six owner decisions
 - [Work-order review brief](evidence/2026-12-01-work-order-review-brief.md) — `claude-fable-5-2` (`--effort high`) review instructions
 - [Work-order review assessment](evidence/2026-12-01-work-order-review.md) — `claude-fable-5-2` (`--effort high`) findings (`T1`–`T21`, `N1`–`N2`) and `PROCEED TO SLICE 1` verdict
+- [Slice 1 review brief](evidence/2026-12-01-slice-1-review-brief.md) — `claude-fable-5-2` (`--effort high`) Pair Review instructions for PR #80 (`PR80.1`)
 - [Intake dispositions](intake-dispositions.md) and [intake](intake/README.md) — coordination queue and log
