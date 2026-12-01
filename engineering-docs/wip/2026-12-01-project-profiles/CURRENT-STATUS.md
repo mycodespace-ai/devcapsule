@@ -1,0 +1,55 @@
+# Workstream Current Status: Project Initialization Profiles
+
+Mnemonic: `project-profiles`
+
+Start date: 2026-12-01
+
+State: active 2026-12-01; workstream opened from [work order `2026-12-01-project-profiles.md`](../../work-orders/2026-12-01-project-profiles.md) targeting `release-0.3.1`; work-order review with `claude-fable-5-2` (`--effort high`) next before Slice 1 implementation
+
+Branch association: `ws-project-profiles/v1` from `origin/release-0.3.1` (`c226c47d`)
+
+Integration target: `release-0.3.1`
+
+Delivery method: pull request, merge commit; Pair Review with Claude Code (`claude-fable-5-2`, `--effort high`); owner merges PRn
+
+Requirements: `R-PRODUCT-001`, `R-PRODUCT-002`, `R-PRODUCT-004`, `R-CONFIG-001`, `R-GIT-001`, `R-DOCS-002`, and proposed `R-PROFILE-001`
+
+## Goal
+
+Deliver [Work Order: Project Initialization Profiles (`--profile static-web`)](../../work-orders/2026-12-01-project-profiles.md) for `0.3.1`: `devcapsule project init --profile static-web` (composing host Git check and `.git/config` author setup, `initialize_project`, shared IDE/provider and host preview recommendations, `multiple-streams` `bootstrap_project`, and an embedded HTML/CSS/JS + Playwright-checked `site/` starter) plus slot-level value queries (`--profile help` / `list` / `'?'` and sibling `init` catalog flags).
+
+## Current State
+
+- 2026-12-01. Iteratively resolved all six product and routing decisions with the owner (recorded in [the work order](../../work-orders/2026-12-01-project-profiles.md) before retiring capsule decision document `2026-12-01-project-profiles-work-order.json`):
+  1. `1A`: `static-web` only for `0.3.1` with an embedded neutral HTML/CSS/JS `site/` starter and generic Playwright `site/checks/check.py` behind an extensible starter-materializer boundary.
+  2. Slot-level `help` / `list` / `'?'` value queries on `project init` instead of adding a new top-level `profiles` command in `0.3.1`.
+  3. Host `git` check on `PATH`, interactive confirmation of host `user.name`/`user.email` (or elicitation when absent/declined), `git init -b main`, repository-local `.git/config` seeding, `creator = mailto:<email>`, and suppression of host-recommendation authoring prompts.
+  4. Require `node` + `browser-automation`, offer all three agents (`antigravity-agent`, `claude-code-agent`, `codex-agent`) pinned in the shared lock, recommend/select `frontend-ide` = `codium`, skip `graphviz`, and recommend + adopt `network = "host"` and `host-browser = true` with explicit disclosure and CLI override support.
+  5. Default to `multiple-streams` workflow with local-first classroom startup guidance and runnable validation commands in `WORKFLOW-LOCAL.md`.
+  6. Develop on `ws-project-profiles/v1` off `origin/release-0.3.1` (`c226c47d`), with `claude-fable-5-2` (`--effort high`) reviewing the work order and implementation slices.
+- Synchronization judgment at start: forked directly from `origin/release-0.3.1` (`c226c47d`); `main` differs by the post-cut `0.3.2.dev0` development version stamp and must not be merged into a `release-0.3.1` feature branch (`WORKFLOW.md` topic 11.2 rule 8). No waiting mail or open bugs owned by `project-profiles`.
+
+## Planned Next Step
+
+1. Run the independent work-order review with Claude Code (`claude-fable-5-2`, `--effort high`), record its assessment under `evidence/`, and incorporate any technical boundary/edge-case refinements within the owner's six binding decisions (or stop and consult the owner if a contradiction surfaces).
+   Requirements: `R-PRODUCT-001`, `R-PRODUCT-002`, `R-CONFIG-001`, `R-DOCS-002`
+   Done means: `claude-fable-5-2` (`--effort high`) completes its review, the assessment is committed under `evidence/`, and any non-product ambiguities in the work order are tightened.
+   Verification: confirmed model `claude-fable-5-2` in stream log, exit `0`, link check.
+   Reopen if: a blocking product contradiction requires an owner ruling.
+2. Implement Slice 1 (`devcapsule/profiles.py`, `static-web` assets, `project init --profile` + slot `help` queries, `R-PROFILE-001`, user docs, mirror unit tests, and subprocess integration tests), pass `nox -s build` and focused integration checks, open PRn against `release-0.3.1`, and run the Pair Review Loop (`PRn.1`) with `claude-fable-5-2` (`--effort high`).
+   Requirements: `R-PROFILE-001`, `R-PRODUCT-001`, `R-PRODUCT-002`, `R-PRODUCT-004`, `R-CONFIG-001`, `R-GIT-001`, `R-DOCS-002`
+   Done means: PRn and PRn.1 settle, the merged branch passes `nox -s build` and `tests/integration/test_project_profiles.py`, and PRn is handed to the owner for merge.
+   Verification: full `nox -s build` gate, `pytest -m integration tests/integration/test_project_profiles.py`, Playwright execution of `site/checks/check.py` against a freshly initialized `static-web` project.
+   Reopen if: any gate, Host Inputs rule, or Unit Tests rule check fails.
+
+## Open Threads
+
+- **Awaiting the human:** None during work-order review and Slice 1 implementation unless `claude-fable-5-2` surfaces a product contradiction.
+- **Weighed and unresolved:** Exact placement of user documentation (`docs/your-project/new-project.md` vs `docs/getting-started/first-session.md`) will be checked against existing `docs/` structure before Slice 1.
+- **Deliberately not preserved:** The raw `website` gitlink pointer difference in the checkout (`3de4a110` vs `eb253238`) is left unstaged and untouched per `WORKFLOW-LOCAL.md`.
+
+## Workstream Document Index
+
+- [Current status](CURRENT-STATUS.md) — active state, tasks, and open threads
+- [Project initialization profiles work order](../../work-orders/2026-12-01-project-profiles.md) — binding scope and six owner decisions
+- [Intake dispositions](intake-dispositions.md) and [intake](intake/README.md) — coordination queue and log
