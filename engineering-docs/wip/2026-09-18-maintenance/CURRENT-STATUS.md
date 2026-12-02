@@ -14,10 +14,55 @@ Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix
 
 
 
-Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-8-release-0.3.1` for RC5 main propagation); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-8-release-0.3.1` for RC5 main propagation); `ws-maintenance/config-cli` from release-0.3.1 `b62ffdeb`, the `project config` command line, pull request into `release-0.3.1` with Pair Review by Codex GPT-6.2 Astra, the owner merges; `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## The `project config` command line — 2026-12-02
+
+Owner instruction of 2026-12-02: make `devcapsule project config` easy to
+read for three tasks: a setting, a host access with its security
+implications, and software for the checkout, as a requirement and as an
+offer. The owner directed the implementor to decide the grammar with Codex
+GPT-6.2 Astra, and named Codex as the Pair Review partner. The slice is on
+`ws-maintenance/config-cli`, forked from `release-0.3.1` at `b62ffdeb`.
+[The slice record](2026-12-02-project-config-command-line.md) holds the
+grammar, the mapping, the decisions and the judgments for the owner.
+
+- The design consultation ran read-only in the review worktree. Its
+  [brief](evidence/2026-12-02-config-cli/design-consult-brief.md) and
+  [report](evidence/2026-12-02-config-cli/design-consult-report.md) are
+  kept. The report moved consent back to its own verb, discovery to
+  `show --choices`, and the scope words to `--required`, `--offered` and
+  `--recommended`.
+- The help of `config` is grouped by purpose: 11 ordinary commands, from 22
+  in alphabetical order. `--help --advanced` adds five commands and the
+  seven earlier spellings with their replacements.
+- `forget` removes an answer of any kind. `add` and `remove` change
+  software. `--required`, `--offered` and `--recommended` on the same
+  commands replace `require`, `offer`, `drop` and `recommend`.
+- The console channel refuses a request that would edit the project's
+  shared files, whatever its verb, and does not run one kept before the
+  upgrade.
+- Synchronization: `main` differs from the release in the version stamp,
+  one CI test and `docs/versions.yaml`. The release ref is not
+  synchronized. The slice keeps the release baseline.
+- The owner's two `.devcapsule` edits and the `website` gitlink are left
+  out of every commit.
+
+### Open Threads (`project config` command line — 2026-12-02)
+
+- **Awaiting the human:** the target of the pull request, `release-0.3.1`
+  as opened or `main`; and whether the earlier spellings stay accepted
+  until their legacy tests are refurbished, which departs from the ruling
+  of 2026-11-17. Both are stated in the slice record.
+- **Proposals not implemented:** removal of the earlier spellings with the
+  fourteen legacy test files that call them; `project init` and `project
+  run` aligned with this grammar; `show --choices --json`; a visible
+  `recover`.
+- **Deliberately not preserved:** the session scratch project under the
+  scratchpad, and the Codex JSONL stream of the design consultation.
 
 ## RC5 published — 2026-12-02
 
@@ -6573,6 +6618,8 @@ Earlier open-thread history (read against the current scope above):
   release documents and bug records.
 
 ## Workstream Document Index
+
+- [The `project config` command line](2026-12-02-project-config-command-line.md): the grammar of 2026-12-02, its mapping, decisions and judgments; the [design consultation brief](evidence/2026-12-02-config-cli/design-consult-brief.md) and [report](evidence/2026-12-02-config-cli/design-consult-report.md).
 
 - [Graphviz component implementation and validation](2026-11-18-graphviz-component.md): R-TOOLS-001, offline source build, native amd64/arm64 evidence and PR56 delivery.
 
