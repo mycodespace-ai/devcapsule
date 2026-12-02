@@ -1,7 +1,7 @@
 ---
 description: The command tree of the devcapsule launcher, with one line of intent per command and usage for init, run and config.
 weight: 1
-updated: 2026-11-18
+updated: 2026-12-02
 ---
 # Command reference
 
@@ -164,6 +164,18 @@ redacted.
 `devcapsule project config --help` groups the commands by what they are for,
 and `--help --advanced` adds the rest. A change is one command; the next
 `project run` uses it.
+
+[![Syntax diagram of devcapsule project config. See: show, show --choices, check. Settings: set, forget. Software: ide, add, remove, use. Host access, with security implications: authorize, deny, bind. The options --required, --offered and --recommended write the change to the project's shared files.](project-config-syntax.svg)](project-config-syntax.svg)
+
+Read the diagram from the left. Every path that ends at a dot is one command
+line. A word in a rounded box is typed as shown; a name in a box with square
+corners is yours to supply; a dashed box is optional. An orange option sends
+the change to the project's shared files, for everyone; without one, a command
+changes this checkout only. The diagram shows the commands of `--help`. It
+leaves out the advanced commands and the earlier spellings, which the tables
+below list. Its source is
+[`project-config-syntax.dot`](project-config-syntax.dot), in the DOT language
+of Graphviz.
 
 See (`--json` on `show` and `check`):
 
