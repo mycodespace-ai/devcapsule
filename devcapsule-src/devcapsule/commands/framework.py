@@ -5,7 +5,8 @@ commands migrate to the v027 command surface.  The division of labor is
 deliberate:
 
 - The framework owns the command *tree*: discovery-independent group dispatch,
-  group help, hidden commands, group-scoped options such as
+  group help, alphabetical or grouped by purpose with an advanced part,
+  hidden commands, group-scoped options such as
   ``project --path``, the carrier-option grammar shared by ``init``,
   ``run``, and the ``config`` family, and the ``--platform`` value shared by
   ``project init`` and ``images build``.
@@ -35,6 +36,25 @@ from devcapsule.compat import CliError
 from devcapsule.platforms import Platform, UnsupportedPlatformError
 
 
+__all__ = [
+    "ADVANCED_FLAG",
+    "ADVANCED_HELP_NOTICE",
+    "CARRIER_FAMILIES",
+    "STABLE_JSON_HELP",
+    "CarrierAnswer",
+    "Command",
+    "Group",
+    "HelpSection",
+    "UsageError",
+    "add_carrier_options",
+    "asks_advanced",
+    "capsule_platform_argument",
+    "carrier_answers",
+    "render_command_listing",
+    "render_help_sections",
+]
+
+
 class UsageError(CliError):
     """A command-line usage failure; the CLI reports it on stderr and exits 2."""
 
@@ -57,6 +77,22 @@ STABLE_JSON_HELP = (
     "the contract the capsule web console reads."
 )
 """Help text shared by the ``--json`` flags whose document shape is a contract."""
+
+ADVANCED_FLAG = "--advanced"
+ADVANCED_HELP_NOTICE = "Additional commands or options are available with --help --advanced."
+"""The line a help page prints when it leaves advanced commands out (work order of 2026-11-17)."""
+
+
+@dataclass(frozen=True)
+class HelpSection:
+    """One titled block of a group's help: rows of a synopsis and its one-line summary.
+
+    A synopsis begins with the command it documents, so the framework can
+    tell which commands the sections cover.
+    """
+
+    title: str
+    rows: tuple[tuple[str, str], ...]
 
 
 class Command:
@@ -90,6 +126,9 @@ class Command:
         if cls.passthrough_dest is not None and "--" in tokens:
             separator = tokens.index("--")
             tokens, passthrough = tokens[:separator], tokens[separator + 1 :]
+        if ADVANCED_FLAG in tokens and any(token in ("-h", "--help") for token in tokens):
+            # A leaf hides nothing, so its advanced help is its help; either order of the two flags works.
+            tokens = [token for token in tokens if token != ADVANCED_FLAG]
         parser = _LeafParser(prog=prog, description=cls.help or None, allow_abbrev=False)
         cls.configure(parser)
         if cls.passthrough_dest is not None:
@@ -121,6 +160,18 @@ class Group:
     @classmethod
     def configure(cls, parser: argparse.ArgumentParser) -> None:
         """Declare group-scoped options; default: none."""
+
+    @classmethod
+    def help_sections(cls) -> tuple[HelpSection, ...]:
+        """The group's help grouped by purpose; default: none, and the commands are listed alphabetically."""
+
+        return ()
+
+    @classmethod
+    def advanced_sections(cls) -> tuple[HelpSection, ...]:
+        """What ``--help --advanced`` adds below :meth:`help_sections`; default: nothing."""
+
+        return ()
 
     @classmethod
     def make_context(cls, arguments: argparse.Namespace, parent: object | None) -> object | None:
@@ -156,6 +207,7 @@ class Group:
         parser = _GroupParser(
             prog=cls.name, allow_abbrev=False, add_help=False,
             subcommand_table=dict(cls.subcommands()),
+            sections=cls.help_sections(), advanced_sections=cls.advanced_sections(),
         )
         cls.configure(parser)
         parser.add_argument("rest", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
@@ -180,6 +232,8 @@ class Group:
             allow_abbrev=False,
             usage=f"{prog} [OPTIONS] COMMAND [ARGS]...",
             subcommand_table=dict(cls.subcommands()),
+            sections=cls.help_sections(), advanced_sections=cls.advanced_sections(),
+            show_advanced=asks_advanced(argv, cls.subcommands()),
         )
         cls.configure(parser)
         parser.add_argument("rest", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
@@ -199,17 +253,70 @@ class Group:
 
 
 class _GroupParser(_LeafParser):
-    """Group parser whose help ends with the visible subcommand listing."""
+    """Group parser whose help ends with the visible subcommands.
 
-    def __init__(self, *args: Any, subcommand_table: dict[str, type[Command] | type[Group]], **kwargs: Any) -> None:
+    Without sections the commands are listed alphabetically. With sections
+    the help is grouped by purpose; the advanced sections follow only when
+    ``--advanced`` is among the group's own tokens, and otherwise one line
+    says that they exist. A visible command that no section names is listed
+    after them, so a command can never drop out of the help.
+    """
+
+    def __init__(
+        self, *args: Any, subcommand_table: dict[str, type[Command] | type[Group]],
+        sections: Sequence[HelpSection] = (), advanced_sections: Sequence[HelpSection] = (),
+        show_advanced: bool = False, **kwargs: Any,
+    ) -> None:
         super().__init__(*args, **kwargs)
         self._subcommand_table = subcommand_table
+        self._sections = tuple(sections)
+        self._advanced_sections = tuple(advanced_sections)
+        self._show_advanced = show_advanced
+        self.add_argument(
+            ADVANCED_FLAG, action="store_true", dest="show_advanced",
+            help="With --help: also list the advanced commands." if self._advanced_sections else argparse.SUPPRESS,
+        )
 
     def format_help(self) -> str:
-        return super().format_help() + render_command_listing(self._subcommand_table)
+        if not self._sections:
+            return super().format_help() + render_command_listing(self._subcommand_table)
+        shown = self._sections + (self._advanced_sections if self._show_advanced else ())
+        named = {synopsis.split()[0] for section in self._sections + self._advanced_sections
+                 for synopsis, _summary in section.rows if synopsis.split()}
+        unnamed = {name: entry for name, entry in self._subcommand_table.items() if name not in named}
+        text = super().format_help() + render_help_sections(shown) + render_command_listing(unnamed, title="Other commands")
+        if self._advanced_sections and not self._show_advanced:
+            text += f"\n{ADVANCED_HELP_NOTICE}\n"
+        return text
 
 
-def render_command_listing(commands: Mapping[str, Any]) -> str:
+def asks_advanced(argv: Sequence[str], subcommands: Mapping[str, object]) -> bool:
+    """Whether ``--advanced`` is among a group's own tokens: those ahead of the first subcommand name.
+
+    ``--help`` prints while argparse is still parsing, so a group must know
+    before it parses whether ``--help --advanced`` was asked, in either order.
+    """
+
+    for token in argv:
+        if token in subcommands:
+            return False
+        if token == ADVANCED_FLAG:
+            return True
+    return False
+
+
+def render_help_sections(sections: Sequence[HelpSection]) -> str:
+    """Render the titled blocks of a grouped help, the summaries of each block in one column."""
+
+    lines: list[str] = []
+    for section in sections:
+        width = max((len(synopsis) for synopsis, _summary in section.rows), default=0)
+        lines.extend(["", f"{section.title}:"])
+        lines.extend(f"  {synopsis.ljust(width)}  {summary}".rstrip() for synopsis, summary in section.rows)
+    return "\n".join(lines) + "\n" if lines else ""
+
+
+def render_command_listing(commands: Mapping[str, Any], *, title: str = "Commands") -> str:
     """Render the ``Commands:`` block listing non-hidden entries with one-line help.
 
     Entries are read through their ``hidden`` and ``help`` attributes so the
@@ -225,7 +332,7 @@ def render_command_listing(commands: Mapping[str, Any]) -> str:
     if not visible:
         return ""
     width = max(len(name) for name in visible)
-    lines = ["", "Commands:"]
+    lines = ["", f"{title}:"]
     for name, entry in visible.items():
         help_text = getattr(entry, "help", "") or ""
         summary = help_text.strip().splitlines()[0] if help_text else ""
