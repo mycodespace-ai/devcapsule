@@ -1,293 +1,262 @@
 digraph project_config {
-  graph [comment="project config syntax, source eba58f4f6079cc23"];
   graph [rankdir=LR, ranksep=0.3, nodesep=0.14, pad=0.2, bgcolor=white, fontname="Helvetica,Arial,sans-serif", fontsize=11, labelloc=b, labeljust=l, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="5" CELLPADDING="2">
       <TR><TD BORDER="1" CELLPADDING="4" STYLE="ROUNDED"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>word</B></FONT></TD><TD ALIGN="LEFT">Type bold words as shown.</TD></TR>
-      <TR><TD BORDER="1" CELLPADDING="4"><I>NAME</I></TD><TD ALIGN="LEFT">Supply italic values. An ellipsis means one or more.</TD></TR>
+      <TR><TD BORDER="1" CELLPADDING="4"><I>NAME</I></TD><TD ALIGN="LEFT">Supply italic values. <I>NAME...</I> means one or more.</TD></TR>
       <TR><TD><I>ACCESS</I></TD><TD ALIGN="LEFT">One of network, docker-daemon, development-sudo or host-browser.</TD></TR>
-      <TR><TD><I>REQUIREMENT</I></TD><TD ALIGN="LEFT">A capability name, optionally with &gt;=VERSION in the same argument.</TD></TR>
       <TR><TD BORDER="1" CELLPADDING="4" STYLE="DASHED">[ ... ]</TD><TD ALIGN="LEFT">Include or omit the bracketed contents.</TD></TR>
-      <TR><TD>&#9679;</TD><TD ALIGN="LEFT">End of command. See and --preview write nothing. Other black ends use checkout scope.</TD></TR>
-      <TR><TD><FONT COLOR="#c2410c">&#9679;</FONT></TD><TD ALIGN="LEFT">End of command. Write the project&#39;s shared files.</TD></TR>
+      <TR><TD>&#9679;</TD><TD ALIGN="LEFT">The command line is complete.</TD></TR>
+      <TR><TD BORDER="1" CELLPADDING="4" STYLE="ROUNDED" BGCOLOR="#ffedd5" COLOR="#c2410c"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace" COLOR="#9a3412"><B>--option</B></FONT></TD><TD ALIGN="LEFT">Project scope, for everyone: the change goes to the project's shared files. With --preview the command shows the change and writes nothing.</TD></TR>
+      <TR><TD></TD><TD ALIGN="LEFT">Without such an option a command changes this checkout only. The commands under See change nothing.</TD></TR>
     </TABLE>>];
   node [shape=box, fontname="Helvetica,Arial,sans-serif", fontsize=11, height=0.28, margin="0.1,0.04", color="#64748b", fillcolor=white, fontcolor="#1f2937"];
   edge [color="#64748b", arrowsize=0.55];
-  root [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>devcapsule<BR/>project<BR/>config</B></FONT>>, style="rounded,filled", fillcolor="#1f2937", color="#1f2937", fontcolor="white"];
+  "devcapsule project config" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>devcapsule<BR/>project<BR/>config</B></FONT>>, style="rounded,filled", fillcolor="#1f2937", color="#1f2937", fontcolor="white"];
   subgraph cluster_0 {
     label=<<B>See</B>>; labelloc=t; labeljust=l; style="rounded,filled"; color="#cbd5e1"; fillcolor="#f8fafc"; fontcolor="#1f2937";
 
-    // check
     subgraph cluster_s0_c0 {
       label=""; style=invis; margin=2;
-      s0_c0_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s0_c0_0 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--lock</B></FONT> <I>LOCK</I> ]>, style="filled,rounded,dashed"];
-      s0_c0_0 -> s0_c0_end;
-      s0_c0_1 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--manifest</B></FONT> <I>MANIFEST</I> ]>, style="filled,rounded,dashed"];
-      s0_c0_1 -> s0_c0_0;
-      s0_c0_2 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--json</B></FONT> ]>, style="filled,rounded,dashed"];
-      s0_c0_2 -> s0_c0_1;
-      s0_c0_3 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>check</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s0_c0_3 -> s0_c0_2;
+      "See: check" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>check</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "See: check [--json]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--json</B></FONT> ]>, style="filled,rounded,dashed"];
+      "See: check" -> "See: check [--json]";
+      "See: check [--json] [--manifest MANIFEST]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--manifest</B></FONT> <I>MANIFEST</I> ]>, style="filled,rounded,dashed"];
+      "See: check [--json]" -> "See: check [--json] [--manifest MANIFEST]";
+      "See: check [--json] [--manifest MANIFEST] [--lock LOCK]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--lock</B></FONT> <I>LOCK</I> ]>, style="filled,rounded,dashed"];
+      "See: check [--json] [--manifest MANIFEST]" -> "See: check [--json] [--manifest MANIFEST] [--lock LOCK]";
+      "See: check [--json] [--manifest MANIFEST] [--lock LOCK] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "See: check [--json] [--manifest MANIFEST] [--lock LOCK]" -> "See: check [--json] [--manifest MANIFEST] [--lock LOCK] (end)";
     }
 
-    // show
     subgraph cluster_s0_c1 {
       label=""; style=invis; margin=2;
-      s0_c1_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s0_c1_0 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--json</B></FONT> ]>, style="filled,rounded,dashed"];
-      s0_c1_0 -> s0_c1_end;
-      s0_c1_1 [label=<[ <I>NAME</I> ]>, style="filled,dashed"];
-      s0_c1_1 -> s0_c1_end;
-      s0_c1_2 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--choices</B></FONT>>, style="filled,rounded"];
-      s0_c1_2 -> s0_c1_1;
-      s0_c1_3 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>show</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s0_c1_3 -> s0_c1_0;
-      s0_c1_3 -> s0_c1_2;
+      "See: show" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>show</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "See: show --choices" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--choices</B></FONT>>, style="filled,rounded"];
+      "See: show" -> "See: show --choices";
+      "See: show --choices [NAME]" [label=<[ <I>NAME</I> ]>, style="filled,dashed"];
+      "See: show --choices" -> "See: show --choices [NAME]";
+      "See: show --choices [NAME] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "See: show --choices [NAME]" -> "See: show --choices [NAME] (end)";
+      "See: show [--json]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--json</B></FONT> ]>, style="filled,rounded,dashed"];
+      "See: show" -> "See: show [--json]";
+      "See: show [--json] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "See: show [--json]" -> "See: show [--json] (end)";
     }
   }
   subgraph cluster_1 {
     label=<<B>Settings</B>>; labelloc=t; labeljust=l; style="rounded,filled"; color="#cbd5e1"; fillcolor="#f8fafc"; fontcolor="#1f2937";
 
-    // forget
     subgraph cluster_s1_c0 {
       label=""; style=invis; margin=2;
-      s1_c0_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s1_c0_0 [label=<<I>NAME</I>>, style="filled"];
-      s1_c0_0 -> s1_c0_end;
-      s1_c0_1 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT>>, style="filled,rounded"];
-      s1_c0_1 -> s1_c0_end;
-      s1_c0_write [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
-      s1_c0_2 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
-      s1_c0_2 -> s1_c0_1;
-      s1_c0_2 -> s1_c0_write;
-      s1_c0_3 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>ide</B></FONT>>, style="filled,rounded"];
-      s1_c0_3 -> s1_c0_2;
-      s1_c0_4 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>memory</B></FONT>>, style="filled,rounded"];
-      s1_c0_4 -> s1_c0_2;
-      s1_c0_5 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>cpus</B></FONT>>, style="filled,rounded"];
-      s1_c0_5 -> s1_c0_2;
-      s1_c0_6 [label=<<I>ACCESS</I>>, style="filled"];
-      s1_c0_6 -> s1_c0_2;
-      s1_c0_7 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>forget</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s1_c0_7 -> s1_c0_0;
-      s1_c0_7 -> s1_c0_3;
-      s1_c0_7 -> s1_c0_4;
-      s1_c0_7 -> s1_c0_5;
-      s1_c0_7 -> s1_c0_6;
+      "Settings: forget" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>forget</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Settings: forget ACCESS" [label=<<I>ACCESS</I>>, style="filled"];
+      "Settings: forget" -> "Settings: forget ACCESS";
+      "Settings: forget cpus" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>cpus</B></FONT>>, style="filled,rounded"];
+      "Settings: forget" -> "Settings: forget cpus";
+      "Settings: forget memory" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>memory</B></FONT>>, style="filled,rounded"];
+      "Settings: forget" -> "Settings: forget memory";
+      "Settings: forget ide" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>ide</B></FONT>>, style="filled,rounded"];
+      "Settings: forget" -> "Settings: forget ide";
+      "Settings: forget ide|memory|cpus|ACCESS (join)" [shape=point, label="", width=0.025, height=0.025, fixedsize=true, style=filled, color="#64748b", fillcolor="#64748b"];
+      "Settings: forget ACCESS" -> "Settings: forget ide|memory|cpus|ACCESS (join)" [arrowhead=none];
+      "Settings: forget cpus" -> "Settings: forget ide|memory|cpus|ACCESS (join)" [arrowhead=none];
+      "Settings: forget memory" -> "Settings: forget ide|memory|cpus|ACCESS (join)" [arrowhead=none];
+      "Settings: forget ide" -> "Settings: forget ide|memory|cpus|ACCESS (join)" [arrowhead=none];
+      "Settings: forget ide|memory|cpus|ACCESS --recommended" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Settings: forget ide|memory|cpus|ACCESS (join)" -> "Settings: forget ide|memory|cpus|ACCESS --recommended" [color="#c2410c"];
+      "Settings: forget ide|memory|cpus|ACCESS --recommended [--preview]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Settings: forget ide|memory|cpus|ACCESS --recommended" -> "Settings: forget ide|memory|cpus|ACCESS --recommended [--preview]" [color="#c2410c"];
+      "Settings: forget ide|memory|cpus|ACCESS --recommended [--preview] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Settings: forget ide|memory|cpus|ACCESS --recommended [--preview]" -> "Settings: forget ide|memory|cpus|ACCESS --recommended [--preview] (end)" [color="#c2410c"];
+      "Settings: forget NAME" [label=<<I>NAME</I>>, style="filled"];
+      "Settings: forget" -> "Settings: forget NAME";
+      "Settings: forget NAME (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Settings: forget NAME" -> "Settings: forget NAME (end)";
     }
 
-    // set
     subgraph cluster_s1_c1 {
       label=""; style=invis; margin=2;
-      s1_c1_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s1_c1_0 [label=<<I>VALUE</I>>, style="filled"];
-      s1_c1_0 -> s1_c1_end;
-      s1_c1_1 [label=<<I>NAME</I>>, style="filled"];
-      s1_c1_1 -> s1_c1_0;
-      s1_c1_2 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT>>, style="filled,rounded"];
-      s1_c1_2 -> s1_c1_end;
-      s1_c1_write [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
-      s1_c1_3 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--because</B></FONT> <I>REASON</I> ]>, style="filled,rounded,dashed"];
-      s1_c1_3 -> s1_c1_2;
-      s1_c1_3 -> s1_c1_write;
-      s1_c1_4 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
-      s1_c1_4 -> s1_c1_3;
-      s1_c1_5 [label=<<I>SIZE</I>>, style="filled"];
-      s1_c1_5 -> s1_c1_4;
-      s1_c1_6 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
-      s1_c1_6 -> s1_c1_2;
-      s1_c1_6 -> s1_c1_write;
-      s1_c1_7 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>none</B></FONT>>, style="filled,rounded"];
-      s1_c1_7 -> s1_c1_6;
-      s1_c1_8 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>memory</B></FONT>>, style="filled,rounded"];
-      s1_c1_8 -> s1_c1_5;
-      s1_c1_8 -> s1_c1_7;
-      s1_c1_9 [label=<<I>COUNT</I>>, style="filled"];
-      s1_c1_9 -> s1_c1_4;
-      s1_c1_10 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>cpus</B></FONT>>, style="filled,rounded"];
-      s1_c1_10 -> s1_c1_9;
-      s1_c1_10 -> s1_c1_7;
-      s1_c1_11 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>set</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s1_c1_11 -> s1_c1_1;
-      s1_c1_11 -> s1_c1_8;
-      s1_c1_11 -> s1_c1_10;
+      "Settings: set" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>set</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Settings: set cpus" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>cpus</B></FONT>>, style="filled,rounded"];
+      "Settings: set" -> "Settings: set cpus";
+      "Settings: set memory" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>memory</B></FONT>>, style="filled,rounded"];
+      "Settings: set" -> "Settings: set memory";
+      "Settings: set memory|cpus (join)" [shape=point, label="", width=0.025, height=0.025, fixedsize=true, style=filled, color="#64748b", fillcolor="#64748b"];
+      "Settings: set cpus" -> "Settings: set memory|cpus (join)" [arrowhead=none];
+      "Settings: set memory" -> "Settings: set memory|cpus (join)" [arrowhead=none];
+      "Settings: set memory|cpus VALUE" [label=<<I>VALUE</I>>, style="filled"];
+      "Settings: set memory|cpus (join)" -> "Settings: set memory|cpus VALUE";
+      "Settings: set memory|cpus VALUE --recommended" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Settings: set memory|cpus VALUE" -> "Settings: set memory|cpus VALUE --recommended" [color="#c2410c"];
+      "Settings: set memory|cpus VALUE --recommended [--because REASON]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--because</B></FONT> <I>REASON</I> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Settings: set memory|cpus VALUE --recommended" -> "Settings: set memory|cpus VALUE --recommended [--because REASON]" [color="#c2410c"];
+      "Settings: set memory|cpus VALUE --recommended [--because REASON] [--preview]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Settings: set memory|cpus VALUE --recommended [--because REASON]" -> "Settings: set memory|cpus VALUE --recommended [--because REASON] [--preview]" [color="#c2410c"];
+      "Settings: set memory|cpus VALUE --recommended [--because REASON] [--preview] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Settings: set memory|cpus VALUE --recommended [--because REASON] [--preview]" -> "Settings: set memory|cpus VALUE --recommended [--because REASON] [--preview] (end)" [color="#c2410c"];
+      "Settings: set NAME" [label=<<I>NAME</I>>, style="filled"];
+      "Settings: set" -> "Settings: set NAME";
+      "Settings: set NAME VALUE" [label=<<I>VALUE</I>>, style="filled"];
+      "Settings: set NAME" -> "Settings: set NAME VALUE";
+      "Settings: set NAME VALUE (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Settings: set NAME VALUE" -> "Settings: set NAME VALUE (end)";
     }
   }
   subgraph cluster_2 {
     label=<<B>Software</B>>; labelloc=t; labeljust=l; style="rounded,filled"; color="#cbd5e1"; fillcolor="#f8fafc"; fontcolor="#1f2937";
 
-    // use
     subgraph cluster_s2_c0 {
       label=""; style=invis; margin=2;
-      s2_c0_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s2_c0_0 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
-      s2_c0_0 -> s2_c0_end;
-      s2_c0_1 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT>>, style="filled,rounded"];
-      s2_c0_1 -> s2_c0_end;
-      s2_c0_write [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
-      s2_c0_2 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
-      s2_c0_2 -> s2_c0_1;
-      s2_c0_2 -> s2_c0_write;
-      s2_c0_3 [label=<<I>COMPONENT</I>>, style="filled"];
-      s2_c0_3 -> s2_c0_0;
-      s2_c0_3 -> s2_c0_2;
-      s2_c0_4 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>default</B></FONT>>, style="filled,rounded"];
-      s2_c0_4 -> s2_c0_0;
-      s2_c0_4 -> s2_c0_2;
-      s2_c0_5 [label=<<I>CAPABILITY</I>>, style="filled"];
-      s2_c0_5 -> s2_c0_3;
-      s2_c0_5 -> s2_c0_4;
-      s2_c0_6 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>use</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s2_c0_6 -> s2_c0_5;
+      "Software: use" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>use</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Software: use CAPABILITY" [label=<<I>CAPABILITY</I>>, style="filled"];
+      "Software: use" -> "Software: use CAPABILITY";
+      "Software: use CAPABILITY default" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>default</B></FONT>>, style="filled,rounded"];
+      "Software: use CAPABILITY" -> "Software: use CAPABILITY default";
+      "Software: use CAPABILITY COMPONENT" [label=<<I>COMPONENT</I>>, style="filled"];
+      "Software: use CAPABILITY" -> "Software: use CAPABILITY COMPONENT";
+      "Software: use CAPABILITY COMPONENT|default (join)" [shape=point, label="", width=0.025, height=0.025, fixedsize=true, style=filled, color="#64748b", fillcolor="#64748b"];
+      "Software: use CAPABILITY default" -> "Software: use CAPABILITY COMPONENT|default (join)" [arrowhead=none];
+      "Software: use CAPABILITY COMPONENT" -> "Software: use CAPABILITY COMPONENT|default (join)" [arrowhead=none];
+      "Software: use CAPABILITY COMPONENT|default --recommended" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: use CAPABILITY COMPONENT|default (join)" -> "Software: use CAPABILITY COMPONENT|default --recommended" [color="#c2410c"];
+      "Software: use CAPABILITY COMPONENT|default --recommended [--preview]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: use CAPABILITY COMPONENT|default --recommended" -> "Software: use CAPABILITY COMPONENT|default --recommended [--preview]" [color="#c2410c"];
+      "Software: use CAPABILITY COMPONENT|default --recommended [--preview] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Software: use CAPABILITY COMPONENT|default --recommended [--preview]" -> "Software: use CAPABILITY COMPONENT|default --recommended [--preview] (end)" [color="#c2410c"];
+      "Software: use CAPABILITY COMPONENT|default [--unverified]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
+      "Software: use CAPABILITY COMPONENT|default (join)" -> "Software: use CAPABILITY COMPONENT|default [--unverified]";
+      "Software: use CAPABILITY COMPONENT|default [--unverified] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Software: use CAPABILITY COMPONENT|default [--unverified]" -> "Software: use CAPABILITY COMPONENT|default [--unverified] (end)";
     }
 
-    // remove
     subgraph cluster_s2_c1 {
       label=""; style=invis; margin=2;
-      s2_c1_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s2_c1_0 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
-      s2_c1_0 -> s2_c1_end;
-      s2_c1_1 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT>>, style="filled,rounded"];
-      s2_c1_1 -> s2_c1_end;
-      s2_c1_write [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
-      s2_c1_2 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
-      s2_c1_2 -> s2_c1_1;
-      s2_c1_2 -> s2_c1_write;
-      s2_c1_3 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--required</B></FONT>>, style="filled,rounded"];
-      s2_c1_3 -> s2_c1_2;
-      s2_c1_4 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--offered</B></FONT>>, style="filled,rounded"];
-      s2_c1_4 -> s2_c1_2;
-      s2_c1_5 [label=<<I>CAPABILITY...</I>>, style="filled"];
-      s2_c1_5 -> s2_c1_0;
-      s2_c1_5 -> s2_c1_3;
-      s2_c1_5 -> s2_c1_4;
-      s2_c1_6 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>remove</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s2_c1_6 -> s2_c1_5;
+      "Software: remove" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>remove</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Software: remove CAPABILITY..." [label=<<I>CAPABILITY...</I>>, style="filled"];
+      "Software: remove" -> "Software: remove CAPABILITY...";
+      "Software: remove CAPABILITY... --offered" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--offered</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: remove CAPABILITY..." -> "Software: remove CAPABILITY... --offered" [color="#c2410c"];
+      "Software: remove CAPABILITY... --required" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--required</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: remove CAPABILITY..." -> "Software: remove CAPABILITY... --required" [color="#c2410c"];
+      "Software: remove CAPABILITY... --required|--offered (join)" [shape=point, label="", width=0.025, height=0.025, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Software: remove CAPABILITY... --offered" -> "Software: remove CAPABILITY... --required|--offered (join)" [color="#c2410c", arrowhead=none];
+      "Software: remove CAPABILITY... --required" -> "Software: remove CAPABILITY... --required|--offered (join)" [color="#c2410c", arrowhead=none];
+      "Software: remove CAPABILITY... --required|--offered [--unverified]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: remove CAPABILITY... --required|--offered (join)" -> "Software: remove CAPABILITY... --required|--offered [--unverified]" [color="#c2410c"];
+      "Software: remove CAPABILITY... --required|--offered [--unverified] [--preview]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: remove CAPABILITY... --required|--offered [--unverified]" -> "Software: remove CAPABILITY... --required|--offered [--unverified] [--preview]" [color="#c2410c"];
+      "Software: remove CAPABILITY... --required|--offered [--unverified] [--preview] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Software: remove CAPABILITY... --required|--offered [--unverified] [--preview]" -> "Software: remove CAPABILITY... --required|--offered [--unverified] [--preview] (end)" [color="#c2410c"];
+      "Software: remove CAPABILITY... [--unverified]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
+      "Software: remove CAPABILITY..." -> "Software: remove CAPABILITY... [--unverified]";
+      "Software: remove CAPABILITY... [--unverified] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Software: remove CAPABILITY... [--unverified]" -> "Software: remove CAPABILITY... [--unverified] (end)";
     }
 
-    // add
     subgraph cluster_s2_c2 {
       label=""; style=invis; margin=2;
-      s2_c2_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s2_c2_0 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
-      s2_c2_0 -> s2_c2_end;
-      s2_c2_1 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT>>, style="filled,rounded"];
-      s2_c2_1 -> s2_c2_end;
-      s2_c2_write [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
-      s2_c2_2 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
-      s2_c2_2 -> s2_c2_1;
-      s2_c2_2 -> s2_c2_write;
-      s2_c2_3 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--because</B></FONT> <I>REASON</I> ]>, style="filled,rounded,dashed"];
-      s2_c2_3 -> s2_c2_2;
-      s2_c2_4 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--offered</B></FONT>>, style="filled,rounded"];
-      s2_c2_4 -> s2_c2_3;
-      s2_c2_5 [label=<<I>CAPABILITY...</I>>, style="filled"];
-      s2_c2_5 -> s2_c2_0;
-      s2_c2_5 -> s2_c2_4;
-      s2_c2_6 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--required</B></FONT>>, style="filled,rounded"];
-      s2_c2_6 -> s2_c2_3;
-      s2_c2_7 [label=<<I>REQUIREMENT...</I>>, style="filled"];
-      s2_c2_7 -> s2_c2_6;
-      s2_c2_8 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>add</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s2_c2_8 -> s2_c2_5;
-      s2_c2_8 -> s2_c2_7;
+      "Software: add" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>add</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Software: add CAPABILITY..." [label=<<I>CAPABILITY...</I>>, style="filled"];
+      "Software: add" -> "Software: add CAPABILITY...";
+      "Software: add CAPABILITY... --offered" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--offered</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: add CAPABILITY..." -> "Software: add CAPABILITY... --offered" [color="#c2410c"];
+      "Software: add CAPABILITY... --required" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--required</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: add CAPABILITY..." -> "Software: add CAPABILITY... --required" [color="#c2410c"];
+      "Software: add CAPABILITY... --required|--offered (join)" [shape=point, label="", width=0.025, height=0.025, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Software: add CAPABILITY... --offered" -> "Software: add CAPABILITY... --required|--offered (join)" [color="#c2410c", arrowhead=none];
+      "Software: add CAPABILITY... --required" -> "Software: add CAPABILITY... --required|--offered (join)" [color="#c2410c", arrowhead=none];
+      "Software: add CAPABILITY... --required|--offered [--because REASON]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--because</B></FONT> <I>REASON</I> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: add CAPABILITY... --required|--offered (join)" -> "Software: add CAPABILITY... --required|--offered [--because REASON]" [color="#c2410c"];
+      "Software: add CAPABILITY... --required|--offered [--because REASON] [--unverified]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: add CAPABILITY... --required|--offered [--because REASON]" -> "Software: add CAPABILITY... --required|--offered [--because REASON] [--unverified]" [color="#c2410c"];
+      "Software: add CAPABILITY... --required|--offered [--because REASON] [--unverified] [--preview]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: add CAPABILITY... --required|--offered [--because REASON] [--unverified]" -> "Software: add CAPABILITY... --required|--offered [--because REASON] [--unverified] [--preview]" [color="#c2410c"];
+      "Software: add CAPABILITY... --required|--offered [--because REASON] [--unverified] [--preview] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Software: add CAPABILITY... --required|--offered [--because REASON] [--unverified] [--preview]" -> "Software: add CAPABILITY... --required|--offered [--because REASON] [--unverified] [--preview] (end)" [color="#c2410c"];
+      "Software: add CAPABILITY... [--unverified]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
+      "Software: add CAPABILITY..." -> "Software: add CAPABILITY... [--unverified]";
+      "Software: add CAPABILITY... [--unverified] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Software: add CAPABILITY... [--unverified]" -> "Software: add CAPABILITY... [--unverified] (end)";
     }
 
-    // ide
     subgraph cluster_s2_c3 {
       label=""; style=invis; margin=2;
-      s2_c3_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s2_c3_0 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
-      s2_c3_0 -> s2_c3_end;
-      s2_c3_1 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT>>, style="filled,rounded"];
-      s2_c3_1 -> s2_c3_end;
-      s2_c3_write [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
-      s2_c3_2 [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--because</B></FONT> <I>REASON</I> ]>, style="filled,rounded,dashed"];
-      s2_c3_2 -> s2_c3_1;
-      s2_c3_2 -> s2_c3_write;
-      s2_c3_3 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
-      s2_c3_3 -> s2_c3_2;
-      s2_c3_4 [label=<<I>IDE</I>>, style="filled"];
-      s2_c3_4 -> s2_c3_0;
-      s2_c3_4 -> s2_c3_3;
-      s2_c3_5 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
-      s2_c3_5 -> s2_c3_1;
-      s2_c3_5 -> s2_c3_write;
-      s2_c3_6 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>none</B></FONT>>, style="filled,rounded"];
-      s2_c3_6 -> s2_c3_5;
-      s2_c3_7 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>ide</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s2_c3_7 -> s2_c3_4;
-      s2_c3_7 -> s2_c3_6;
+      "Software: ide" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>ide</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Software: ide IDE" [label=<<I>IDE</I>>, style="filled"];
+      "Software: ide" -> "Software: ide IDE";
+      "Software: ide IDE --recommended" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: ide IDE" -> "Software: ide IDE --recommended" [color="#c2410c"];
+      "Software: ide IDE --recommended [--because REASON]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--because</B></FONT> <I>REASON</I> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: ide IDE --recommended" -> "Software: ide IDE --recommended [--because REASON]" [color="#c2410c"];
+      "Software: ide IDE --recommended [--because REASON] [--preview]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Software: ide IDE --recommended [--because REASON]" -> "Software: ide IDE --recommended [--because REASON] [--preview]" [color="#c2410c"];
+      "Software: ide IDE --recommended [--because REASON] [--preview] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Software: ide IDE --recommended [--because REASON] [--preview]" -> "Software: ide IDE --recommended [--because REASON] [--preview] (end)" [color="#c2410c"];
+      "Software: ide IDE [--unverified]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT> ]>, style="filled,rounded,dashed"];
+      "Software: ide IDE" -> "Software: ide IDE [--unverified]";
+      "Software: ide IDE [--unverified] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Software: ide IDE [--unverified]" -> "Software: ide IDE [--unverified] (end)";
     }
   }
   subgraph cluster_3 {
     label=<<B>Host access, with security implications</B>>; labelloc=t; labeljust=l; style="rounded,filled"; color="#b91c1c"; fillcolor="#fef2f2"; fontcolor="#b91c1c";
 
-    // bind
     subgraph cluster_s3_c0 {
       label=""; style=invis; margin=2;
-      s3_c0_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s3_c0_0 [label=<<I>PROVIDER:VALUE</I>>, style="filled"];
-      s3_c0_0 -> s3_c0_end;
-      s3_c0_1 [label=<<I>NAME</I>>, style="filled"];
-      s3_c0_1 -> s3_c0_0;
-      s3_c0_2 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>bind</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s3_c0_2 -> s3_c0_1;
+      "Host access, with security implications: bind" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>bind</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Host access, with security implications: bind NAME" [label=<<I>NAME</I>>, style="filled"];
+      "Host access, with security implications: bind" -> "Host access, with security implications: bind NAME";
+      "Host access, with security implications: bind NAME PROVIDER:VALUE" [label=<<I>PROVIDER:VALUE</I>>, style="filled"];
+      "Host access, with security implications: bind NAME" -> "Host access, with security implications: bind NAME PROVIDER:VALUE";
+      "Host access, with security implications: bind NAME PROVIDER:VALUE (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Host access, with security implications: bind NAME PROVIDER:VALUE" -> "Host access, with security implications: bind NAME PROVIDER:VALUE (end)";
     }
 
-    // deny
     subgraph cluster_s3_c1 {
       label=""; style=invis; margin=2;
-      s3_c1_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s3_c1_0 [label=<<I>NAME</I>>, style="filled"];
-      s3_c1_0 -> s3_c1_end;
-      s3_c1_1 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>deny</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s3_c1_1 -> s3_c1_0;
+      "Host access, with security implications: deny" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>deny</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Host access, with security implications: deny NAME" [label=<<I>NAME</I>>, style="filled"];
+      "Host access, with security implications: deny" -> "Host access, with security implications: deny NAME";
+      "Host access, with security implications: deny NAME (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Host access, with security implications: deny NAME" -> "Host access, with security implications: deny NAME (end)";
     }
 
-    // authorize
     subgraph cluster_s3_c2 {
       label=""; style=invis; margin=2;
-      s3_c2_end [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
-      s3_c2_0 [label=<<I>VALUE</I>>, style="filled"];
-      s3_c2_0 -> s3_c2_end;
-      s3_c2_1 [label=<<I>NAME</I>>, style="filled"];
-      s3_c2_1 -> s3_c2_0;
-      s3_c2_2 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT>>, style="filled,rounded"];
-      s3_c2_2 -> s3_c2_end;
-      s3_c2_write [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
-      s3_c2_3 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--because</B></FONT> <I>REASON</I>>, style="filled,rounded"];
-      s3_c2_3 -> s3_c2_2;
-      s3_c2_3 -> s3_c2_write;
-      s3_c2_4 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
-      s3_c2_4 -> s3_c2_3;
-      s3_c2_5 [label=<<I>GRANT</I>>, style="filled"];
-      s3_c2_5 -> s3_c2_4;
-      s3_c2_6 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
-      s3_c2_6 -> s3_c2_2;
-      s3_c2_6 -> s3_c2_write;
-      s3_c2_7 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>none</B></FONT>>, style="filled,rounded"];
-      s3_c2_7 -> s3_c2_6;
-      s3_c2_8 [label=<<I>ACCESS</I>>, style="filled"];
-      s3_c2_8 -> s3_c2_5;
-      s3_c2_8 -> s3_c2_7;
-      s3_c2_9 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--all-recommended</B></FONT>>, style="filled,rounded"];
-      s3_c2_9 -> s3_c2_end;
-      s3_c2_10 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>authorize</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s3_c2_10 -> s3_c2_1;
-      s3_c2_10 -> s3_c2_8;
-      s3_c2_10 -> s3_c2_9;
+      "Host access, with security implications: authorize" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>authorize</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      "Host access, with security implications: authorize --all-recommended" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--all-recommended</B></FONT>>, style="filled,rounded"];
+      "Host access, with security implications: authorize" -> "Host access, with security implications: authorize --all-recommended";
+      "Host access, with security implications: authorize --all-recommended (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Host access, with security implications: authorize --all-recommended" -> "Host access, with security implications: authorize --all-recommended (end)";
+      "Host access, with security implications: authorize ACCESS" [label=<<I>ACCESS</I>>, style="filled"];
+      "Host access, with security implications: authorize" -> "Host access, with security implications: authorize ACCESS";
+      "Host access, with security implications: authorize ACCESS VALUE" [label=<<I>VALUE</I>>, style="filled"];
+      "Host access, with security implications: authorize ACCESS" -> "Host access, with security implications: authorize ACCESS VALUE";
+      "Host access, with security implications: authorize ACCESS VALUE --recommended" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Host access, with security implications: authorize ACCESS VALUE" -> "Host access, with security implications: authorize ACCESS VALUE --recommended" [color="#c2410c"];
+      "Host access, with security implications: authorize ACCESS VALUE --recommended --because REASON" [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--because</B></FONT> <I>REASON</I>>, style="filled,rounded", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Host access, with security implications: authorize ACCESS VALUE --recommended" -> "Host access, with security implications: authorize ACCESS VALUE --recommended --because REASON" [color="#c2410c"];
+      "Host access, with security implications: authorize ACCESS VALUE --recommended --because REASON [--preview]" [label=<[ <FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--preview</B></FONT> ]>, style="filled,rounded,dashed", color="#c2410c", fillcolor="#ffedd5", fontcolor="#9a3412"];
+      "Host access, with security implications: authorize ACCESS VALUE --recommended --because REASON" -> "Host access, with security implications: authorize ACCESS VALUE --recommended --because REASON [--preview]" [color="#c2410c"];
+      "Host access, with security implications: authorize ACCESS VALUE --recommended --because REASON [--preview] (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#c2410c", fillcolor="#c2410c"];
+      "Host access, with security implications: authorize ACCESS VALUE --recommended --because REASON [--preview]" -> "Host access, with security implications: authorize ACCESS VALUE --recommended --because REASON [--preview] (end)" [color="#c2410c"];
+      "Host access, with security implications: authorize NAME" [label=<<I>NAME</I>>, style="filled"];
+      "Host access, with security implications: authorize" -> "Host access, with security implications: authorize NAME";
+      "Host access, with security implications: authorize NAME VALUE" [label=<<I>VALUE</I>>, style="filled"];
+      "Host access, with security implications: authorize NAME" -> "Host access, with security implications: authorize NAME VALUE";
+      "Host access, with security implications: authorize NAME VALUE (end)" [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, style=filled, color="#1f2937", fillcolor="#1f2937"];
+      "Host access, with security implications: authorize NAME VALUE" -> "Host access, with security implications: authorize NAME VALUE (end)";
     }
   }
 
-  root -> s0_c0_3;
-  root -> s0_c1_3;
-  root -> s1_c0_7;
-  root -> s1_c1_11;
-  root -> s2_c0_6;
-  root -> s2_c1_6;
-  root -> s2_c2_8;
-  root -> s2_c3_7;
-  root -> s3_c0_2;
-  root -> s3_c1_1;
-  root -> s3_c2_10;
+  "devcapsule project config" -> "See: check":w;
+  "devcapsule project config" -> "See: show":w;
+  "devcapsule project config" -> "Settings: forget":w;
+  "devcapsule project config" -> "Settings: set":w;
+  "devcapsule project config" -> "Software: use":w;
+  "devcapsule project config" -> "Software: remove":w;
+  "devcapsule project config" -> "Software: add":w;
+  "devcapsule project config" -> "Software: ide":w;
+  "devcapsule project config" -> "Host access, with security implications: bind":w;
+  "devcapsule project config" -> "Host access, with security implications: deny":w;
+  "devcapsule project config" -> "Host access, with security implications: authorize":w;
 }

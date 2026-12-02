@@ -3,17 +3,23 @@ from __future__ import annotations
 
 import json
 import os
+import pty
 import re
 import shutil
 import subprocess
 import sys
+import termios
+import time
 import xml.etree.ElementTree as ET
+from collections import Counter, defaultdict
 from html import unescape
 from importlib import import_module
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from devcapsule.configuration import console_channel
 from tests.integration.test_project_config_cli import Project, project as project
 
 pytestmark = pytest.mark.integration
@@ -89,10 +95,10 @@ def test_check_identifies_the_changed_member_of_a_real_rendering(output: Path, c
     assert ET.parse(output / syntax.SVG_NAME).getroot().tag == "{http://www.w3.org/2000/svg}svg"
     if changed:
         path = output / changed
-        # Preserve both comments and edit only the visible label.
+        # Edit a visible label while leaving the checksum intact.
         text = path.read_text()
-        assert "checkout scope" in text
-        path.write_text(text.replace("checkout scope", "wrong scope"))
+        assert "Type bold words" in text
+        path.write_text(text.replace("Type bold words", "Ignore bold words"))
 
     result = _run(output, "--check", "--dot", str(output / "absent"))
 
@@ -115,47 +121,93 @@ def test_stale_rejects_an_intact_image_of_an_earlier_grammar(output: Path) -> No
     assert [finding.split()[0] for finding in findings] == [syntax.SVG_NAME]
 
 
-@needs_dot
-def test_graphviz_paths_keep_sections_prefixes_and_alternative_tails_distinct() -> None:
-    """Real graph edges spell exactly the declared paths. Only the shared write ends in orange."""
+def _graph(dot: str) -> dict[str, Any]:
     assert _DOT is not None
-    grammar = (
-        syntax.Section("One", ("go", "go a|b --arg NAME [--preview] --recommended", "go a (end)", "go (end)")),
-        syntax.Section("Two", ("go --choices [NAME]",), caution=True),
-    )
-    result = subprocess.run([_DOT, "-Tjson0"], input=syntax.diagram(grammar), text=True, capture_output=True, check=True)
-    graph = json.loads(result.stdout)
-    nodes = {node["_gvid"]: node for node in graph["objects"]}
-    successors: dict[int, list[int]] = {}
+    result = subprocess.run([_DOT, "-Tjson0"], input=dot, text=True, capture_output=True, check=True)
+    return json.loads(result.stdout)
+
+
+def _label(box: dict[str, Any]) -> str:
+    return " ".join(unescape(re.sub("<[^>]+>", "", box["label"])).split())
+
+
+@needs_dot
+def test_real_tracks_have_separate_ends_and_only_alternative_joins_have_multiple_inputs() -> None:
+    """Every synopsis has an end. Only explicit alternatives meet. Orange begins at a project option."""
+    graph = _graph(syntax.diagram(syntax.SYNTAX))
+    nodes = {box["_gvid"]: box for box in graph["objects"] if "shape" in box}
+    inputs = Counter(edge["head"] for edge in graph["edges"])
+    outputs = defaultdict(list)
     for edge in graph["edges"]:
-        successors.setdefault(edge["tail"], []).append(edge["head"])
+        outputs[edge["tail"]].append(edge)
+    root, = [node for node in nodes if inputs[node] == 0]
+    assert nodes[root]["name"] == syntax.ROOT
+    joins = [node for node, box in nodes.items() if box["shape"] == "point"]
+    assert all(inputs[node] == 1 for node in nodes if node != root and node not in joins)
+    alternatives = Counter(frozenset(_label(nodes[edge["tail"]]) for edge in graph["edges"] if edge["head"] == join)
+                           for join in joins)
+    assert alternatives == Counter([
+        frozenset({"memory", "cpus"}), frozenset({"ide", "memory", "cpus", "ACCESS"}),
+        frozenset({"--required", "--offered"}), frozenset({"--required", "--offered"}),
+        frozenset({"COMPONENT", "default"}),
+    ])
+    ends = [node for node, box in nodes.items() if box["shape"] == "circle"]
+    assert len(ends) == sum(len(section.synopses) for section in syntax.SYNTAX)
+    assert all(not outputs[end] for end in ends)
 
-    legend = ET.fromstring(graph["label"])
-    write_key, = [sample for sample in legend.iter("FONT") if sample.get("COLOR") and sample.text == "●"]
+    sample, = ET.fromstring(graph["label"]).findall(".//TD[@BGCOLOR]")
+    stroke, fill = sample.attrib["COLOR"], sample.attrib["BGCOLOR"]
+    found = set()
 
-    def words(label: str) -> str:
-        return " ".join(unescape(re.sub("<[^>]+>", "", label)).split())
+    def follow(node: int, labels: tuple[str, ...], scoped: bool) -> None:
+        for edge in outputs[node]:
+            target = edge["head"]
+            box = nodes[target]
+            label = _label(box)
+            project = scoped or label in syntax.PROJECT_OPTIONS
+            assert (edge["color"] == stroke) == project
+            assert (box["color"] == stroke) == project
+            if box["shape"] == "box":
+                assert (box["fillcolor"] == fill) == project
+                if "--preview" in label:
+                    assert label == "[ --preview ]" and "dashed" in box["style"]
+            else:
+                assert (box["fillcolor"] == stroke) == project
+            path = (*labels, label) if label else labels
+            if target in ends:
+                for line in syntax.command_lines(" ".join(path)):
+                    found.add((line, project))
+            else:
+                follow(target, path, project)
 
-    def walk(node: int, prefix: tuple[str, ...]) -> set[tuple[tuple[str, ...], bool]]:
-        box = nodes[node]
+    follow(root, (), False)
+    assert found == {(line, console_channel.edits_the_project(line)) for line in _LINES}
+
+
+@needs_dot
+def test_graphviz_keeps_readable_paths_distinct_when_words_and_mark_names_coincide() -> None:
+    """The same command in two sections has separate prefixes. A literal end marker remains a word."""
+    grammar = (syntax.Section("One", ("go", "go (end)", "go --arg NAME x|y done")),
+               syntax.Section("Two", ("go --choices [NAME]",)))
+    graph = _graph(syntax.diagram(grammar))
+    boxes = {box["_gvid"]: box for box in graph["objects"] if "shape" in box}
+    successors = defaultdict(list)
+    for edge in graph["edges"]:
+        successors[edge["tail"]].append(edge["head"])
+
+    def walk(node: int) -> set[tuple[str, ...]]:
+        box = boxes[node]
         if box["shape"] == "circle":
-            return {(prefix, box["fillcolor"] == write_key.attrib["COLOR"])}
-        label = words(box["label"])
-        return {path for target in successors[node] for path in walk(target, (*prefix, label))}
+            return {()}
+        label = _label(box)
+        return {((label, *tail) if label else tail) for target in successors[node] for tail in walk(target)}
 
-    root, = set(successors) - {edge["head"] for edge in graph["edges"]}
-    starts = successors[root]
-    clusters = [box for box in nodes.values() if "nodes" in box and box["label"]]
-    assert len(clusters) == 2
-    one, two = ([start for start in starts if start in cluster["nodes"]] for cluster in clusters)
-    assert len(one) == len(two) == 1 and one != two
-    assert walk(two[0], ()) == {(("go", "--choices", "[ NAME ]"), False)}
-    assert walk(one[0], ()) == {
-        (("go",), False), (("go", "(end)"), False), (("go", "a", "(end)"), False),
-        *((("go", letter, "--arg NAME", "--recommended"), True) for letter in ("a", "b")),
-        *((("go", letter, "--arg NAME", "--preview", "--recommended"), False) for letter in ("a", "b")),
+    named = {box["name"]: node for node, box in boxes.items()}
+    assert walk(named["One: go"]) == {
+        ("go",), ("go", "(end)"), ("go", "--arg NAME", "x", "done"), ("go", "--arg NAME", "y", "done"),
     }
-    assert sum(words(box.get("label", "")) == "--arg NAME" for box in nodes.values()) == 1
+    assert walk(named["Two: go"]) == {("go", "--choices", "[ NAME ]")}
+    assert _label(boxes[named["One: go --arg NAME"]]) == "--arg NAME"
 
 
 @needs_dot
@@ -191,7 +243,7 @@ def test_drawn_arguments_match_each_commands_help(project: Project, command: str
     usage = result.stdout.split("\n\n", 1)[0]
     drawn = {word for line in _LINES if line[0] == command for word in line if word.startswith("--")}
     assert drawn == set(re.findall(r"--[a-z][a-z-]*", usage))
-    kinds = {"REQUIREMENT": "CAPABILITY", "ACCESS": "NAME", "GRANT": "VALUE", "SIZE": "VALUE", "COUNT": "VALUE"}
+    kinds = {"ACCESS": "NAME"}
     values = {kinds.get(word, word) for line in _LINES if line[0] == command for word in line if word.isupper()}
     assert values == set(re.findall(r"\b[A-Z][A-Z:]+\b", usage))
 
@@ -200,8 +252,8 @@ def _example(project: Project, line: tuple[str, ...]) -> list[str]:
     """Supply valid arguments and establish the declaration or answer that this line changes."""
     command = line[0]
     config = project.root / ".devcapsule"
-    values = {"NAME": "memory", "VALUE": "4g", "SIZE": "4g", "COUNT": "4", "IDE": "frontend-ide",
-              "ACCESS": "network", "GRANT": "host", "REASON": "test project", "COMPONENT": "vscode",
+    values = {"NAME": "memory", "VALUE": "4" if "cpus" in line else "4g", "IDE": "frontend-ide",
+              "ACCESS": "network", "REASON": "test project", "COMPONENT": "vscode",
               "MANIFEST": str(config / "devcapsule.toml"), "LOCK": str(next(config.glob("*.lock")))}
     if command in {"authorize", "deny"}:
         values.update(NAME="network", VALUE="host")
@@ -215,8 +267,8 @@ def _example(project: Project, line: tuple[str, ...]) -> list[str]:
     if command == "remove":
         scope = [word for word in line if word in ("--required", "--offered")]
         project.given("add", "graphviz", "maven", *scope)
-    if command == "forget" or "none" in line:
-        name = values.get(line[1], line[1]) if command in {"forget", "set", "authorize"} else "ide"
+    if command == "forget":
+        name = values.get(line[1], line[1])
         scope = ["--recommended"] if "--recommended" in line else []
         if name == "network":
             project.given("authorize", "network", "host", "--recommended", "--because", "test project")
@@ -224,14 +276,11 @@ def _example(project: Project, line: tuple[str, ...]) -> list[str]:
             project.given("ide", "frontend-ide", "--recommended")
         else:
             project.given("set", name, "2" if name == "cpus" else "2g", *scope)
-    capabilities = iter(("graphviz", "maven"))
-    requirements = iter(("python>=3.12", "graphviz"))
+    capabilities = iter(("python>=3.12", "graphviz") if command == "add" and "--required" in line else ("graphviz", "maven"))
     arguments = []
     for word in line:
         if word == "CAPABILITY" and command != "use":
             arguments.append(next(capabilities))
-        elif word == "REQUIREMENT":
-            arguments.append(next(requirements))
         else:
             arguments.append(values.get(word, word))
     return arguments
@@ -248,7 +297,39 @@ def test_drawn_command_runs_with_the_indicated_file_effect(project: Project, lin
     checks_checkout = line[0] == "check" and "--manifest" not in line and "--lock" not in line
     assert result.returncode in ((0, 3) if checks_checkout else (0,)), result.stderr
     after = project.files()
+    writes = syntax.in_project_scope(line) and "--preview" not in line
     assert ({p: data for p, data in before.items() if p.is_relative_to(project.root)}
-            != {p: data for p, data in after.items() if p.is_relative_to(project.root)}) == syntax.edits_the_project(line)
+            != {p: data for p, data in after.items() if p.is_relative_to(project.root)}) == writes
     if "--preview" in line or line[0] in {"show", "check"}:
         assert before == after
+
+
+def test_interactive_track_applies_the_confirmed_recommendation(project: Project) -> None:
+    """The bulk authorization track accepts a real terminal confirmation and saves the checkout grant."""
+    line, = [line for line in _LINES if "--all-recommended" in line]
+    project.given("authorize", "network", "host", "--recommended", "--because", "test project")
+    master, slave = pty.openpty()
+    with os.fdopen(master, "wb", buffering=0) as keyboard, os.fdopen(slave, "rb") as terminal:
+        with subprocess.Popen([sys.executable, "-m", "devcapsule", "project", "--path", str(project.root),
+                               "config", *line], cwd=project.root, env=project.environment, stdin=terminal,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+            try:
+                # The command flushes pending input when it switches to single-key input.
+                deadline = time.monotonic() + 30
+                while process.poll() is None and termios.tcgetattr(terminal)[3] & termios.ICANON:
+                    if time.monotonic() >= deadline:
+                        pytest.fail("The command did not request a confirmation key.")
+                    time.sleep(0.02)
+                keyboard.write(b"y")
+                _, error = process.communicate(timeout=30)
+            finally:
+                process.kill()
+    assert process.returncode == 0, error
+    assert project.checkout()["authorization"]["network"]["value"] == "host"
+
+
+def test_scope_matches_the_console_for_every_drawn_line() -> None:
+    """A project option has the same scope in the diagram and the console, including on previews."""
+    assert {line for line in _LINES if syntax.in_project_scope(line)} == {
+        line for line in _LINES if console_channel.edits_the_project(line)
+    }

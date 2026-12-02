@@ -165,17 +165,16 @@ redacted.
 and `--help --advanced` adds the rest. A change is one command; the next
 `project run` uses it.
 
-[![Syntax of devcapsule project config. See commands show and check. Settings commands set and forget. Software commands ide, add, remove and use. Host access commands authorize, deny and bind. Orange ends write shared project files. Previews write nothing.](project-config-syntax.svg)](project-config-syntax.svg)
+[![Syntax of the eleven ordinary project config commands. Orange starts at --required, --offered or --recommended and marks project scope. With --preview the command writes nothing. Advanced commands and earlier spellings are omitted.](project-config-syntax.svg)](project-config-syntax.svg)
 
-Start at the left and follow the arrows to an end mark. Type bold words as
-shown. Supply a value for each italic word. Omit a dashed box or include its
-contents. An ellipsis means one or more arguments. A `REQUIREMENT` can include
-a minimum version, as in `'python>=3.12'`. An orange end marks a write to the
-project's shared files. The See commands and `--preview` write nothing. The
-other commands with a black end act on this checkout. The tables below give
-the names and values for each scope. For a host recommendation, supply the
-listed grant and a reason. To remove it, follow the `none` path. The tables
-also list advanced commands and earlier spellings. [Graphviz source](project-config-syntax.dot)
+Follow a track from the left to its end mark. Type bold words as shown and
+supply the italic values. A dashed box is optional. `NAME...` means one or
+more names. For a checkout change, follow the track without a scope option.
+For a project change, follow the orange track from `--required`, `--offered`
+or `--recommended`. Add `--preview` to see the change without writing shared
+files. The See commands write nothing. The tables below also list the advanced
+commands and earlier spellings omitted from the drawing.
+[Graphviz source](project-config-syntax.dot)
 
 See (`--json` on `show` and `check`):
 

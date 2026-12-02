@@ -13,14 +13,14 @@ import re
 import subprocess
 import sys
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from html import escape
 from itertools import product
 from pathlib import Path
 
 __all__ = [
     "DOT_NAME", "PROJECT_OPTIONS", "ROOT", "SVG_NAME", "SYNTAX", "Section",
-    "command_lines", "diagram", "edits_the_project", "main", "stale",
+    "command_lines", "diagram", "in_project_scope", "main", "stale",
 ]
 
 
@@ -41,19 +41,15 @@ SYNTAX: tuple[Section, ...] = (
     )),
     Section("Settings", (
         "set NAME VALUE",
-        "set memory SIZE --recommended [--because REASON] [--preview]",
-        "set cpus COUNT --recommended [--because REASON] [--preview]",
-        "set memory|cpus none --recommended [--preview]",
+        "set memory|cpus VALUE --recommended [--because REASON] [--preview]",
         "forget NAME",
         "forget ide|memory|cpus|ACCESS --recommended [--preview]",
     )),
     Section("Software", (
         "ide IDE [--unverified]",
         "ide IDE --recommended [--because REASON] [--preview]",
-        "ide none --recommended [--preview]",
         "add CAPABILITY... [--unverified]",
-        "add REQUIREMENT... --required [--because REASON] [--unverified] [--preview]",
-        "add CAPABILITY... --offered [--because REASON] [--unverified] [--preview]",
+        "add CAPABILITY... --required|--offered [--because REASON] [--unverified] [--preview]",
         "remove CAPABILITY... [--unverified]",
         "remove CAPABILITY... --required|--offered [--unverified] [--preview]",
         "use CAPABILITY COMPONENT|default [--unverified]",
@@ -61,8 +57,7 @@ SYNTAX: tuple[Section, ...] = (
     )),
     Section("Host access, with security implications", (
         "authorize NAME VALUE",
-        "authorize ACCESS GRANT --recommended --because REASON [--preview]",
-        "authorize ACCESS none --recommended [--preview]",
+        "authorize ACCESS VALUE --recommended --because REASON [--preview]",
         "authorize --all-recommended",
         "deny NAME",
         "bind NAME PROVIDER:VALUE",
@@ -82,6 +77,8 @@ _SANS = "Helvetica,Arial,sans-serif"
 _MONO = "DejaVu Sans Mono,Menlo,Consolas,monospace"
 _INK = "#1f2937"
 _LINE = "#64748b"
+_PROJECT_INK = "#9a3412"
+_PROJECT_FILL = "#ffedd5"
 _PROJECT_LINE = "#c2410c"
 _COMMAND_LINE = "#4338ca"
 _COMMAND_FILL = "#e0e7ff"
@@ -113,9 +110,7 @@ def _choices(token: str, *, drawing: bool) -> list[str]:
     choices = [" ".join(words) for words in product(*(word.split("|") for word in _words(token)))]
     if not optional:
         return choices
-    # Keep ordinary optional arguments compact. Draw both routes when omission
-    # changes the end mark, so a preview can never reach an orange end.
-    if drawing and all(word not in (*PROJECT_OPTIONS, "--preview") for choice in choices for word in choice.split()):
+    if drawing:
         return [f"[{choice}]" for choice in choices]
     return ["", *choices]
 
@@ -131,9 +126,9 @@ def command_lines(synopsis: str) -> tuple[tuple[str, ...], ...]:
     return tuple(lines)
 
 
-def edits_the_project(line: Sequence[str]) -> bool:
-    """Whether a successful invocation writes in project scope."""
-    return "--preview" not in line and any(word in PROJECT_OPTIONS for word in line)
+def in_project_scope(line: Sequence[str]) -> bool:
+    """Whether a command line in the diagram carries a project scope option."""
+    return any(word in PROJECT_OPTIONS for word in line)
 
 
 def _words(token: str) -> list[str]:
@@ -155,7 +150,7 @@ def _label(token: str) -> str:
     return f"[ {text} ]" if token.startswith("[") else text
 
 
-def _node_line(ident: str, token: str, *, command: bool) -> str:
+def _node_line(ident: str, token: str, *, project: bool, command: bool = False) -> str:
     """Draw typed text in bold and supplied arguments in italics, even in a mixed box."""
     styles = ["filled"]
     if not _is_value(_words(token)[0]):
@@ -163,83 +158,102 @@ def _node_line(ident: str, token: str, *, command: bool) -> str:
     if token.startswith("["):
         styles.append("dashed")
     attributes = [f"label=<{_label(token)}>", f'style="{",".join(styles)}"']
-    if command:
+    if project:
+        attributes += [f'color="{_PROJECT_LINE}"', f'fillcolor="{_PROJECT_FILL}"', f'fontcolor="{_PROJECT_INK}"']
+    elif command:
         attributes += [f'color="{_COMMAND_LINE}"', f'fillcolor="{_COMMAND_FILL}"']
     return f"    {ident} [{', '.join(attributes)}];"
 
 
-def _end_line(ident: str, project: bool) -> str:
-    color = _PROJECT_LINE if project else _INK
-    return (f'    {ident} [shape=circle, label="", width=0.1, height=0.1, fixedsize=true, '
+def _mark(ident: str, project: bool, *, join: bool = False) -> str:
+    color = _PROJECT_LINE if project else _LINE if join else _INK
+    shape, size = ("point", "0.025") if join else ("circle", "0.1")
+    return (f'    {ident} [shape={shape}, label="", width={size}, height={size}, fixedsize=true, '
             f'style=filled, color="{color}", fillcolor="{color}"];')
+
+
+def _edge(source: str, target: str, project: bool, *, join: bool = False) -> str:
+    attributes = [f'color="{_PROJECT_LINE}"'] if project else []
+    if join:
+        attributes.append("arrowhead=none")
+    suffix = f" [{', '.join(attributes)}]" if attributes else ""
+    return f"    {source} -> {target}{suffix};"
 
 
 def _legend() -> str:
     """The key under the drawing, as one HTML-like table."""
     word = f'<FONT FACE="{_MONO}"><B>word</B></FONT>'
+    option = f'<FONT FACE="{_MONO}" COLOR="{_PROJECT_INK}"><B>--option</B></FONT>'
     box = 'BORDER="1" CELLPADDING="4"'
     rows = (
         (f'<TD {box} STYLE="ROUNDED">{word}</TD>', "Type bold words as shown."),
-        (f'<TD {box}><I>NAME</I></TD>', "Supply italic values. An ellipsis means one or more."),
+        (f'<TD {box}><I>NAME</I></TD>', "Supply italic values. <I>NAME...</I> means one or more."),
         ("<TD><I>ACCESS</I></TD>", "One of network, docker-daemon, development-sudo or host-browser."),
-        ("<TD><I>REQUIREMENT</I></TD>", "A capability name, optionally with &gt;=VERSION in the same argument."),
         (f'<TD {box} STYLE="DASHED">[ ... ]</TD>', "Include or omit the bracketed contents."),
-        ("<TD>&#9679;</TD>", "End of command. See and --preview write nothing. Other black ends use checkout scope."),
-        (f'<TD><FONT COLOR="{_PROJECT_LINE}">&#9679;</FONT></TD>', "End of command. Write the project&#39;s shared files."),
+        ("<TD>&#9679;</TD>", "The command line is complete."),
+        (f'<TD {box} STYLE="ROUNDED" BGCOLOR="{_PROJECT_FILL}" COLOR="{_PROJECT_LINE}">{option}</TD>',
+         "Project scope, for everyone: the change goes to the project's shared files. "
+         "With --preview the command shows the change and writes nothing."),
+        ("<TD></TD>", "Without such an option a command changes this checkout only. The commands under See change nothing."),
     )
     body = "\n".join(f'      <TR>{sample}<TD ALIGN="LEFT">{text}</TD></TR>' for sample, text in rows)
     return f'<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="5" CELLPADDING="2">\n{body}\n    </TABLE>'
 
 
-@dataclass
-class _Branch:
-    children: dict[str, _Branch] = field(default_factory=dict)
-    end: bool | None = None  # None until a command can end here. True for a project write.
+def _quoted(text: str) -> str:
+    """Quote a DOT identifier, including a literal quote or a final backslash."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def _tracks(section: Section) -> _Branch:
-    """Insert each path in a tree. Equal prefixes share their boxes."""
-    root = _Branch()
-    for synopsis in section.synopses:
-        parts = [_choices(token, drawing=True) for token in _tokens(synopsis)]
-        for labels in product(*parts):
-            branch = root
-            for label in labels:
-                if label:
-                    branch = branch.children.setdefault(label, _Branch())
-            branch.end = edits_the_project(" ".join(labels).split())
-    return root
+def _node_id(path: str, used: set[str]) -> str:
+    """Use the readable path. Disambiguate collisions with literal words or another section."""
+    name = path
+    number = 1
+    while name in used:
+        number += 1
+        name = f"{path} #{number}"
+    used.add(name)
+    return _quoted(name)
 
 
-def _track(command: str, track: _Branch, prefix: str) -> tuple[str, list[str]]:
-    """Build one command from its ends inward. Equal labels may join if their exits match."""
-    nodes: dict[tuple[str, tuple[str, ...]], str] = {}
-    statements: list[str] = []
-    ends: dict[bool, str] = {}
-
-    def declare(label: str, branch: _Branch, *, first: bool = False) -> str:
-        exits = [declare(word, child) for word, child in branch.children.items()]
-        if branch.end is not None:
-            if branch.end not in ends:
-                end = ends[branch.end] = prefix + ("_write" if branch.end else "_end")
-                statements.append(_end_line(end, branch.end))
-            exits.append(ends[branch.end])
-        key = (label, tuple(exits))
-        if key not in nodes:
-            ident = nodes[key] = f"{prefix}_{len(nodes)}"
-            statements.append(_node_line(ident, label, command=first))
-            statements.extend(f"    {ident} -> {target};" for target in exits)
-        return nodes[key]
-
-    start = declare(command, track, first=True)
-    return start, statements
+def _track(start: str, path: str, synopses: list[list[str]], used: set[str]) -> Iterator[str]:
+    """Draw each use from its command outward. Only a common prefix reuses a position."""
+    positions: dict[tuple[str, ...], tuple[str, bool]] = {(): (start, False)}
+    # Graphviz stacks siblings bottom-up. Put the first use and first alternative on top.
+    for tokens in reversed(synopses):
+        prefix: tuple[str, ...] = ()
+        source, project = positions[prefix]
+        for token in tokens:
+            parent_path = " ".join((path, *prefix))
+            prefix += (token,)
+            if prefix not in positions:
+                choices = _choices(token, drawing=True)
+                project = project or all(in_project_scope(_words(choice)) for choice in choices)
+                boxes = []
+                for choice in reversed(choices):
+                    box = _node_id(f"{parent_path} {choice}", used)
+                    yield _node_line(box, choice, project=project)
+                    yield _edge(source, box, project)
+                    boxes.append(box)
+                target = boxes[0]
+                if len(boxes) > 1:
+                    target = _node_id(f"{parent_path} {token} (join)", used)
+                    yield _mark(target, project, join=True)
+                    for box in boxes:
+                        yield _edge(box, target, project, join=True)
+                positions[prefix] = target, project
+            source, project = positions[prefix]
+        end = _node_id(" ".join((path, *prefix, "(end)")), used)
+        yield _mark(end, project)
+        yield _edge(source, end, project)
 
 
 def _body(sections: Sequence[Section]) -> Iterator[str]:
-    """Draw each section's prefix tree. Merge boxes only when all their exits agree."""
+    """Keep the tracks of each command together within their purpose."""
     root = "<BR/>".join(ROOT.split())
-    yield (f'  root [label=<<FONT FACE="{_MONO}"><B>{root}</B></FONT>>, style="rounded,filled", '
+    yield (f'  {_quoted(ROOT)} [label=<<FONT FACE="{_MONO}"><B>{root}</B></FONT>>, style="rounded,filled", '
            f'fillcolor="{_INK}", color="{_INK}", fontcolor="white"];')
+    used = {ROOT}
     starts: list[str] = []
     for index, section in enumerate(sections):
         line, fill, ink = (
@@ -251,39 +265,39 @@ def _body(sections: Sequence[Section]) -> Iterator[str]:
 
         # A cluster per command keeps its branches together. Graphviz stacks these
         # tracks from the bottom up, so declare the last command first.
-        tracks = _tracks(section)
-        for number, (command, track) in enumerate(reversed(tracks.children.items())):
-            prefix = f"s{index}_c{number}"
-            start, statements = _track(command, track, prefix)
+        tracks: dict[str, list[list[str]]] = {}
+        for synopsis in section.synopses:
+            command, *tokens = _tokens(synopsis)
+            tracks.setdefault(command, []).append(tokens)
+        for number, (command, synopses) in enumerate(reversed(tracks.items())):
+            path = f"{section.title}: {command}"
+            start = _node_id(path, used)
             starts.append(start)
             yield ""
-            yield "    // " + command
-            yield f"    subgraph cluster_{prefix} {{"
+            yield f"    subgraph cluster_s{index}_c{number} {{"
             yield '      label=""; style=invis; margin=2;'
-            for statement in statements:
+            yield "  " + _node_line(start, command, command=True, project=False)
+            for statement in _track(start, path, synopses, used):
                 yield "  " + statement
             yield "    }"
         yield "  }"
     yield ""
     for target in starts:
-        yield f"  root -> {target};"
+        yield f"  {_quoted(ROOT)} -> {target}:w;"
 
 
 def diagram(sections: Sequence[Section]) -> str:
-    """Return deterministic DOT. Its graph comment identifies the source in a Graphviz rendering."""
-    opening = "digraph project_config {"
-    rest = "\n".join([
+    """Return the grammar as readable DOT, with one track for each use."""
+    return "\n".join([
+        "digraph project_config {",
         f'  graph [rankdir=LR, ranksep=0.3, nodesep=0.14, pad=0.2, bgcolor=white, fontname="{_SANS}", '
         f"fontsize=11, labelloc=b, labeljust=l, label=<{_legend()}>];",
         f'  node [shape=box, fontname="{_SANS}", fontsize=11, height=0.28, margin="0.1,0.04", '
         f'color="{_LINE}", fillcolor=white, fontcolor="{_INK}"];',
         f'  edge [color="{_LINE}", arrowsize=0.55];',
         *_body(sections),
-        "}",
+        "}", "",
     ])
-    fingerprint = hashlib.sha256(f"{opening}\n{rest}".encode()).hexdigest()[:16]
-    comment = f"project config syntax, source {fingerprint}"
-    return f'{opening}\n  graph [comment="{comment}"];\n{rest}\n'
 
 
 _RENDER_MARKER = "<!-- project config render "

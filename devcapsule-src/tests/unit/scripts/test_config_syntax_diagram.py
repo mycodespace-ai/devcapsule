@@ -31,16 +31,16 @@ def test_command_lines_expands_groups_without_repeating_the_option(
     assert sorted(lines) == sorted(expected)
 
 
-@pytest.mark.parametrize(("line", "writes"), [
+@pytest.mark.parametrize(("line", "project"), [
     (("set", "memory", "2g"), False),
     (("set", "memory", "2g", "--recommended"), True),
     (("add", "node", "--required"), True),
     (("remove", "node", "--offered"), True),
-    (("set", "memory", "2g", "--recommended", "--preview"), False),
+    (("set", "memory", "2g", "--recommended", "--preview"), True),
 ])
-def test_edits_the_project_requires_a_write_in_project_scope(line: tuple[str, ...], writes: bool) -> None:
-    """A scope option selects a shared write unless the user requests a preview."""
-    assert syntax.edits_the_project(line) is writes
+def test_in_project_scope_includes_previews(line: tuple[str, ...], project: bool) -> None:
+    """A scope option selects the project, including when the user requests a preview."""
+    assert syntax.in_project_scope(line) is project
 
 
 def test_stale_names_both_missing_files() -> None:
