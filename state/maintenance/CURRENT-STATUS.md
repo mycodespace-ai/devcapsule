@@ -26,7 +26,14 @@ Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 - [Publication run 46779985363](https://github.com/mycodespace-ai/devcapsule/actions/runs/46779985363) succeeded in `8m36s` (`3,472` hosted unit passes; `479 passed, 10 skipped, 1 deselected` hosted packaging integration passes) and published [prerelease `v0.3.1-rc5`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc5).
 - Downloaded public `devcapsule.pex` (`SHA-256: 3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f`), verified checksum, manifest, and `version --json` (`0.3.1rc5` / `v0.3.1-rc5`).
 - With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded `v0.3.1-rc5` executable initialized `--profile static-web` (`--profile '?'` listed `static-web`) and acquired all 13 `xfce4-terminal` Ubuntu archive `.deb` packages cleanly to build `devcapsule-local-xfce4-terminal:c6b6f7c74c8439217cd4`. Closed [the blocking Ubuntu archive HTTP 403 bug](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md).
-- Planned next step: continue release acceptance on the downloaded `v0.3.1-rc5` executable and await the owner's remaining 0.3.1 release decisions in [the release overview](../../releases/v0.3.1/README.md).
+- Recorded the owner's post-RC5 next-major-release idea in [`engineering-docs/pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md`](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) (moving the base family from `ubuntu-24.04` to Debian 13 `trixie`, redistributing DFSG-compliant Debian `main` closures from a DevCapsule-controlled channel, and modeling NVIDIA CUDA on `debian13` via user-consented `local-materialization`).
+- Planned next step: continue release acceptance on the downloaded `v0.3.1-rc5` executable (`SHA-256: 3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f`) and resolve the remaining `0.3.1` items in [the release overview](../../releases/v0.3.1/README.md).
+
+### Open Threads (session pause — 2026-12-02)
+
+- **Awaiting the human:** remaining `0.3.1` release rulings and host-side repository manifest/lock refresh listed in [the 0.3.1 release overview](../../releases/v0.3.1/README.md); next-release triage of [`2026-12-02-debian-base-and-redistributed-package-channel.md`](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) by `project-management`.
+- **Unresolved findings noted for separate catalog triage:** 14 pinned Ubuntu WebKitGTK/GStreamer/libsoup `.deb` URLs in Eclipse's native closure (`eclipse_native_pin.py` and `linux_arm64_pins.py`) return `HTTP 404` on live `archive.ubuntu.com` / `ports.ubuntu.com` due to Ubuntu Noble security package rotation (verified still served with `HTTP 200` on `https://snapshot.ubuntu.com/ubuntu/<TIMESTAMP>/pool/...`).
+- **Deliberately not preserved:** temporary clean-cache smoke directories (`/home/devcapsule/.cache/devcapsule-releases/rc5-clean-smoke` and `/var/tmp/rc5i`, removed after verification) and the standing unstaged `website` raw gitlink diff in this checkout.
 
 ## RC5 preflight and main propagation — 2026-12-01
 
