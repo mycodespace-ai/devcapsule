@@ -1,8 +1,9 @@
 digraph project_config {
-  graph [comment="project config syntax, source 5a6ca48416f7a01c"];
+  graph [comment="project config syntax, source eba58f4f6079cc23"];
   graph [rankdir=LR, ranksep=0.3, nodesep=0.14, pad=0.2, bgcolor=white, fontname="Helvetica,Arial,sans-serif", fontsize=11, labelloc=b, labeljust=l, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="5" CELLPADDING="2">
       <TR><TD BORDER="1" CELLPADDING="4" STYLE="ROUNDED"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>word</B></FONT></TD><TD ALIGN="LEFT">Type bold words as shown.</TD></TR>
       <TR><TD BORDER="1" CELLPADDING="4"><I>NAME</I></TD><TD ALIGN="LEFT">Supply italic values. An ellipsis means one or more.</TD></TR>
+      <TR><TD><I>ACCESS</I></TD><TD ALIGN="LEFT">One of network, docker-daemon, development-sudo or host-browser.</TD></TR>
       <TR><TD><I>REQUIREMENT</I></TD><TD ALIGN="LEFT">A capability name, optionally with &gt;=VERSION in the same argument.</TD></TR>
       <TR><TD BORDER="1" CELLPADDING="4" STYLE="DASHED">[ ... ]</TD><TD ALIGN="LEFT">Include or omit the bracketed contents.</TD></TR>
       <TR><TD>&#9679;</TD><TD ALIGN="LEFT">End of command. See and --preview write nothing. Other black ends use checkout scope.</TD></TR>
@@ -90,7 +91,7 @@ digraph project_config {
       s1_c1_3 -> s1_c1_write;
       s1_c1_4 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
       s1_c1_4 -> s1_c1_3;
-      s1_c1_5 [label=<<I>VALUE</I>>, style="filled"];
+      s1_c1_5 [label=<<I>SIZE</I>>, style="filled"];
       s1_c1_5 -> s1_c1_4;
       s1_c1_6 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--recommended</B></FONT>>, style="filled,rounded"];
       s1_c1_6 -> s1_c1_2;
@@ -100,13 +101,15 @@ digraph project_config {
       s1_c1_8 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>memory</B></FONT>>, style="filled,rounded"];
       s1_c1_8 -> s1_c1_5;
       s1_c1_8 -> s1_c1_7;
-      s1_c1_9 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>cpus</B></FONT>>, style="filled,rounded"];
-      s1_c1_9 -> s1_c1_5;
-      s1_c1_9 -> s1_c1_7;
-      s1_c1_10 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>set</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
-      s1_c1_10 -> s1_c1_1;
-      s1_c1_10 -> s1_c1_8;
+      s1_c1_9 [label=<<I>COUNT</I>>, style="filled"];
+      s1_c1_9 -> s1_c1_4;
+      s1_c1_10 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>cpus</B></FONT>>, style="filled,rounded"];
       s1_c1_10 -> s1_c1_9;
+      s1_c1_10 -> s1_c1_7;
+      s1_c1_11 [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>set</B></FONT>>, style="filled,rounded", color="#4338ca", fillcolor="#e0e7ff"];
+      s1_c1_11 -> s1_c1_1;
+      s1_c1_11 -> s1_c1_8;
+      s1_c1_11 -> s1_c1_10;
     }
   }
   subgraph cluster_2 {
@@ -279,7 +282,7 @@ digraph project_config {
   root -> s0_c0_3;
   root -> s0_c1_3;
   root -> s1_c0_7;
-  root -> s1_c1_10;
+  root -> s1_c1_11;
   root -> s2_c0_6;
   root -> s2_c1_6;
   root -> s2_c2_8;

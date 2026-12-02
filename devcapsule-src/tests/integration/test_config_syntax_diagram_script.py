@@ -191,7 +191,7 @@ def test_drawn_arguments_match_each_commands_help(project: Project, command: str
     usage = result.stdout.split("\n\n", 1)[0]
     drawn = {word for line in _LINES if line[0] == command for word in line if word.startswith("--")}
     assert drawn == set(re.findall(r"--[a-z][a-z-]*", usage))
-    kinds = {"REQUIREMENT": "CAPABILITY", "ACCESS": "NAME", "GRANT": "VALUE"}
+    kinds = {"REQUIREMENT": "CAPABILITY", "ACCESS": "NAME", "GRANT": "VALUE", "SIZE": "VALUE", "COUNT": "VALUE"}
     values = {kinds.get(word, word) for line in _LINES if line[0] == command for word in line if word.isupper()}
     assert values == set(re.findall(r"\b[A-Z][A-Z:]+\b", usage))
 
@@ -200,7 +200,7 @@ def _example(project: Project, line: tuple[str, ...]) -> list[str]:
     """Supply valid arguments and establish the declaration or answer that this line changes."""
     command = line[0]
     config = project.root / ".devcapsule"
-    values = {"NAME": "memory", "VALUE": "4" if "cpus" in line else "4g", "IDE": "frontend-ide",
+    values = {"NAME": "memory", "VALUE": "4g", "SIZE": "4g", "COUNT": "4", "IDE": "frontend-ide",
               "ACCESS": "network", "GRANT": "host", "REASON": "test project", "COMPONENT": "vscode",
               "MANIFEST": str(config / "devcapsule.toml"), "LOCK": str(next(config.glob("*.lock")))}
     if command in {"authorize", "deny"}:

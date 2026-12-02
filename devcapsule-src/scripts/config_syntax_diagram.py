@@ -41,7 +41,8 @@ SYNTAX: tuple[Section, ...] = (
     )),
     Section("Settings", (
         "set NAME VALUE",
-        "set memory|cpus VALUE --recommended [--because REASON] [--preview]",
+        "set memory SIZE --recommended [--because REASON] [--preview]",
+        "set cpus COUNT --recommended [--because REASON] [--preview]",
         "set memory|cpus none --recommended [--preview]",
         "forget NAME",
         "forget ide|memory|cpus|ACCESS --recommended [--preview]",
@@ -180,6 +181,7 @@ def _legend() -> str:
     rows = (
         (f'<TD {box} STYLE="ROUNDED">{word}</TD>', "Type bold words as shown."),
         (f'<TD {box}><I>NAME</I></TD>', "Supply italic values. An ellipsis means one or more."),
+        ("<TD><I>ACCESS</I></TD>", "One of network, docker-daemon, development-sudo or host-browser."),
         ("<TD><I>REQUIREMENT</I></TD>", "A capability name, optionally with &gt;=VERSION in the same argument."),
         (f'<TD {box} STYLE="DASHED">[ ... ]</TD>', "Include or omit the bracketed contents."),
         ("<TD>&#9679;</TD>", "End of command. See and --preview write nothing. Other black ends use checkout scope."),
