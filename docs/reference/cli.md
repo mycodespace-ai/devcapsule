@@ -165,17 +165,17 @@ redacted.
 and `--help --advanced` adds the rest. A change is one command; the next
 `project run` uses it.
 
-[![Syntax diagram of devcapsule project config. See: show, show --choices, check. Settings: set, forget. Software: ide, add, remove, use. Host access, with security implications: authorize, deny, bind. The options --required, --offered and --recommended write the change to the project's shared files.](project-config-syntax.svg)](project-config-syntax.svg)
+[![Syntax of devcapsule project config. See commands show and check. Settings commands set and forget. Software commands ide, add, remove and use. Host access commands authorize, deny and bind. Orange ends write shared project files. Previews write nothing.](project-config-syntax.svg)](project-config-syntax.svg)
 
-Read the diagram from the left. Every path that ends at a dot is one command
-line. A word in a rounded box is typed as shown; a name in a box with square
-corners is yours to supply; a dashed box is optional. An orange option sends
-the change to the project's shared files, for everyone; without one, a command
-changes this checkout only. The diagram shows the commands of `--help`. It
-leaves out the advanced commands and the earlier spellings, which the tables
-below list. Its source is
-[`project-config-syntax.dot`](project-config-syntax.dot), in the DOT language
-of Graphviz.
+Start at the left and follow the arrows to an end mark. Type bold words as
+shown. Supply a value for each italic word. Omit a dashed box or include its
+contents. An ellipsis means one or more arguments. A `REQUIREMENT` can include
+a minimum version, as in `'python>=3.12'`. An orange end marks a write to the
+project's shared files. The See commands and `--preview` write nothing. The
+other commands with a black end act on this checkout. The tables below give
+the names and values for each scope. For a host recommendation, supply the
+listed grant and a reason. To remove it, follow the `none` path. The tables
+also list advanced commands and earlier spellings. [Graphviz source](project-config-syntax.dot)
 
 See (`--json` on `show` and `check`):
 
