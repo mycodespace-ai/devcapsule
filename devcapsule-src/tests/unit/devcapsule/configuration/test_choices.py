@@ -267,7 +267,7 @@ def test_render_choice_prints_one_name_in_full_with_its_commands_at_both_scopes(
     statement, and each command with the command line that precedes it."""
     access = Choice("access", "network", "host | bridge", "Share the host network.",
                     ("authorize network host", "deny network"), ("forget network --recommended",), "recommends host: services")
-    assert render_choice(access, now="bridge (secure default)", prefix="devcapsule project config").splitlines() == [
+    assert render_choice(access, now="bridge (secure default)").splitlines() == [
         "network: host access, with security implications",
         "  Values: host | bridge",
         "  Now: bridge (secure default)",
@@ -291,3 +291,9 @@ def test_render_choice_leaves_out_what_a_choice_does_not_have() -> None:
         "    devcapsule project config add node",
         "    devcapsule project config remove node",
     ]
+
+def test_discovery_only_offers_deny_for_access_that_accepts_it() -> None:
+    """A download requires an acquisition decision. Its choices omit the checkout host-access denial command."""
+    manifest = project()
+    lock = tomllib.loads(AMD64.resolve(["node", "vscode-ide"]).render_lock())
+    assert "deny vscode-download" not in choices_of(manifest, lock)["access", "vscode-download"].commands

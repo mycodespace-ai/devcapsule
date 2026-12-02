@@ -245,7 +245,7 @@ its replacement:
 | `require CAPABILITY...`, `require env NAME...` | `add CAPABILITY... --required`, `env add NAME... --required` |
 | `offer CAPABILITY...`, `offer env NAME...` | `add CAPABILITY... --offered`, `env add NAME... --offered` |
 | `drop CAPABILITY...`, `drop env NAME...` | `remove CAPABILITY... --required` or `--offered`, `env remove NAME...` |
-| `recommend NAME VALUE` | `set`, `ide`, `use` or `authorize` with `--recommended`; `recommend NAME none` is `forget NAME --recommended` |
+| `recommend NAME VALUE` | `set`, `ide`, `use` or `authorize` with `--recommended`; clear a provider with `use CAPABILITY default --recommended` and other recommendations with `forget NAME --recommended` |
 
 See [Vendor software and trust](../configuration/software-approvals.md) for
 home trust vs. per-checkout consent, and

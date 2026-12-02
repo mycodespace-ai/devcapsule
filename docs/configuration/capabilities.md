@@ -209,7 +209,7 @@ home and is saved even without `--save` once launch review completes.
 ### A required IDE
 
 A project may require an IDE, for example a project that develops a plugin
-for it: `init --require python-ide` or `config add python-ide --required`. Every
+for it: `init --require python-ide`. Every
 checkout of that project then launches it, and `--ide` with another IDE is
 refused. The refusal names the one way past it, for one launch:
 

@@ -68,6 +68,15 @@ def load_toml(path: Path) -> dict[str, Any]:
 
 def load_checkout(path: Path, manifest: Mapping[str, Any], root: Path) -> dict[str, Any]:
     recover_activation(path)
+    return read_checkout(path, manifest, root)
+
+
+def read_checkout(path: Path, manifest: Mapping[str, Any], root: Path) -> dict[str, Any]:
+    """Read an owned checkout without repairing an interrupted activation."""
+    if interrupted_activation(path):
+        raise ProjectConfigurationError(
+            "A checkout activation needs recovery; run 'devcapsule project run'. Inspection writes nothing."
+        )
     document = load_toml(path)
     validate_file_format(document, ConfigurationFileKind.checkout, path)
     recorded = table(document, "checkout").get("path")
@@ -461,7 +470,7 @@ def recommendation_lock_for(root: Path, manifest: Mapping[str, Any]) -> tuple[Pa
     return path, value
 
 
-def composition_for(root: Path, manifest: Mapping[str, Any]) -> tuple[Path, dict[str, Any], dict[str, Any]]:
+def composition_for(root: Path, manifest: Mapping[str, Any], *, inspect_only: bool = False) -> tuple[Path, dict[str, Any], dict[str, Any]]:
     """The checkout's persistent software selection, before execution filtering.
 
     Return the project platform's shared lock path, the composed selection (the
@@ -471,7 +480,8 @@ def composition_for(root: Path, manifest: Mapping[str, Any]) -> tuple[Path, dict
     """
     from .capability_selection import compose_lock
     record = find_checkout_record(manifest, root)
-    checkout = load_checkout(record, manifest, root) if record is not None else {}
+    reader = read_checkout if inspect_only else load_checkout
+    checkout = reader(record, manifest, root) if record is not None else {}
     selected = selected_version_lock(checkout)
     if selected is not None:
         platform = project_platform(root)

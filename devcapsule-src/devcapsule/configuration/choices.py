@@ -161,7 +161,7 @@ def find_choices(choices: Sequence[Choice], name: str) -> tuple[Choice, ...]:
 
 
 def other_commands(
-    choices: Sequence[Choice], name: str, kinds: Sequence[str], verb: str, *, prefix: str = "devcapsule project config",
+    choices: Sequence[Choice], name: str, kinds: Sequence[str], verb: str,
 ) -> str | None:
     """What to tell a developer who gave ``name`` to ``config VERB``, a command for the ``kinds`` only.
 
@@ -175,7 +175,7 @@ def other_commands(
         return None
     for choice in choices:
         if choice.name == name:
-            commands = " or ".join(f"'{prefix} {command}'" for command in choice.commands)
+            commands = " or ".join(f"'devcapsule project config {command}'" for command in choice.commands)
             return f"{name!r} is {_KIND_PHRASES[choice.kind]}; 'config {verb}' does not change it. Use {commands}."
     return None
 
@@ -205,12 +205,11 @@ def render_choices(choices: Sequence[Choice]) -> str:
     return "\n\n".join(blocks)
 
 
-def render_choice(choice: Choice, *, now: str = "", prefix: str = "devcapsule project config") -> str:
+def render_choice(choice: Choice, *, now: str = "") -> str:
     """One ``choice`` in full: its values, what it is, what the project says, and each command.
 
     ``now`` is what the listing reports for the name at present, when the
-    caller knows it. ``prefix`` is the command line that precedes each
-    command's arguments.
+    caller knows it.
     """
 
     lines = [f"{choice.name}: {_KIND_WORDS[choice.kind]}"]
@@ -223,10 +222,10 @@ def render_choice(choice: Choice, *, now: str = "", prefix: str = "devcapsule pr
     if choice.project:
         lines.append(f"  The project: {choice.project}")
     lines.append("  For this checkout:")
-    lines.extend(f"    {prefix} {command}" for command in choice.commands)
+    lines.extend(f"    devcapsule project config {command}" for command in choice.commands)
     if choice.project_commands:
         lines.append("  For everyone on the project:")
-        lines.extend(f"    {prefix} {command}" for command in choice.project_commands)
+        lines.extend(f"    devcapsule project config {command}" for command in choice.project_commands)
     return "\n".join(lines)
 
 
@@ -319,9 +318,9 @@ def _access_values(declaration: AuthorizationDeclaration) -> tuple[str, str]:
 
     grant = render_authorization_value(declaration.recommended_value)
     if declaration.name == SSH_PROXY:
-        return "default | KEY | true | false", "default"
+        return "default | KEY-NAME | KEY-PATH | true | false", "default"
     if declaration.name == "base-image":
-        return "default | LOCAL-IMAGE", "default"
+        return "default | LOCKED-DIGEST | LOCAL-IMAGE", "default"
     deny = authorization_deny_value(declaration)
     return (grant if deny is None else f"{grant} | {render_authorization_value(deny)}"), grant
 
@@ -338,7 +337,7 @@ def _access(manifest: Mapping[str, Any], lock: Mapping[str, Any]) -> list[Choice
         recommends = name in HOME_CAPABILITY_DEFAULTS and declaration.project_recommended
         project = _with_reason(f"recommends {grant}", declaration.description) if recommends else ""
         commands = [f"authorize {name} {grant}"]
-        if authorization_deny_value(declaration) is not None:
+        if not declaration.required and authorization_deny_value(declaration) is not None:
             commands.append(f"deny {name}")
         commands.append(f"forget {name}")
         project_commands = (
