@@ -50,6 +50,16 @@ grammar, the mapping, the decisions and the judgments for the owner.
   synchronized. The slice keeps the release baseline.
 - The owner's two `.devcapsule` edits and the `website` gitlink are left
   out of every commit.
+- [PR #84](https://github.com/mycodespace-ai/devcapsule/pull/84) into
+  `release-0.3.1`, opened at `f05b1eac`. Gate passed: `3544 passed, 567
+  deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, executable
+  built and smoked, documentation contract on 250 pages, web console
+  `498 passed`. Local command-line integration: `292 passed`, 53 of them
+  new. The web console session first failed two launcher-contract tests;
+  the last commit names the earlier verbs apart on both sides.
+- Pair Review by Codex GPT-6.2 Astra is started on PR84.1 with the
+  committed brief. No Docker-marked or end-to-end test ran, and no capsule
+  was launched.
 
 ### Open Threads (`project config` command line — 2026-12-02)
 
@@ -6619,7 +6629,7 @@ Earlier open-thread history (read against the current scope above):
 
 ## Workstream Document Index
 
-- [The `project config` command line](2026-12-02-project-config-command-line.md): the grammar of 2026-12-02, its mapping, decisions and judgments; the [design consultation brief](evidence/2026-12-02-config-cli/design-consult-brief.md) and [report](evidence/2026-12-02-config-cli/design-consult-report.md).
+- [The `project config` command line](2026-12-02-project-config-command-line.md): the grammar of 2026-12-02, its mapping, decisions and judgments; the [design consultation brief](evidence/2026-12-02-config-cli/design-consult-brief.md) and [report](evidence/2026-12-02-config-cli/design-consult-report.md). [PR84.1 Codex review brief](evidence/2026-12-02-config-cli/review-brief.md).
 
 - [Graphviz component implementation and validation](2026-11-18-graphviz-component.md): R-TOOLS-001, offline source build, native amd64/arm64 evidence and PR56 delivery.
 
