@@ -179,6 +179,66 @@ GPT-6.2 Astra, accepted at `f8506fa6` without a round and merged at
 8. `use --recommended` takes a capability with a provider choice only.
    `--unverified` and `--because` are refused where they do nothing.
 
+## The syntax diagram
+
+Owner instruction, 2026-12-02, after the Pair Review settled:
+
+> one thing I would like to add to this PR: use graphviz to generate a
+> syntax diagram for the new config options , and also generate a .svg file
+> with the rendered dot
+
+[![The syntax of devcapsule project config, drawn by Graphviz](../../../docs/reference/project-config-syntax.svg)](../../../docs/reference/project-config-syntax.svg)
+
+The source is
+[`docs/reference/project-config-syntax.dot`](../../../docs/reference/project-config-syntax.dot).
+Graphviz 16.1.2 rendered the image beside it. The command reference shows
+the image at the head of its `config` section.
+
+1. **One track for each command.** Every path from the root to an end mark
+   is one command line. A typed word is in a rounded box, a value the user
+   supplies is in a box with square corners, and an optional part is dashed.
+2. **Orange is a project edit.** `--required`, `--offered` and
+   `--recommended`, and all that follows them on a path, are orange: the
+   change goes to the project's shared files. A path without them changes
+   the checkout only.
+3. **The four purposes are the four boxes.** The box of the host accesses
+   is red and carries the help's title, "with security implications".
+4. **The grammar is written once, as synopses.**
+   `devcapsule-src/scripts/config_syntax_diagram.py` holds them in the
+   notation of the help and writes both files. Synopses that begin alike
+   share their first nodes.
+5. **The tests hold the grammar to the program.** The grammar stands for 68
+   command lines. The parser that each command declares parses every one.
+   The options and the values that a parser's usage line names are the ones
+   drawn for that command. The commands and their order are those of the
+   ordinary help. A command line is drawn as a project edit exactly when
+   the console channel refuses it as one.
+6. **The image says which source it came from.** The DOT text carries a
+   fingerprint of itself in its `comment`, and Graphviz copies the comment
+   into the image. `config_syntax_diagram.py --check` compares both files
+   with the grammar and needs no Graphviz. The `build` and `tests` sessions
+   run it.
+
+Judgments for the owner on the diagram:
+
+1. **It shows the 11 commands of the ordinary help.** The advanced commands
+   and the earlier spellings are not drawn. A second diagram for the
+   advanced commands needs only their synopses.
+2. **The grammar of the drawing is written by hand and tested, not derived
+   from the parsers.** A parser does not say which options go together:
+   `--because` only with a scope option, `--required` or `--offered` but
+   not both. Those rules are in each command's `run`.
+3. **The files are in `docs/reference/`**, so the website publishes the
+   image with the page. Topic 9.6 rule 6 keeps the `dot` source beside a
+   committed image.
+4. **The hosted gate does not run the freshness check.** Its Python job
+   does not start for a change under `docs/` alone. The local gate runs
+   the check.
+5. **The order of the rows comes from Graphviz 16.1.2.** It stacks the
+   nodes of a cluster in the reverse of their declaration, and the script
+   declares them last first. Another version may order the rows another
+   way; the paths stay the same.
+
 ## Validation
 
 On the merged branch `a1a8acba`: the gate passed, `3551 passed, 592
@@ -188,6 +248,17 @@ pages, the web console session `511 passed`. Seven command-line
 integration files, run locally, `317 passed`; 65 of the cases are this
 slice's. No Docker-marked or end-to-end test ran and no capsule was
 launched. The implementor ran `show --choices` inside a running capsule.
+
+With the syntax diagram, before its review: the gate passed, `3707 passed,
+595 deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, `mypy` over
+387 files, the documentation contract on 250 pages, the web console session
+`511 passed`. The script's unit file holds 156 cases. Its integration file
+and the two `config` integration files, run locally, `99 passed`. The
+implementor ran the 68 command lines of the grammar against the real
+program in a scratch project: 64 exit 0. The other 4 are refused for the
+state of that project: no provider recommendation to clear, no terminal
+for `--all-recommended`, and no binding slot to bind. The implementor
+opened the image in headless Chromium and read it.
 
 ## What follows
 

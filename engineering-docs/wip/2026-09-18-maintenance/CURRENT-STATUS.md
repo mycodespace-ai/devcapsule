@@ -72,6 +72,29 @@ grammar, the mapping, the decisions and the judgments for the owner.
   pages, web console `511 passed`. Local command-line integration:
   `317 passed`. No Docker-marked or end-to-end test ran, and no capsule
   was launched.
+- The syntax diagram, an owner instruction of 2026-12-02 after the Pair
+  Review settled: "use graphviz to generate a syntax diagram for the new
+  config options, and also generate a .svg file with the rendered dot".
+  `devcapsule-src/scripts/config_syntax_diagram.py` holds the grammar of
+  the 11 ordinary commands as synopses and writes
+  [`project-config-syntax.dot`](../../../docs/reference/project-config-syntax.dot)
+  and
+  [`project-config-syntax.svg`](../../../docs/reference/project-config-syntax.svg)
+  in `docs/reference/`. The command reference shows the image. The unit
+  tests parse each of the 68 command lines of the grammar with the parser
+  its command declares, and compare its options, its commands and its
+  project edits with the program. The `build` and `tests` sessions check
+  that both files are what the grammar gives. The implementor also ran the
+  68 command lines against the real program in a scratch project: 64 exit
+  0, and 4 are refused for the state of that project, not for their words.
+- Gate with the diagram, before its review: passed. `3707 passed, 595
+  deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, `mypy` over
+  387 files, executable built and smoked, documentation contract on 250
+  pages, web console `511 passed`. One change followed the gate: the script
+  reports a failing Graphviz with exit 1. The type check, the script's 156
+  unit tests and its integration file were repeated on it. Local
+  integration: the script's file with the two `config` files, `99 passed`.
+  No Docker-marked or end-to-end test ran.
 - Planned next step: the owner reviews and merges PR #84, or retargets it
   to `main`. After the merge, maintenance propagates it with the next
   `4PR-NNN-release-0.3.1` before a candidate tag, and adds the pre-candidate
