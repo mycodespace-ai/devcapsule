@@ -32,7 +32,7 @@ from devcapsule.configuration.console_channel import (
     DeferredRequest,
     Disposition,
     classify,
-    edits_the_project,
+    SHARED_FILES_REFUSAL,
     now,
     parse_request,
     read_document,
@@ -238,10 +238,12 @@ def apply_deferred(root: Path, checkout_record: Path, identifier: str, *, run: C
     match = next((item for item in requests if item.id == identifier), None)
     if match is None:
         raise ProjectConfigurationError(f"No console request {identifier!r} awaits confirmation for this checkout.")
-    if edits_the_project(match.arguments):
+    disposition, reason = classify(match.arguments)
+    if disposition is Disposition.REFUSE:
         # Kept before the launcher knew these options: a confirmation covers this checkout, never the project.
+        refusal = "would edit the project's shared files" if reason == SHARED_FILES_REFUSAL else reason
         return 1, (
-            f"Console request {identifier} would edit the project's shared files: {statement(match.arguments)}. "
+            f"Console request {identifier} {refusal}: {statement(match.arguments)}. "
             "The console never asks for that, so it is not applied. Discard it with "
             f"'devcapsule project config console discard {identifier}'."
         )

@@ -12,7 +12,7 @@ from typing import Mapping
 import pytest
 
 from devcapsule.commands.framework import (
-    ADVANCED_HELP_NOTICE, Command, Group, HelpSection, asks_advanced, capsule_platform_argument,
+    ADVANCED_HELP_NOTICE, Command, Group, HelpSection, UsageError, asks_advanced, capsule_platform_argument,
     render_help_sections,
 )
 from devcapsule.platforms import Platform
@@ -174,3 +174,25 @@ def test_a_platform_this_host_cannot_run_is_a_usage_error(value: str, message: s
     """A platform this host does not run, or no platform at all, is a usage error naming why."""
     with pytest.raises(argparse.ArgumentTypeError, match=message):
         capsule_platform_argument(value)
+
+
+def test_advanced_cannot_dispatch_a_group_command() -> None:
+    """The group help modifier is a usage error when combined with a command to execute."""
+    with pytest.raises(UsageError, match="--advanced belongs to group help"):
+        Sectioned.invoke("tool things", ["--advanced", "show"])
+
+
+def test_help_spellings_after_the_separator_remain_operands(capsys: pytest.CaptureFixture[str]) -> None:
+    """Every operand after the option terminator reaches a leaf unchanged."""
+    class Echo(Command):
+        @classmethod
+        def configure(cls, parser: argparse.ArgumentParser) -> None:
+            parser.add_argument("words", nargs="+")
+
+        @classmethod
+        def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+            print(*arguments.words)
+            return 0
+
+    assert Echo.invoke("echo", ["--", "--advanced", "--help"]) == 0
+    assert capsys.readouterr().out == "--advanced --help\n"

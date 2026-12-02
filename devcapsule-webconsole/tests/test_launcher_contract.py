@@ -50,16 +50,24 @@ def test_the_console_forwards_exactly_the_verbs_the_launcher_classifies() -> Non
 
 def test_the_console_takes_exactly_the_earlier_spellings_the_launcher_still_applies() -> None:
     """The spellings that the current verbs replaced are taken by the console as long as the launcher
-    applies them, and by no longer: one removed on either side fails here."""
+    applies them. Removing a spelling from only one package breaks the contract."""
     assert set(console_channel.EARLIER_VERBS) == launcher_channel.EARLIER_APPLIED_VERBS
     assert not set(console_channel.EARLIER_VERBS) & set(console_channel.VERBS)
 
 
-def test_the_console_and_the_launcher_refuse_the_same_edits_of_the_project() -> None:
-    """Both sides name the same scope options and the same verbs that take them, so a request the page
-    lets through is never one the launcher refuses as an edit of the project's shared files."""
-    assert set(console_channel.PROJECT_SCOPE_OPTIONS) == set(launcher_channel.PROJECT_SCOPE_OPTIONS)
-    assert set(console_channel.PROJECT_SCOPE_VERBS) == launcher_channel.PROJECT_SCOPE_VERBS
+@pytest.mark.parametrize("arguments,shared", [
+    *(([verb, "name", flag], True) for verb, flag in (
+        ("add", "--required"), ("remove", "--offered"), ("set", "--recommended"),
+        ("ide", "--recommended"), ("use", "--recommended"), ("forget", "--recommended"),
+        ("authorize", "--recommended"))),
+    (["env", "add", "NAME"], True), (["env", "remove", "NAME"], True),
+    (["add", "--req=value"], True), (["add", "--offered", "--offered"], True),
+    (["set", "setting", "--", "--recommended"], False), (["add", "--because=--required"], False),
+])
+def test_the_console_and_the_launcher_agree_on_scope(arguments: list[str], shared: bool) -> None:
+    """Both packages distinguish scope options from literal values using the same wire contract."""
+    assert console_channel.edits_the_project(arguments) is shared
+    assert launcher_channel.edits_the_project(arguments) is shared
 
 
 def test_the_console_names_the_same_widenings_and_secure_values() -> None:
@@ -73,6 +81,7 @@ def test_the_console_names_the_same_widenings_and_secure_values() -> None:
      *launcher_channel.READ_ONLY_VERBS),
 ))
 def test_every_classified_verb_is_a_config_command(verb: str) -> None:
+    """Every classified verb, including an earlier spelling, has a launcher help page."""
     assert _help("project", "config", verb)[0] == 0, f"'config {verb}' is classified but the launcher has no such command"
 
 
