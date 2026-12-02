@@ -1783,7 +1783,7 @@ def _lock_for_answers(root: Path, manifest: dict[str, Any]) -> tuple[Path, dict[
         return path, composed
 
 
-ConfigUnsetCommand = _retired_command("unset", "config forget NAME' (a value is also forgotten by 'config set NAME default')")
+ConfigUnsetCommand = _retired_command("unset", "config forget NAME', or for a value 'config set NAME default")
 
 
 class ConfigTrustListCommand(Command):

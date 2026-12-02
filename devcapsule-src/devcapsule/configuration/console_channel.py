@@ -80,7 +80,9 @@ MAXIMUM_DOCUMENT_BYTES = 256 * 1024
 MAXIMUM_TOKENS = 64
 MAXIMUM_TOKEN_LENGTH = 4096
 
-APPLIED_VERBS = {"ide", "add", "remove", "omit", "restore", "use", "set", "deny", "unbind"}
+APPLIED_VERBS = {"ide", "add", "remove", "use", "set", "deny"}
+EARLIER_APPLIED_VERBS = {"omit", "restore", "unbind"}
+"""The spellings that ``remove``, ``add`` and ``forget`` replaced, applied at once as they always were."""
 APPLIED_SUBVERBS = {("env", "set"), ("env", "unset"), ("trust", "withdraw"), ("docker-args", "clear")}
 DEFERRED_VERBS = {"authorize", "bind", "forget"}
 DEFERRED_SUBVERBS = {("trust", "accept"), ("docker-args", "set")}
@@ -149,7 +151,7 @@ def classify(arguments: Sequence[str]) -> tuple[Disposition, str]:
         len(arguments) == 4 and all(not token.startswith("-") for token in arguments[2:])
     ):
         return Disposition.DEFER, ""
-    if verb in APPLIED_VERBS or pair in APPLIED_SUBVERBS:
+    if verb in APPLIED_VERBS or verb in EARLIER_APPLIED_VERBS or pair in APPLIED_SUBVERBS:
         return Disposition.APPLY, ""
     if verb in DEFERRED_VERBS or pair in DEFERRED_SUBVERBS:
         return Disposition.DEFER, ""
