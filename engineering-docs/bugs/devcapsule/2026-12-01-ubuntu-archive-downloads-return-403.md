@@ -1,5 +1,5 @@
 ---
-status: fixed
+status: closed
 severity: blocking
 target: 0.3.1
 owner: maintenance
@@ -77,9 +77,15 @@ Fixed on branch `ws-maintenance/ubuntu-archive-403` forked from `origin/release-
     closure (`eclipse_native_pin.py` and `linux_arm64_pins.py`) now answer
     `404 Not Found` due to Ubuntu Noble security package rotation.
 - Merged into `release-0.3.1` via [PR #82](https://github.com/mycodespace-ai/devcapsule/pull/82)
-  at `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`. Pre-candidate `nox -s integration`
-  passed on `b0eeb374` (`471 passed, 19 skipped`, including live Docker
-  all-components instantiation with Xfce Terminal and Graphviz).
+  at `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea` and propagated to `main` via
+  [PR #83](https://github.com/mycodespace-ai/devcapsule/pull/83) (`6377f785`).
+  Pre-candidate `nox -s integration` passed on `b0eeb374` (`471 passed, 19 skipped`,
+  including live Docker all-components instantiation with Xfce Terminal and Graphviz).
+- Closed on 2026-12-02 after verifying the downloaded public `v0.3.1-rc5`
+  `devcapsule.pex` (SHA-256 `3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f`)
+  with an empty `DEVCAPSULE_CONFIG_HOME`: `project init --ide xfce4-terminal` +
+  `images build --type environment --network host` downloaded all 13 `xfce4-terminal`
+  Ubuntu archive `.deb` artifacts cleanly and built `devcapsule-local-xfce4-terminal:c6b6f7c74c8439217cd4`.
 
 ## Close criteria
 

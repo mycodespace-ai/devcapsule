@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-01 on `release-0.3.1`; PR #82 merged at `b0eeb374`, RC5 preflight integration passed (`471 passed, 19 skipped`), and `4PR-8-release-0.3.1` is prepared for owner merge into `main` before tagging `v0.3.1-rc5` on `b0eeb374`.
+State: active 2026-12-02 on `release-0.3.1`; `v0.3.1-rc5` (`b0eeb374`, SHA-256 `3599117c…`) is published after PR #83 merged to `main` (`6377f785`), and clean-cache Ubuntu archive `.deb` acquisition is verified and closed on the downloaded executable.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,15 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC5 published — 2026-12-02
+
+[PR #83](https://github.com/mycodespace-ai/devcapsule/pull/83) (`4PR-8-release-0.3.1`) merged into `main` at `6377f785`. Maintenance verified `origin/main` ancestry and `release-protocol.py` (`0` unintegrated commits, `main` preserved at `0.3.2.dev0`), tagged `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea` as `v0.3.1-rc5`, and pushed the tag.
+
+- [Publication run 46779985363](https://github.com/mycodespace-ai/devcapsule/actions/runs/46779985363) succeeded in `8m36s` (`3,472` hosted unit passes; `479 passed, 10 skipped, 1 deselected` hosted packaging integration passes) and published [prerelease `v0.3.1-rc5`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc5).
+- Downloaded public `devcapsule.pex` (`SHA-256: 3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f`), verified checksum, manifest, and `version --json` (`0.3.1rc5` / `v0.3.1-rc5`).
+- With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded `v0.3.1-rc5` executable initialized `--profile static-web` (`--profile '?'` listed `static-web`) and acquired all 13 `xfce4-terminal` Ubuntu archive `.deb` packages cleanly to build `devcapsule-local-xfce4-terminal:c6b6f7c74c8439217cd4`. Closed [the blocking Ubuntu archive HTTP 403 bug](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md).
+- Planned next step: continue release acceptance on the downloaded `v0.3.1-rc5` executable and await the owner's remaining 0.3.1 release decisions in [the release overview](../../releases/v0.3.1/README.md).
 
 ## RC5 preflight and main propagation — 2026-12-01
 

@@ -133,6 +133,18 @@
       "date": "2026-12-01",
       "result": "passed: 471 passed, 19 skipped in 144.54s",
       "evidence": "Pre-rc5 integration run on release-0.3.1 after merging PR #79 (c226c47d, antigravity-cli 1.5.20 in embedded-37), PR #80 (4e837df4, project init --profile static-web and slot help/list/? queries), and PR #82 (b0eeb374, explicit User-Agent in acquire_artifact fixing Ubuntu archive HTTP 403). The live all-components Xfce Terminal capsule started, reached its desktop and console, verified Graphviz 16.1.1, Antigravity 1.5.20, .NET 11.0.100, and Chromium, and removed the test container."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea",
+      "candidate-tag": "v0.3.1-rc5",
+      "candidate-sha256": "3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the built v0.3.1-rc5 PEX, plus local clean-cache xfce4-terminal environment build and static-web profile smoke on the downloaded public executable",
+      "environment": "GitHub-hosted Ubuntu 24.04 Linux x86-64 runner (workflow run 46779985363) and local Linux x86-64 maintenance capsule with empty DEVCAPSULE_CONFIG_HOME",
+      "operator": "Candidate workflow on v0.3.1-rc5, pushed and verified by Antigravity, Gemini 4 Carbon, for maintenance",
+      "date": "2026-12-02",
+      "result": "passed: 479 passed, 10 skipped, 1 deselected in 200.08s (hosted); clean-cache xfce4-terminal and static-web smoke passed locally",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/46779985363 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc5. Source unit tests on the hosted runner passed 3,472 passed, 514 deselected, 1 xfailed, 1 xpassed in 186.48s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json; with an empty DEVCAPSULE_CONFIG_HOME, it initialized a static-web project and acquired all 13 xfce4-terminal Ubuntu archive .deb artifacts cleanly to build devcapsule-local-xfce4-terminal:c6b6f7c74c8439217cd4."
     }
   ]
 }
