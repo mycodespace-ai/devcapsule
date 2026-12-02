@@ -1464,7 +1464,8 @@ class ConfigEnvAddCommand(Command):
     @classmethod
     def configure(cls, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("names", nargs="+", metavar="NAME", help="An environment variable name such as POSTGRES_HOST.")
-        _add_scope_options(parser, subject="an environment variable", because=True)
+        _add_scope_options(parser, required="Declare a variable each developer must supply.",
+                           offered="Declare a variable each developer may supply.", because=True)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -2389,13 +2390,10 @@ def _scope(arguments: argparse.Namespace) -> str | None:
     return "required" if arguments.required else "offered" if arguments.offered else None
 
 
-def _add_scope_options(parser: argparse.ArgumentParser, *, subject: str, because: bool) -> None:
+def _add_scope_options(parser: argparse.ArgumentParser, *, required: str, offered: str, because: bool) -> None:
     """Declare ``--required`` and ``--offered`` with their companions on a command that also edits the project."""
-    parser.add_argument("--required", action="store_true",
-                        help=f"For everyone on the project: {subject} every checkout must have.")
-    parser.add_argument("--offered", action="store_true",
-                        help=f"For everyone on the project: {subject} that is nice to have; every checkout gets it "
-                             "unless its developer leaves it out.")
+    parser.add_argument("--required", action="store_true", help=required)
+    parser.add_argument("--offered", action="store_true", help=offered)
     if because:
         parser.add_argument("--because", metavar="REASON",
                             help="With --required or --offered: the reason a developer reads.")
@@ -2415,7 +2413,8 @@ class ConfigAddCommand(Command):
         parser.add_argument("capabilities", metavar="CAPABILITY", nargs="+")
         parser.add_argument("--unverified", action="store_true", dest="allow_unverified",
                             help="Accept a combination the matrix has not validated; the record says so.")
-        _add_scope_options(parser, subject="software", because=True)
+        _add_scope_options(parser, required="Require this software on every checkout.",
+                           offered="Include this software unless a developer leaves it out.", because=True)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -2443,7 +2442,8 @@ class ConfigRemoveCommand(Command):
         parser.add_argument("capabilities", metavar="CAPABILITY", nargs="+")
         parser.add_argument("--unverified", action="store_true", dest="allow_unverified",
                             help="Accept a combination the matrix has not validated; the record says so.")
-        _add_scope_options(parser, subject="software", because=False)
+        _add_scope_options(parser, required="Remove a project requirement.",
+                           offered="Remove a project offer.", because=False)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -2584,7 +2584,7 @@ class ConfigGroup(Group):
                 ("add | remove --offered", "Nice to have: every checkout gets it unless its developer removes it."),
                 ("set | ide | use --recommended", "A suggestion each developer may change."),
                 ("authorize --recommended", "A suggested host access; it still needs each developer's consent."),
-                ("forget NAME --recommended", "Remove the project's recommendation."),
+                ("forget NAME --recommended", "Clear an IDE, resource or host access recommendation."),
             )),
         )
 

@@ -678,3 +678,10 @@ def test_preview_preserves_the_project_and_home(project: Project, arguments: tup
     result = project.config(*arguments, "--preview")
     assert result.returncode == 0 and "Preview" in result.stdout, result.stderr
     assert project.files() == before
+
+def test_environment_scope_help_says_who_supplies_the_value(project: Project) -> None:
+    """The help distinguishes a required variable from one a developer may supply."""
+    result = project.config("env", "add", "--help")
+    assert result.returncode == 0
+    assert "each developer must supply" in result.stdout
+    assert "each developer may supply" in result.stdout
