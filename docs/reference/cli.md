@@ -165,17 +165,16 @@ redacted.
 and `--help --advanced` adds the rest. A change is one command; the next
 `project run` uses it.
 
-[![Syntax diagram of devcapsule project config. See: show, show --choices, check. Settings: set, forget. Software: ide, add, remove, use. Host access, with security implications: authorize, deny, bind. The options --required, --offered and --recommended write the change to the project's shared files.](project-config-syntax.svg)](project-config-syntax.svg)
+[![Syntax of the eleven ordinary project config commands. Orange starts at --required, --offered or --recommended and marks project scope. With --preview the command writes nothing. Advanced commands and earlier spellings are omitted.](project-config-syntax.svg)](project-config-syntax.svg)
 
-Read the diagram from the left. Every path that ends at a dot is one command
-line. A word in a rounded box is typed as shown; a name in a box with square
-corners is yours to supply; a dashed box is optional. An orange option sends
-the change to the project's shared files, for everyone; without one, a command
-changes this checkout only. The diagram shows the commands of `--help`. It
-leaves out the advanced commands and the earlier spellings, which the tables
-below list. Its source is
-[`project-config-syntax.dot`](project-config-syntax.dot), in the DOT language
-of Graphviz.
+Follow a track from the left to its end mark. Type bold words as shown and
+supply the italic values. A dashed box is optional. `NAME...` means one or
+more names. For a checkout change, follow the track without a scope option.
+For a project change, follow the orange track from `--required`, `--offered`
+or `--recommended`. Add `--preview` to see the change without writing shared
+files. The See commands write nothing. The tables below also list the advanced
+commands and earlier spellings omitted from the drawing.
+[Graphviz source](project-config-syntax.dot)
 
 See (`--json` on `show` and `check`):
 
