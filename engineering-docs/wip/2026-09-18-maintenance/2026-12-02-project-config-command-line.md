@@ -153,12 +153,41 @@ The channel takes requests as `config` tokens from inside the capsule.
 The web console package repeats the vocabulary and the refusal, so a typo
 or a project edit is refused on the page.
 
+## What the Pair Review changed
+
+[PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85), Codex
+GPT-6.2 Astra, accepted at `f8506fa6` without a round and merged at
+`a1a8acba`.
+
+1. The console's readers stop the scan for a scope option at the option
+   terminator `--`: what follows is a literal value. Both packages are
+   held to the same vectors.
+2. A kept request is classified again when the host confirms it, under the
+   present policy, at `console apply` and at the launch review.
+3. `--advanced` with a command is a usage error. A leaf keeps a literal
+   `--advanced` operand.
+4. `show --choices` reads the checkout without repairing an interrupted
+   activation, and refuses as `show` does. Inside a capsule it reads the
+   mounted selection.
+5. The answer `show --choices NAME` reports is matched by kind and name.
+   `deny` is not offered for a mandatory download.
+6. `forget` identifies the one recorded answer before it removes it. A
+   name that two tables hold is refused with every file intact. A setting
+   without an answer is reported, exit 0, and the record is not rewritten.
+7. `add` and `remove` with a scope option find a declaration written
+   under another spelling, `playwright>=1.21` for `browser-automation`.
+8. `use --recommended` takes a capability with a provider choice only.
+   `--unverified` and `--because` are refused where they do nothing.
+
 ## Validation
 
-Recorded with the pull request: the unit session, the type check over the
-package and its tests, the integration test
-`tests/integration/test_project_config_cli.py`, the web console session,
-the documentation contract and the gate.
+On the merged branch `a1a8acba`: the gate passed, `3551 passed, 592
+deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, `mypy` over 384
+files, the executable built and smoked, the documentation contract on 250
+pages, the web console session `511 passed`. Seven command-line
+integration files, run locally, `317 passed`; 65 of the cases are this
+slice's. No Docker-marked or end-to-end test ran and no capsule was
+launched. The implementor ran `show --choices` inside a running capsule.
 
 ## What follows
 
@@ -170,3 +199,6 @@ the documentation contract and the gate.
 3. `show --choices --json`, when the web console's configuration page
    offers the choices.
 4. A visible `recover` in place of the hidden `capabilities --recover`.
+5. When the earlier spellings go, `forget` needs its own way to say which
+   answer is meant: its refusal of an ambiguous name points to `set NAME
+   default` and `unbind NAME` today.

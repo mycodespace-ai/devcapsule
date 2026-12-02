@@ -57,9 +57,25 @@ grammar, the mapping, the decisions and the judgments for the owner.
   `498 passed`. Local command-line integration: `292 passed`, 53 of them
   new. The web console session first failed two launcher-contract tests;
   the last commit names the earlier verbs apart on both sides.
-- Pair Review by Codex GPT-6.2 Astra is started on PR84.1 with the
-  committed brief. No Docker-marked or end-to-end test ran, and no capsule
+- Pair Review, round 0: Codex GPT-6.2 Astra reviewed PR #84 at `676b9081`
+  and opened [PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85).
+  The implementor read its diff, ran its tests in the review worktree
+  (`211` focused unit, `317` integration, 0 breaches) and ran the reviewed
+  discovery inside a running capsule. Accepted at `f8506fa6` without a
+  round; the
+  [assessment](https://github.com/mycodespace-ai/devcapsule/pull/85#pullrequestreview-6144016338)
+  is on the pull request. Merged at `a1a8acba`. The slice record lists
+  what the review changed.
+- Gate on the merged branch `a1a8acba`: passed. `3551 passed, 592
+  deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, `mypy` over
+  384 files, executable built and smoked, documentation contract on 250
+  pages, web console `511 passed`. Local command-line integration:
+  `317 passed`. No Docker-marked or end-to-end test ran, and no capsule
   was launched.
+- Planned next step: the owner reviews and merges PR #84, or retargets it
+  to `main`. After the merge, maintenance propagates it with the next
+  `4PR-NNN-release-0.3.1` before a candidate tag, and adds the pre-candidate
+  integration run on the new revision to `test-runs.json`.
 
 ### Open Threads (`project config` command line — 2026-12-02)
 
@@ -70,9 +86,16 @@ grammar, the mapping, the decisions and the judgments for the owner.
 - **Proposals not implemented:** removal of the earlier spellings with the
   fourteen legacy test files that call them; `project init` and `project
   run` aligned with this grammar; `show --choices --json`; a visible
-  `recover`.
+  `recover`. From the review: a top-level `config`, and a separate
+  refactor of the host reads and decisions that remain in the command
+  entry layers.
+- **Unresolved, small:** the refusal of an ambiguous `forget` points to
+  `set NAME default` and `unbind NAME`, both earlier spellings. The slice
+  that removes them gives `forget` its own way to name the answer.
 - **Deliberately not preserved:** the session scratch project under the
-  scratchpad, and the Codex JSONL stream of the design consultation.
+  scratchpad, and the Codex JSONL streams of the consultation and the
+  review. The review worktree `~/worktrees/maintenance-review` stays, on
+  the merged branch `ws-maintenance/config-cli-review`.
 
 ## RC5 published — 2026-12-02
 
