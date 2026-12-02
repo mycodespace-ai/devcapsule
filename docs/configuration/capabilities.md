@@ -63,9 +63,9 @@ matrix; the generated lock records any unverified combination explicitly.
 Require Graphviz for every checkout, or offer it as an optional component:
 
 ```sh
-devcapsule project config require graphviz --because "the project renders DOT diagrams"
+devcapsule project config add graphviz --required --because "the project renders DOT diagrams"
 # Alternatively:
-devcapsule project config offer graphviz --because "diagram generation is optional"
+devcapsule project config add graphviz --offered --because "diagram generation is optional"
 ```
 
 Commit the updated manifest and platform lock. On the next `project run`,
@@ -93,35 +93,38 @@ acceptance. Linux arm64 capsules launched from macOS use the same component.
 ### Other capability edits
 
 ```sh
-devcapsule project config require 'java>=21' --because "the build targets Java 21"
-devcapsule project config require 'playwright>=1.21'
-devcapsule project config offer codex-agent --because "the project uses Codex instructions"
-devcapsule project config drop browser-automation
+devcapsule project config add 'java>=21' --required --because "the build targets Java 21"
+devcapsule project config add 'playwright>=1.21' --required
+devcapsule project config add codex-agent --offered --because "the project uses Codex instructions"
+devcapsule project config remove browser-automation --offered
 ```
 
 Minimums use one operator: `NAME>=VERSION` (that version or newer). Quote the
 token in your shell so `>` does not redirect output. Version comparison checks
 dotted integers from left to right, stripping a leading `v` and numeric `+` build
 metadata (so `v22.23.1` and `25.0.4+7` compare as `22.23.1` and `25.0.4`).
-Prerelease minimums, upper bounds, ranges, and exact pins in `require` are
+Prerelease minimums, upper bounds, ranges, and exact pins in a requirement are
 rejected—the platform lock owns exact version pins.
 
-Running `require 'java>=25'` replaces an earlier Java minimum, and `drop java`
-removes the requirement regardless of its minimum. Unsatisfiable minimums fail
+Running `add 'java>=25' --required` replaces an earlier Java minimum, and
+`remove java --required` removes the requirement regardless of its minimum.
+`remove` names the declaration it removes: a requirement is never removed with
+`--offered`, nor an offer with `--required`. Unsatisfiable minimums fail
 before writing any file (for example, `python>=3.14` fails when the catalog's
 bases supply Python 3.12).
 
-`require`, `offer`, and `drop` update the manifest and platform lock together
-and accept `--preview` (validate without writing) and `--unverified`. If an
+`add` and `remove` with `--required` or `--offered` update the manifest and
+platform lock together and accept `--preview` (validate without writing) and
+`--unverified`. If an
 older launcher does not know an offered capability, it warns and omits the
 offer while keeping required capabilities enforced.
 
-Environment variable declarations use the `env` keyword and update only
-`.devcapsule/devcapsule.toml`:
+Environment variable declarations use `env add` and `env remove`, and update
+only `.devcapsule/devcapsule.toml`:
 
 ```sh
-devcapsule project config require env POSTGRES_HOST POSTGRES_PASSWORD --because "the application connects to the database"
-devcapsule project config offer env SMTP_HOST --because "email is optional in development"
+devcapsule project config env add POSTGRES_HOST POSTGRES_PASSWORD --required --because "the application connects to the database"
+devcapsule project config env add SMTP_HOST --offered --because "email is optional in development"
 ```
 
 These commands declare variable names, never values. At an interactive
@@ -133,8 +136,8 @@ without prompting.
 ## Recommend an IDE or resolution
 
 ```sh
-devcapsule project config recommend ide frontend-ide
-devcapsule project config recommend frontend-ide codium
+devcapsule project config ide frontend-ide --recommended
+devcapsule project config use frontend-ide codium --recommended
 ```
 
 The first command recommends the IDE capability; the second recommends which
@@ -149,16 +152,17 @@ frontend-ide = "codium"
 ```
 
 Provider resolution recommendations take no `--because` flag (the capability's
-`require` or `offer` entry carries the reason), update both the manifest and
-platform lock, and do not accept `--unverified`. Use `recommend frontend-ide
-none` to clear a provider recommendation.
+requirement or offer carries the reason), update both the manifest and
+platform lock, and do not accept `--unverified`. Use `use frontend-ide default
+--recommended` to clear a provider recommendation, and `forget ide
+--recommended` to clear the IDE recommendation.
 Recommending a provider does not add that capability to the project.
 
 Resource and host-access recommendations update `.devcapsule/devcapsule.toml`:
 
 ```sh
-devcapsule project config recommend memory 6G --because "the test suite builds a large index"
-devcapsule project config recommend network host --because "the dev server uses host ports"
+devcapsule project config set memory 6G --recommended --because "the test suite builds a large index"
+devcapsule project config authorize network host --recommended --because "the dev server uses host ports"
 ```
 
 Neither grants host access or bypasses vendor trust—each checkout still decides
@@ -169,17 +173,19 @@ on its own machine.
 ```sh
 devcapsule project config ide eclipse-ide
 devcapsule project config add claude-code-agent
-devcapsule project config omit codex-agent
-devcapsule project config restore codex-agent
+devcapsule project config remove codex-agent
+devcapsule project config add codex-agent
 ```
 
 `ide` accepts an IDE capability or component name (`pycharm`, `intellij`,
-`rider`, `eclipse`, `codium`, `vscode`). `add` adds a personal capability,
-`omit` excludes a project offer or removes your personal addition, and
-`restore` re-enables an omitted offer. Required project capabilities cannot be
-omitted. `ide`, `add`, `omit`, `restore`, and `use` all accept `--unverified`
-when your checkout combination steps outside verified matrix pairs.
-Omitting an offer keeps its local version pin. A component needed by another
+`rider`, `eclipse`, `codium`, `vscode`). `add` adds a personal capability or
+brings back a project offer you left out, and `remove` leaves out a project
+offer or removes your personal addition. Required project capabilities cannot
+be removed from a checkout. `ide`, `add`, `remove`, and `use` all accept
+`--unverified` when your checkout combination steps outside verified matrix
+pairs. `devcapsule project config show --choices` lists the software of the
+catalog and what the project says about each.
+Leaving out an offer keeps its local version pin. A component needed by another
 required capability remains installed.
 
 `config use CAPABILITY COMPONENT` picks a provider when alternatives exist (for
@@ -203,7 +209,7 @@ home and is saved even without `--save` once launch review completes.
 ### A required IDE
 
 A project may require an IDE, for example a project that develops a plugin
-for it: `init --require python-ide` or `config require python-ide`. Every
+for it: `init --require python-ide` or `config add python-ide --required`. Every
 checkout of that project then launches it, and `--ide` with another IDE is
 refused. The refusal names the one way past it, for one launch:
 

@@ -47,9 +47,10 @@ locked versions of that software.
 
 `memory` and `cpus` are built in on every project. Additional value nodes come
 from declarations in `.devcapsule/devcapsule.toml` and are validated against
-their declared type (`string`, `integer`, `boolean`, or `memory-size`). Passing
-`default` as the value clears your checkout override so the project
+their declared type (`string`, `integer`, `boolean`, or `memory-size`).
+`config forget NAME` clears your checkout override so the project
 recommendation or home default (`devcapsule home default`) takes effect again.
+`config show --choices` lists every node of this project with its values.
 
 | Node | Effect |
 |---|---|
@@ -59,7 +60,7 @@ recommendation or home default (`devcapsule home default`) takes effect again.
 ## Bindings, `config bind RESOURCE PROVIDER:VALUE`
 
 `config bind` redirects a declared persistent state slot or supplies a secret
-input. `config unbind RESOURCE` returns a directory slot to managed storage;
+input. `config forget RESOURCE` returns a directory slot to managed storage;
 for a secret input, it removes the host-variable binding. Directory slots and
 secret inputs must belong to the selected components; `home` is always available.
 

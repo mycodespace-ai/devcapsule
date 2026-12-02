@@ -161,55 +161,91 @@ redacted.
 
 ## `devcapsule project config`
 
-Read-only inspection (`--json` supported on all six):
+`devcapsule project config --help` groups the commands by what they are for,
+and `--help --advanced` adds the rest. A change is one command; the next
+`project run` uses it.
+
+See (`--json` on `show` and `check`):
 
 | Command | Intent |
 |---|---|
 | `show` | Show every effective choice for the next launch, where it came from, and the command for any pending item. |
+| `show --choices [NAME]` | Show what can be chosen: every name by kind, the values it permits and what the project says about it. With `NAME`, one name in full: what a host access exposes, and each command for this checkout and for the project. |
 | `check [--manifest FILE --lock FILE]` | Validate configuration without writing or launching; exits `3` on the host when decisions are pending. With `--manifest` and `--lock`, checks only that candidate pair. |
-| `env list` | List configured checkout environment variable names and sources without revealing values. |
-| `docker-args list` | List saved `docker run` arguments with inline environment values masked. |
-| `trust list` | List channels referenced by this checkout's lock alongside channels accepted in this home. |
-| `console list` | List pending web-console configuration requests awaiting host confirmation. |
 
-Checkout choices (stored outside the repository):
+Settings (stored outside the repository):
+
+| Command | Intent |
+|---|---|
+| `set NAME VALUE` | Set `memory` (`6GiB`, `6g`), `cpus` (`4`), or a project-declared value; `none` leaves an optional declared value out. |
+| `forget NAME` | Forget your answer for a setting, a host access or a binding, so the default applies again or the next launch asks. |
+
+Software (stored outside the repository):
 
 | Command | Intent |
 |---|---|
 | `ide [--unverified] IDE` | Set this checkout's IDE (`python-ide`, `frontend-ide`, `vscode-ide`, `java-ide`, `eclipse-ide`, `dotnet-ide`, or a component name such as `codium` or `vscode`). |
-| `add [--unverified] CAPABILITY` | Add a personal capability not declared by the project. |
-| `omit [--unverified] CAPABILITY` | Leave out an offered project capability or remove a personal addition. |
-| `restore [--unverified] CAPABILITY` | Restore a previously omitted offered capability. |
+| `add [--unverified] CAPABILITY...` | Add a personal capability not declared by the project, or bring back an offered capability you left out. |
+| `remove [--unverified] CAPABILITY...` | Leave out an offered project capability or remove a personal addition. A required capability cannot be removed. |
 | `use [--unverified] CAPABILITY COMPONENT\|default` | Pick a provider when several exist (such as `codium` or `vscode` for `frontend-ide`), or return to the project/catalog default. |
-| `set NAME VALUE\|default` | Set `memory` (`6GiB`, `6g`), `cpus` (`4`), or a project-declared value; `default` clears your override. |
-| `authorize NAME VALUE [JUSTIFICATION]` | Grant host access or per-checkout software consent; `--all-recommended` walks through project recommendations interactively. |
-| `deny NAME` | Record an explicit host-access denial for this checkout. |
-| `forget NAME` | Clear your recorded answer so the default applies or a recommendation asks again. |
-| `approve [NAME...\|--all]` | List pending per-checkout software updates, or approve named updates (or `--all`). |
-| `env set NAME [VALUE] [--from-host]` | Save a private variable value, prompt with hidden input when `VALUE` is omitted, or pass a host variable through at launch. |
-| `env unset NAME` | Delete a saved or pass-through checkout environment entry. |
-| `docker-args set -- OPTIONS...` | Replace this checkout's saved `docker run` options, including entries saved with `config env set`. |
-| `docker-args clear` | Clear all saved `docker run` options, including entries saved with `config env set`. |
-| `bind NAME PROVIDER:VALUE`, `unbind NAME` | Bind a declared state slot to a host directory or a secret input to a host variable; `unbind` removes that binding. |
-| `console apply\|discard ID` | Apply a queued web-console request on the host, or discard it. |
 
-Shared project contract (for repository owners; writes schema 2):
+Host access, with security implications (stored outside the repository):
 
 | Command | Intent |
 |---|---|
-| `require 'CAPABILITY[>=VERSION]'... [--because REASON]` | Require capabilities on every checkout, with an optional minimum version. |
-| `require env NAME... [--because REASON]` | Declare required application environment variables; prompted hidden on first launch and stored per checkout. |
-| `offer CAPABILITY... [--because REASON]`, `offer env NAME... [--because REASON]` | Offer optional capabilities or environment inputs that a checkout may omit or leave unset. |
-| `drop [env] NAME...` | Remove a capability or environment requirement or offer. |
-| `recommend CAPABILITY COMPONENT\|none` | Recommend a component provider (such as `vscode` or `codium` for `frontend-ide`), or clear it with `none`. |
-| `recommend ide\|memory\|cpus VALUE [--because REASON]` | Set an ordinary project default that applies unless a checkout overrides it, or clear with `none`. |
-| `recommend network\|docker-daemon\|development-sudo\|host-browser VALUE --because REASON` | Recommend wider host access with a reason so each developer is asked; `none` removes it. |
+| `authorize NAME VALUE` | Grant host access or per-checkout software consent, such as `network host` or `host-x11 true`; `--all-recommended` walks through project recommendations interactively. `show --choices NAME` says what the grant exposes. |
+| `deny NAME` | Record an explicit host-access denial for this checkout. |
+| `bind NAME PROVIDER:VALUE` | Bind a declared state slot to a host directory or a secret input to a host variable; `forget NAME` removes that binding. |
 
-Every shared-contract command accepts `--preview` to validate and print the
+For everyone on the project (for repository owners; writes the shared files,
+schema 2). The same commands take a scope option:
+
+| Command | Intent |
+|---|---|
+| `add 'CAPABILITY[>=VERSION]'... --required [--because REASON]` | Require capabilities on every checkout, with an optional minimum version. |
+| `add CAPABILITY... --offered [--because REASON]` | Offer capabilities that are nice to have: every checkout gets them unless its developer removes them. |
+| `remove CAPABILITY... --required`, `remove CAPABILITY... --offered` | Remove a requirement or an offer. The scope must match the declaration. |
+| `set memory\|cpus VALUE --recommended [--because REASON]` | Set an ordinary project default that applies unless a checkout overrides it. |
+| `ide IDE --recommended [--because REASON]` | Recommend an IDE to developers who have not chosen one. |
+| `use CAPABILITY COMPONENT\|default --recommended` | Recommend a component provider (such as `vscode` or `codium` for `frontend-ide`), or clear it with `default`. |
+| `authorize network\|docker-daemon\|development-sudo\|host-browser VALUE --recommended --because REASON` | Recommend wider host access with a reason so each developer is asked. It grants nothing. |
+| `forget ide\|memory\|cpus\|ACCESS --recommended` | Remove the project's recommendation. |
+
+Every command with a scope option accepts `--preview` to validate and print the
 resulting change without writing files. Capability changes and provider
-recommendations update the manifest and every platform lock together. Capability
-commands accept `--unverified`; `recommend` does not. Environment declarations
-and non-provider recommendations update only `.devcapsule/devcapsule.toml`.
+recommendations update the manifest and every platform lock together.
+Environment declarations and the other recommendations update only
+`.devcapsule/devcapsule.toml`.
+
+Advanced, listed by `--help --advanced`:
+
+| Command | Intent |
+|---|---|
+| `env set NAME [VALUE] [--from-host]` | Save a private variable value, prompt with hidden input when `VALUE` is omitted, or pass a host variable through at launch. |
+| `env unset NAME` | Delete a saved or pass-through checkout environment entry. |
+| `env list [--json]` | List configured checkout environment variable names and sources without revealing values. |
+| `env add NAME... --required\|--offered [--because REASON]` | For everyone on the project: declare application environment variables; a required one is prompted hidden on first launch and stored per checkout. |
+| `env remove NAME...` | For everyone on the project: remove an environment declaration. |
+| `docker-args set -- OPTIONS...` | Replace this checkout's saved `docker run` options, including entries saved with `config env set`. |
+| `docker-args list [--json]` | List saved `docker run` arguments with inline environment values masked. |
+| `docker-args clear` | Clear all saved `docker run` options, including entries saved with `config env set`. |
+| `approve [NAME...\|--all]` | List pending per-checkout software updates, or approve named updates (or `--all`). |
+| `trust list [--json]` | List channels referenced by this checkout's lock alongside channels accepted in this home. |
+| `console list [--json]` | List pending web-console configuration requests awaiting host confirmation. |
+| `console apply\|discard ID` | Apply a queued web-console request on the host, or discard it. |
+
+Earlier spellings are still accepted, and `--help --advanced` lists each with
+its replacement:
+
+| Earlier spelling | Now |
+|---|---|
+| `omit CAPABILITY` | `remove CAPABILITY` |
+| `restore CAPABILITY` | `add CAPABILITY` |
+| `unbind NAME`, `set NAME default` | `forget NAME` |
+| `require CAPABILITY...`, `require env NAME...` | `add CAPABILITY... --required`, `env add NAME... --required` |
+| `offer CAPABILITY...`, `offer env NAME...` | `add CAPABILITY... --offered`, `env add NAME... --offered` |
+| `drop CAPABILITY...`, `drop env NAME...` | `remove CAPABILITY... --required` or `--offered`, `env remove NAME...` |
+| `recommend NAME VALUE` | `set`, `ide`, `use` or `authorize` with `--recommended`; `recommend NAME none` is `forget NAME --recommended` |
 
 See [Vendor software and trust](../configuration/software-approvals.md) for
 home trust vs. per-checkout consent, and

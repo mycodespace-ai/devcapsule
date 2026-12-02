@@ -123,8 +123,8 @@ launch, and the launcher classifies each one before acting. Console
 trust, so they affect other projects using that home too:
 
 - **Recorded immediately for the next launch:** checkout choices and changes
-  that keep or narrow host access—`ide`, `add`, `omit`, `restore`, `use`,
-  `set`, `deny`, `unbind`, literal `env set NAME VALUE` (neither argument
+  that keep or narrow host access—`ide`, `add`, `remove`, `use`,
+  `set`, `deny`, literal `env set NAME VALUE` (neither argument
   starting with `-`), `env unset`,
   `trust withdraw`, `docker-args clear`, and narrowing `authorize` settings
   (`network bridge` or `none`, `docker-daemon none`, and `false` or `none` for
@@ -133,7 +133,8 @@ trust, so they affect other projects using that home too:
   the CLI's error).
 - **Deferred until you confirm on the host:** requests that widen what the next
   launch can reach or trust—widening `authorize` grants, `trust accept`,
-  `bind`, `forget`, `env set` from the host (`--from-host`), other `env set`
+  `bind`, every `forget` (forgetting a denial can restore a wider default),
+  `env set` from the host (`--from-host`), other `env set`
   forms, and `docker-args set`. Because any process inside the capsule can write to the mounted channel
   directory, widenings are never applied unconfirmed. The launcher saves them
   beside the checkout record so you can confirm or discard them interactively
@@ -146,7 +147,8 @@ trust, so they affect other projects using that home too:
   ```
 
 - **Refused on the console:** commands that edit shared repository files
-  (`require`, `offer`, `drop`, `recommend`, `promote`) or home defaults. Run
+  (any command with `--required`, `--offered` or `--recommended`, and
+  `env add` or `env remove`) or home defaults. Run
   those directly in the repository or with `devcapsule home` on the host.
 
 ## The link and the token
