@@ -32,6 +32,7 @@ from devcapsule.configuration.console_channel import (
     DeferredRequest,
     Disposition,
     classify,
+    edits_the_project,
     now,
     parse_request,
     read_document,
@@ -228,13 +229,22 @@ def apply_deferred(root: Path, checkout_record: Path, identifier: str, *, run: C
     """Run the deferred request ``identifier`` as its command, and forget it; the command's status and output.
 
     The command is run as confirmed on the host, with the request's tokens
-    exactly as kept. A command that fails leaves the request awaiting. ``run``
-    is as for :func:`handle_request`.
+    exactly as kept. A command that fails leaves the request awaiting. A
+    request that would edit the project's shared files is not run: the
+    status is 1, the output says why, and the request stays awaiting, to be
+    discarded. ``run`` is as for :func:`handle_request`.
     """
     requests = deferred_requests(checkout_record)
     match = next((item for item in requests if item.id == identifier), None)
     if match is None:
         raise ProjectConfigurationError(f"No console request {identifier!r} awaits confirmation for this checkout.")
+    if edits_the_project(match.arguments):
+        # Kept before the launcher knew these options: a confirmation covers this checkout, never the project.
+        return 1, (
+            f"Console request {identifier} would edit the project's shared files: {statement(match.arguments)}. "
+            "The console never asks for that, so it is not applied. Discard it with "
+            f"'devcapsule project config console discard {identifier}'."
+        )
     status, output = (run or run_config)(root, match.arguments, host_confirmed=True)
     if status == 0:
         write_deferred(checkout_record, [item for item in requests if item.id != identifier])

@@ -270,6 +270,22 @@ def test_a_kept_request_whose_command_fails_stays_kept(record: Path) -> None:
     assert deferred_requests(record) == [kept]
 
 
+def test_a_kept_request_that_would_edit_the_project_is_not_run_and_stays_kept(record: Path) -> None:
+    """A request kept before the launcher gave ``--recommended`` a meaning would now edit the project's shared
+    files. The host's confirmation covers this checkout only: no command is run, the status is 1, the output
+    names the request and the command that discards it, and the request stays kept."""
+    kept = DeferredRequest("000001-authorize", ASKED_AT, ("authorize", "network", "host", "--recommended", "--because", "x"))
+    write_deferred(record, [kept])
+    run = Runner(0, "done")
+
+    status, output = apply_deferred(ROOT, record, "000001-authorize", run=run)
+
+    assert status == 1 and run.calls == []
+    assert "would edit the project's shared files: config authorize network host --recommended --because x" in output
+    assert "devcapsule project config console discard 000001-authorize" in output
+    assert deferred_requests(record) == [kept]
+
+
 def test_discarding_a_kept_request_forgets_it_and_runs_nothing(record: Path) -> None:
     """``discard_deferred`` removes the one request named and leaves the others."""
     kept = [DeferredRequest("000001-authorize", ASKED_AT, ("authorize", "network", "host")),

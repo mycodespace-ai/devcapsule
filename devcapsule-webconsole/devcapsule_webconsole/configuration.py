@@ -43,7 +43,14 @@ MAXIMUM_DOCUMENT_BYTES = 256 * 1024
 MAXIMUM_COMMAND_BYTES = 16 * 1024
 MAXIMUM_TOKENS = 64
 # The launcher's config vocabulary a request may name; anything else is a typo or not the console's to ask.
-VERBS = ("ide", "add", "omit", "restore", "use", "set", "deny", "forget", "unbind", "env", "trust", "docker-args", "authorize", "bind")
+VERBS = ("set", "forget", "ide", "add", "remove", "use", "authorize", "deny", "bind", "env", "trust", "docker-args")
+# The spellings ``remove``, ``add`` and ``forget`` replaced. The launcher still reads them, so a request typed
+# from habit is taken; the refusal of a typo lists the current verbs only.
+EARLIER_VERBS = ("omit", "restore", "unbind")
+# The options that turn a checkout command into an edit of the project's shared files, and the verbs that take
+# them. ``env add`` and ``env remove`` edit those files always. The launcher refuses them all from the console.
+PROJECT_SCOPE_OPTIONS = ("--required", "--offered", "--recommended")
+PROJECT_SCOPE_VERBS = ("set", "forget", "ide", "add", "remove", "use", "authorize")
 # ``github-ssh`` is the retired name of ``ssh-proxy``; a launcher earlier than
 # the rename knows only that one.
 SECURE_AUTHORIZATIONS = {
@@ -93,9 +100,11 @@ def parse_command(text: str) -> list[str]:
         raise ChannelError("the request names no command")
     if len(tokens) > MAXIMUM_TOKENS:
         raise ChannelError(f"the request has more than {MAXIMUM_TOKENS} tokens")
-    if tokens[0] not in VERBS:
+    if tokens[0] not in VERBS and tokens[0] not in EARLIER_VERBS:
         raise ChannelError(f"'config {tokens[0]}' is not a request the launcher takes from the console; "
                            f"the verbs are {', '.join(VERBS)}")
+    if edits_the_project(tokens):
+        raise ChannelError("the request edits the project's shared files; run it on the host, in the project")
     if "--path" in tokens:
         raise ChannelError("the launcher names the project; '--path' is not a request's to give")
     for token in tokens:
@@ -104,6 +113,25 @@ def parse_command(text: str) -> list[str]:
         if any(ord(character) < 0x20 for character in token):
             raise ChannelError("a request holds no control characters")
     return tokens
+
+
+def edits_the_project(tokens: Sequence[str]) -> bool:
+    """Whether a request asks for an edit of the project's shared files, which the launcher refuses from here.
+
+    A scope option counts in any abbreviation down to ``--r``, with or
+    without ``=VALUE``, as the launcher counts it.
+    """
+    if not tokens:
+        return False
+    if list(tokens[:2]) in (["env", "add"], ["env", "remove"]):
+        return True
+    if tokens[0] not in PROJECT_SCOPE_VERBS:
+        return False
+    for token in tokens[1:]:
+        option = token.split("=", 1)[0]
+        if len(option) > 2 and option.startswith("--") and any(scope.startswith(option) for scope in PROJECT_SCOPE_OPTIONS):
+            return True
+    return False
 
 
 def is_widening(tokens: Sequence[str]) -> bool:

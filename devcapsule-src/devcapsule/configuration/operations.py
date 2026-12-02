@@ -1397,7 +1397,7 @@ def _without_acquisition(capability: str, policy: CapabilityPolicy, matrix: Reso
     if capability in policy.optional:
         return (
             f"Omit offered capability {capability!r} (at init, name the capabilities to offer with '--offer', "
-            f"or '--offer none'; on an initialized checkout, 'devcapsule project config omit {capability}')"
+            f"or '--offer none'; on an initialized checkout, 'devcapsule project config remove {capability}')"
         )
     if matrix.is_ide(capability):
         return f"Choose another IDE than {capability!r} with '--ide IDE'"

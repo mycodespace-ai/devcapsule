@@ -67,7 +67,7 @@ def _project(start: Path, *, check_resolutions: bool = True) -> tuple[
 
 def _policy_edit(
     start: Path, *, change: str, names: Sequence[str], because: str | None,
-    preview: bool, allow_unverified: bool, native: bool = False,
+    preview: bool, allow_unverified: bool, native: bool = False, declared_as: str | None = None,
 ) -> str:
     root, manifest, locks, matrix = _project(start)
     policy = CapabilityPolicy.read(manifest)
@@ -93,6 +93,15 @@ def _policy_edit(
             raise ProjectConfigurationError(
                 "Not declared by this project: " + ", ".join(unknown) + "; nothing changed."
             )
+        if declared_as is not None:
+            # The owner said which declaration goes. A requirement is never removed as an offer, nor the reverse.
+            named, actual = (required, "offered") if declared_as == "required" else (optional, "required")
+            misplaced = [name for name in canonical if name not in named]
+            if misplaced:
+                raise ProjectConfigurationError(
+                    f"{', '.join(misplaced)}: {actual} by this project, not {declared_as}. Remove with "
+                    f"'devcapsule project config remove {' '.join(misplaced)} --{actual}'. Nothing changed."
+                )
         for name in canonical:
             required.discard(name)
             optional.discard(name)
@@ -112,7 +121,7 @@ def _policy_edit(
                     minimums.pop(key, None)
         if any(matrix.is_ide(name) for name in canonical):
             raise ProjectConfigurationError(
-                "IDE choices are each developer's; recommend one with 'config recommend ide NAME'."
+                "IDE choices are each developer's; to recommend ide NAME, use 'config ide NAME --recommended'."
             )
         target, other = (required, optional) if change == "require" else (optional, required)
         for name in canonical:
@@ -149,10 +158,16 @@ def _policy_edit(
 
 
 def edit_capabilities(start: Path, change: str, names: Sequence[str], *, because: str | None = None,
-                      preview: bool = False, allow_unverified: bool = False) -> str:
-    """Edit capability declarations in the owner's input order, retaining aliases and minimums."""
+                      preview: bool = False, allow_unverified: bool = False, declared_as: str | None = None) -> str:
+    """Edit capability declarations in the owner's input order, retaining aliases and minimums.
+
+    ``change`` is ``require``, ``offer`` or ``drop``. A ``drop`` with
+    ``declared_as`` set to ``required`` or ``offered`` removes only
+    declarations of that kind and refuses the others, naming the command
+    that removes them; left out, it removes either kind.
+    """
     return _policy_edit(start, change=change, names=names, because=because, preview=preview,
-                        allow_unverified=allow_unverified, native=True)
+                        allow_unverified=allow_unverified, native=True, declared_as=declared_as)
 
 
 def _refresh_own_checkout(root: Path, manifest: Mapping[str, Any]) -> list[str]:
@@ -302,7 +317,7 @@ def recommend(start: Path, name: str, value: str, *, because: str | None = None,
             if not because:
                 raise ProjectConfigurationError(
                     f"A host access recommendation needs the reason the developer will read: "
-                    f"--because \"...\" with 'recommend {name} {accepted}'."
+                    f"'config authorize {name} {accepted} --recommended --because \"...\"'."
                 )
             node = host
             for key in path:

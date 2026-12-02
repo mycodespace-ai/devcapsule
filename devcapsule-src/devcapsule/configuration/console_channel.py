@@ -22,16 +22,29 @@ exclusive hard link (console).
 
 What the launcher does with a request depends on its verb. A verb that
 keeps the checkout's own choices, or narrows what the next launch reaches,
-is applied at once with the command's own validation: ``ide``, ``add``, ``omit``, ``restore``, ``use``, ``set``, ``deny``, literal ``env set``, ``env unset``, ``unbind``,
+is applied at once with the command's own validation: ``ide``, ``add``,
+``remove``, ``use``, ``set``, ``deny``, literal ``env set``, ``env unset``,
 ``trust withdraw``, ``docker-args clear``. A verb that widens what the
 next launch may reach is deferred: ``authorize``, ``trust accept``,
 ``bind``, ``forget``, ``env set --from-host``, ``docker-args set``. Forgetting
-a vendor-download denial can restore home trust. Anything running inside the capsule can
+a denial can restore a home grant, and ``forget`` takes any kind of answer,
+so every ``forget`` is deferred. Anything running inside the capsule can
 write to the mounted directory, not only the console, so a widening is
 never taken from it unconfirmed: the launcher keeps it as the console's
 request beside the checkout record, and the user confirms or discards it
 on the host, at the next ``run`` or with ``config console``. Every other
 verb is refused with the reason.
+
+The same commands serve the project when they carry ``--required``,
+``--offered`` or ``--recommended``, and ``env add`` and ``env remove``
+serve it always. A request that would edit the project's shared files is
+refused whatever its verb: the console changes this checkout's next
+launch and nothing else.
+
+The verbs ``omit``, ``restore`` and ``unbind`` are the earlier spellings of
+``remove``, ``add`` and ``forget``. A console built into an earlier image
+asks with them, and a request kept for confirmation before an upgrade
+holds them, so they are read as before.
 
 This module is pure: the contract, its documents and the classification.
 Reading the directory, running commands and keeping the deferred requests
@@ -55,7 +68,7 @@ from typing import Any, Mapping, Sequence
 from .file_formats import ProjectConfigurationError
 
 __all__ = ["CHANNEL_FORMAT", "DeferredRequest", "Disposition", "LISTING_FILE", "REQUEST_SUFFIX",
-           "RESULT_SUFFIX", "classify", "listing_document", "parse_deferred", "parse_listing", "parse_request",
+           "RESULT_SUFFIX", "classify", "edits_the_project", "listing_document", "parse_deferred", "parse_listing", "parse_request",
            "read_document", "render_deferred", "request_id", "result_document", "statement", "write_complete"]
 
 CHANNEL_FORMAT = 1
@@ -67,7 +80,7 @@ MAXIMUM_DOCUMENT_BYTES = 256 * 1024
 MAXIMUM_TOKENS = 64
 MAXIMUM_TOKEN_LENGTH = 4096
 
-APPLIED_VERBS = {"ide", "add", "omit", "restore", "use", "set", "deny", "unbind"}
+APPLIED_VERBS = {"ide", "add", "remove", "omit", "restore", "use", "set", "deny", "unbind"}
 APPLIED_SUBVERBS = {("env", "set"), ("env", "unset"), ("trust", "withdraw"), ("docker-args", "clear")}
 DEFERRED_VERBS = {"authorize", "bind", "forget"}
 DEFERRED_SUBVERBS = {("trust", "accept"), ("docker-args", "set")}
@@ -80,6 +93,12 @@ SECURE_AUTHORIZATIONS = {
 }
 READ_ONLY_VERBS = {"show", "check", "console"}
 READ_ONLY_SUBVERBS = {("env", "list"), ("trust", "list"), ("docker-args", "list")}
+PROJECT_SCOPE_OPTIONS = ("--required", "--offered", "--recommended")
+"""The options that turn a checkout command into an edit of the project's shared files."""
+PROJECT_SCOPE_VERBS = {"set", "forget", "ide", "add", "remove", "use", "authorize"}
+"""The verbs that take one of :data:`PROJECT_SCOPE_OPTIONS`."""
+PROJECT_SUBVERBS = {("env", "add"), ("env", "remove")}
+SHARED_FILES_REFUSAL = "the request edits the project's shared files; run it on the host, in the project"
 
 
 class Disposition(Enum):
@@ -90,10 +109,34 @@ class Disposition(Enum):
     REFUSE = "refuse"
 
 
+def edits_the_project(arguments: Sequence[str]) -> bool:
+    """Whether the config tokens ``arguments`` ask for an edit of the project's shared files.
+
+    True for ``env add`` and ``env remove``, and for a verb of
+    :data:`PROJECT_SCOPE_VERBS` that carries a scope option. A token counts
+    as a scope option when it is one, or any abbreviation of one down to
+    ``--r``, with or without ``=VALUE``: the launcher's parser takes no
+    abbreviation, and a request is never trusted to depend on that.
+    """
+    if not arguments:
+        return False
+    if tuple(arguments[:2]) in PROJECT_SUBVERBS:
+        return True
+    if arguments[0] not in PROJECT_SCOPE_VERBS:
+        return False
+    for token in arguments[1:]:
+        option = token.split("=", 1)[0]
+        if len(option) > 2 and option.startswith("--") and any(scope.startswith(option) for scope in PROJECT_SCOPE_OPTIONS):
+            return True
+    return False
+
+
 def classify(arguments: Sequence[str]) -> tuple[Disposition, str]:
     """The disposition of the config tokens ``arguments`` and, for a refusal, the reason."""
     if not arguments:
         return Disposition.REFUSE, "an empty request names no command"
+    if edits_the_project(arguments):
+        return Disposition.REFUSE, SHARED_FILES_REFUSAL
     if (len(arguments) == 3 and arguments[0] == "authorize"
             and arguments[2] in SECURE_AUTHORIZATIONS.get(arguments[1], set())):
         return Disposition.APPLY, ""
