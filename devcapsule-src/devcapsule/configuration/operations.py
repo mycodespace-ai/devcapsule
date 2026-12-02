@@ -92,6 +92,7 @@ __all__ = [
     "CheckoutRecord",
     "InitializeReport",
     "InitializeRequest",
+    "ManifestPreset",
     "ProvidedAnswer",
     "ResolveReport",
     "initialize_project",
@@ -252,6 +253,23 @@ class ProvidedAnswer:
 
 
 @dataclass(frozen=True)
+class ManifestPreset:
+    """Authored manifest defaults supplied when initializing a new project from a preset.
+
+    Applied only when creating a new manifest. Carrying ``host_recommendations``
+    here authors ``[host.*]`` without asking the four interactive authoring
+    prompts, keeping checkout ``--authorize`` overrides separate from manifest
+    recommendation authoring.
+    """
+
+    capability_reasons: Mapping[str, str] = field(default_factory=dict)
+    capability_resolution: Mapping[str, str] = field(default_factory=dict)
+    recommendations: Recommendations = Recommendations()
+    host_recommendations: tuple[tuple[str, str], ...] = ()
+    workflow_mode: str | None = None
+
+
+@dataclass(frozen=True)
 class InitializeRequest:
     """Everything ``devcapsule project init`` collected from its command line.
 
@@ -285,6 +303,7 @@ class InitializeRequest:
     # The platform whose lock to write; None: the one the project runs as
     # here, or, for a new project on a host of several platforms, asked.
     platform: Platform | None = None
+    preset: ManifestPreset | None = None
 
 
 @dataclass(frozen=True)
@@ -320,7 +339,13 @@ class InitializeReport:
     # None when the owner's checkout has no IDE yet: nothing to resolve.
     resolve: ResolveReport | None
 
-    def render(self) -> str:
+    def summary_lines(self) -> list[str]:
+        """What was authored, locked and recorded: every line of the report before the resolution.
+
+        A caller that goes on to change the project, such as a profile that
+        bootstraps the workflow, prints these and then its own final
+        resolution and next step.
+        """
         required = " ".join(self.required) or "none"
         lines = [
             f"Migrated {self.manifest_path} to schema 2; the leading comment block is kept, other comments are not."
@@ -340,6 +365,10 @@ class InitializeReport:
         lines.append("Your checkout: " + (" ".join(selection) if selection else "no IDE or personal capability selected yet"))
         lines.extend(_authorization_lines(self.answered, self.carried, self.recommended))
         lines.append(f"Checkout record: {self.checkout_record}")
+        return lines
+
+    def render(self) -> str:
+        lines = self.summary_lines()
         if self.resolve is not None:
             lines.append(self.resolve.render())
             lines.append("Project initialized; 'devcapsule project run' starts it.")
@@ -440,6 +469,9 @@ def initialize_project(
             load_checkout(input_path, existing_manifest, root)
         if output_path.is_file():
             load_resolution(output_path)
+    # A preset authors a new manifest only: an existing manifest is authored
+    # content, and init never rewrites it from a preset.
+    preset = request.preset if existing_manifest is None else None
 
     if existing_manifest is not None and lock_path.is_file() and not request.regenerate:
         if _fully_initialized(root, existing_manifest):
@@ -480,8 +512,13 @@ def initialize_project(
     else:
         lock_action = "Regenerated" if lock_path.is_file() else "Created"
         from .capabilities import resolution_recommendations
+        lock_recommendations = (
+            dict(preset.capability_resolution)
+            if preset is not None
+            else resolution_recommendations(existing_manifest or {})
+        )
         shared_lock = generate_lock(identity.policy, matrix, previous=existing_lock,
-                                    recommendations=resolution_recommendations(existing_manifest or {}),
+                                    recommendations=lock_recommendations,
                                     allow_unverified=request.allow_unverified)
         _report_unverified(shared_lock)
     # A manifest written before 0.3.0 rc4 may require the IDE itself; then
@@ -493,31 +530,38 @@ def initialize_project(
     # as its default, so regenerating the project-only lock leaves the owner
     # able to run. A schema-2 recommendation is applied at run (decision 24),
     # not here: init's own contract since rc4 is that a project needs no IDE.
+    policy_capabilities = frozenset({*identity.policy.required, *identity.policy.optional})
     selection = _elicit_owner_selection(elicitor, request, matrix, existing_selection,
                                         ask_ide=not lock_has_ide, fresh=existing_manifest is None,
-                                        pinned=Recommendations.read(existing_manifest or {}).ide if legacy else None)
+                                        pinned=Recommendations.read(existing_manifest or {}).ide if legacy else None,
+                                        policy_capabilities=policy_capabilities)
     runnable = lock_has_ide or selection.ide is not None
-    preview_manifest = existing_manifest if existing_manifest is not None else _preview_manifest(identity)
+    preview_manifest = existing_manifest if existing_manifest is not None else _preview_manifest(identity, preset)
     if existing_manifest is None:
         # A bad mount path or slug is refused here, before the first write.
         read_manifest(preview_manifest, manifest_path)
-    authoring = frozenset(CURATED_HOST_RECOMMENDATIONS) if existing_manifest is None else authored
+    # A plain new project may author any curated recommendation by answering
+    # it. A preset has authored its own, so there an answer without a
+    # justification is the owner's checkout answer.
+    authoring = (
+        frozenset(CURATED_HOST_RECOMMENDATIONS)
+        if existing_manifest is None and preset is None
+        else authored
+    )
     if runnable:
         preview_lock = _preview_effective_lock(preview_manifest, shared_lock, selection, matrix)
         _reject_undeclared_answers(request.answers, preview_manifest, preview_lock, authoring=authoring)
     else:
         _reject_answers_needing_an_ide(request.answers, preview_manifest, shared_lock, authoring=authoring)
 
-    recommendations = _elicit_recommendations(
-        elicitor, existing_manifest, authored=authored,
-    )
+    recommendations = _elicit_recommendations(elicitor, existing_manifest, authored=authored, preset=preset)
     # A recommendation answered without its justification is unanswered:
     # report it now rather than authoring an incomplete block.
     if elicitor.missing():
         elicitor.finish(require_all_consumed=False)
 
     manifest_action, manifest_text = _prepare_manifest(
-        manifest_path, existing_manifest, identity, recommendations, migrate=migrate
+        manifest_path, existing_manifest, identity, recommendations, migrate=migrate, preset=preset,
     )
     if legacy and manifest_action == "Updated":
         raise ProjectConfigurationError(
@@ -542,13 +586,13 @@ def initialize_project(
         # Nothing to resolve without an IDE: the owner's checkout waits for
         # that one choice, and the report says so. Host answers given on the
         # command line are still recorded.
-        _elicit_host_answers(elicitor, manifest, shared_lock, record)
+        accepted_recommendations = _elicit_host_answers(elicitor, manifest, shared_lock, record)
         elicitor.finish()
         persist()
         return _initialize_report(
             manifest_path, manifest_action, identity, lock_path, lock_action,
             base_display=_base_display(shared_lock), recommendations=recommendations,
-            selection=selection, answered=(), carried=(), recommended=(),
+            selection=selection, answered=(), carried=(), recommended=accepted_recommendations,
             checkout_record=record.input_path, resolve=None,
         )
     lock = effective_lock(manifest, compose_lock(manifest, shared_lock, record.document), record.document, warn=False)
@@ -559,6 +603,8 @@ def initialize_project(
         record,
         platform=str(platform),
         less_pedantic=request.less_pedantic,
+        policy=CapabilityPolicy.read(manifest),
+        matrix=matrix,
     )
     accepted_recommendations = _elicit_host_answers(elicitor, manifest, lock, record)
     _elicit_extra_answers(elicitor, request.answers, manifest, lock, record)
@@ -719,6 +765,7 @@ def _existing_selection(root: Path, manifest: Mapping[str, Any] | None) -> _Owne
 def _elicit_owner_selection(
     elicitor: Elicitor, request: InitializeRequest, matrix: ResolutionMatrix, existing: _OwnerSelection,
     *, ask_ide: bool = True, fresh: bool = True, pinned: str | None = None,
+    policy_capabilities: frozenset[str],
 ) -> _OwnerSelection:
     """Ask the owner's own IDE and agents, for the owner's checkout alone.
 
@@ -748,7 +795,13 @@ def _elicit_owner_selection(
     if any(matrix.is_ide(name) for name in additions):
         raise ProjectConfigurationError("Use init --ide for an IDE choice; --with adds other capabilities.")
     agents = tuple(sorted(additions | set(existing.agents)))
-    agents = _with_default_agent(elicitor, agents, offer=fresh and not existing.selected, matrix=matrix)
+    agents = _with_default_agent(
+        elicitor,
+        agents,
+        offer=fresh and not existing.selected and request.preset is None,
+        matrix=matrix,
+        policy_capabilities=policy_capabilities,
+    )
     return _OwnerSelection(ide, agents)
 
 
@@ -852,15 +905,19 @@ def _init_command_line(request: InitializeRequest) -> dict[AnswerKey, str]:
     return command_line
 
 
-def _preview_manifest(identity: _ProjectIdentity) -> dict[str, Any]:
+def _preview_manifest(identity: _ProjectIdentity, preset: ManifestPreset | None) -> dict[str, Any]:
     """The manifest a fresh init is about to author, as a mapping, before any write.
 
-    Only what the node registry reads: the requirements and the identity.
-    Recommendations are absent because they are asked after this preview is
-    used; see ``authoring`` in :func:`_reject_undeclared_answers`.
+    Only what the node registry reads: the requirements and the identity, plus
+    any preset-supplied recommendations, resolutions and workflow mode.
+    Interactive recommendations are absent because they are asked after this
+    preview is used; see ``authoring`` in :func:`_reject_undeclared_answers`.
     """
 
-    return {
+    capabilities = capability_table(identity.policy, preset.capability_reasons if preset is not None else None)
+    if preset is not None and preset.capability_resolution:
+        capabilities["resolution"] = dict(preset.capability_resolution)
+    document: dict[str, Any] = {
         "devcapsule-schema-version": CURRENT_MANIFEST_SCHEMA_VERSION,
         "project": {
             "name": identity.name,
@@ -868,8 +925,22 @@ def _preview_manifest(identity: _ProjectIdentity) -> dict[str, Any]:
             "creator": identity.creator,
             "mount": identity.mount,
         },
-        "capabilities": capability_table(identity.policy),
+        "capabilities": capabilities,
     }
+    if preset is not None:
+        recommended = preset.recommendations.document()
+        if recommended:
+            document["recommendations"] = recommended
+        for name, justification in preset.host_recommendations:
+            path, supported = CURATED_HOST_RECOMMENDATIONS[name]
+            node: dict[str, Any] = document.setdefault("host", {})
+            for key in path:
+                node = node.setdefault(key, {})
+            node["value"] = supported
+            node["justification"] = justification
+        if preset.workflow_mode is not None:
+            document["workflow"] = {"mode": preset.workflow_mode}
+    return document
 
 
 def _reject_undeclared_answers(
@@ -1034,6 +1105,7 @@ def _with_default_agent(
     *,
     offer: bool,
     matrix: ResolutionMatrix,
+    policy_capabilities: frozenset[str],
 ) -> tuple[str, ...]:
     """Offer the default-selected agent for the owner's checkout when none was named.
 
@@ -1043,11 +1115,12 @@ def _with_default_agent(
     asks once, with Enter meaning yes; a noninteractive init keeps its
     existing selection unchanged, and
     a re-init over an existing checkout selection never grows it behind the
-    owner's back.
+    owner's back. When the project policy already requires or offers the
+    default agent, no personal checkout pin is offered.
     """
 
     default_capability = ANTIGRAVITY_CLI.capability
-    if agents or not offer:
+    if agents or not offer or default_capability in policy_capabilities:
         return agents
     grown = tuple(sorted((*agents, default_capability)))
     try:
@@ -1086,7 +1159,7 @@ def _yes_no_validator(name: str) -> Any:
 
 def _elicit_recommendations(
     elicitor: Elicitor, existing_manifest: Mapping[str, Any] | None,
-    *, authored: frozenset[str] = frozenset(),
+    *, authored: frozenset[str] = frozenset(), preset: ManifestPreset | None,
 ) -> list[tuple[str, str]]:
     """Ask curated project-authoring questions, separately from local consent.
 
@@ -1095,10 +1168,13 @@ def _elicit_recommendations(
     owner on 2026-08-24.  A command-line answer that contradicts what the
     manifest already declares is a conflict, not an override: the manifest is
     authored content, so changing it is a manifest edit, never a silent init
-    side effect.
+    side effect.  A ``preset`` answers these questions for a new manifest:
+    its host recommendations stand and no other is asked, except one the
+    command line authors with a justification.
     """
 
     recommendations: list[tuple[str, str]] = []
+    preset_host = dict(preset.host_recommendations) if preset is not None else {}
     host = (existing_manifest or {}).get("host", {})
     for name, (path, supported) in CURATED_HOST_RECOMMENDATIONS.items():
         rendered = render_authorization_value(supported)
@@ -1114,6 +1190,10 @@ def _elicit_recommendations(
             # recommendation authoring; otherwise no owner question is asked.
             if declared is not None:
                 recommendations.append((name, str(declared.get("justification", ""))))
+            continue
+        if preset is not None and name not in authored:
+            if name in preset_host:
+                recommendations.append((name, preset_host[name]))
             continue
         answer = elicitor.seek(
             name,
@@ -1182,6 +1262,8 @@ def _elicit_acquisitions(
     *,
     platform: str,
     less_pedantic: bool = False,
+    policy: CapabilityPolicy,
+    matrix: ResolutionMatrix,
 ) -> _Authorizations:
     """Elicit the owner's own executable and vendor-terms authorizations.
 
@@ -1202,7 +1284,7 @@ def _elicit_acquisitions(
     base = declarations.get("base-image")
     if base is None:
         # A legacy image-reference lock has no formation base to authorize.
-        return _elicit_component_acquisitions(elicitor, declarations, record, settled)
+        return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy, matrix=matrix)
     reference = str(base.recommended_value)
     existing_base = record.authorization.get("base-image")
     # Consent binds to the image: the recommended digest, or a local image
@@ -1232,7 +1314,7 @@ def _elicit_acquisitions(
     if answer is not None:
         if answer.source == SOURCE_EXISTING_RECORD:
             settled.settle("base-image", answer.source)
-            return _elicit_component_acquisitions(elicitor, declarations, record, settled)
+            return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy, matrix=matrix)
         if answer.value == "no":
             raise ProjectConfigurationError(
                 "Initialization needs the base authorization to reach a fresh resolution; "
@@ -1250,10 +1332,10 @@ def _elicit_acquisitions(
                 less_pedantic=less_pedantic,
             )
             settled.settle("base-image", answer.source)
-            return _elicit_component_acquisitions(elicitor, declarations, record, settled)
+            return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy, matrix=matrix)
         record.authorize(base, reference)
         settled.settle("base-image", answer.source)
-    return _elicit_component_acquisitions(elicitor, declarations, record, settled)
+    return _elicit_component_acquisitions(elicitor, declarations, record, settled, policy=policy, matrix=matrix)
 
 
 def _elicit_component_acquisitions(
@@ -1261,6 +1343,9 @@ def _elicit_component_acquisitions(
     declarations: Mapping[str, Any],
     record: CheckoutRecord,
     settled: _Authorizations,
+    *,
+    policy: CapabilityPolicy,
+    matrix: ResolutionMatrix,
 ) -> _Authorizations:
     """Ask every component acquisition the lock's formation requires.
 
@@ -1292,13 +1377,31 @@ def _elicit_component_acquisitions(
         if answer.value == "no":
             raise ProjectConfigurationError(
                 f"Initialization needs the {declaration.subject} acquisition answered; "
-                f"declined. Remove {declaration.capability!r} from the project's required capabilities or "
+                f"declined. {_without_acquisition(declaration.capability, policy, matrix)} or "
                 f"authorize with 'devcapsule project config authorize "
                 f"{declaration.name} true'."
             )
         record.authorize(declaration, True)
         settled.settle(declaration.name, answer.source)
     return settled
+
+
+def _without_acquisition(capability: str, policy: CapabilityPolicy, matrix: ResolutionMatrix) -> str:
+    """How to initialize without ``capability``, by where its selection came from.
+
+    The project requires it, the project offers it, or the owner chose it for
+    this checkout alone: as the IDE, or with ``--with``.
+    """
+    if capability in policy.required:
+        return f"Remove {capability!r} from the project's required capabilities"
+    if capability in policy.optional:
+        return (
+            f"Omit offered capability {capability!r} (at init, name the capabilities to offer with '--offer', "
+            f"or '--offer none'; on an initialized checkout, 'devcapsule project config omit {capability}')"
+        )
+    if matrix.is_ide(capability):
+        return f"Choose another IDE than {capability!r} with '--ide IDE'"
+    return f"Omit '--with {capability}'"
 
 
 def _acquisition_validator(name: str, accepted_value: str) -> Any:
@@ -1616,6 +1719,8 @@ def _apply_answers_to_standing_checkout(
         record,
         platform=str(platform),
         less_pedantic=request.less_pedantic,
+        policy=CapabilityPolicy.read(manifest),
+        matrix=MATRICES[platform],
     )
     _elicit_host_answers(elicitor, manifest, lock, record)
     _elicit_extra_answers(elicitor, request.answers, manifest, lock, record)
@@ -1657,6 +1762,7 @@ def _prepare_manifest(
     recommendations: list[tuple[str, str]],
     *,
     migrate: bool = False,
+    preset: ManifestPreset | None,
 ) -> tuple[str, str]:
     """Prepare a fresh manifest, or append only what an existing one lacks, without IO writes.
 
@@ -1669,7 +1775,10 @@ def _prepare_manifest(
     """
 
     if existing_manifest is None or migrate:
-        document = dict(_preview_manifest(identity)) if existing_manifest is None else deepcopy(dict(existing_manifest))
+        # A preset's host recommendations are in the preview already. Each is
+        # in ``recommendations`` too, with the justification the command line
+        # authored where it did, and the loop below writes that one.
+        document = dict(_preview_manifest(identity, preset)) if existing_manifest is None else deepcopy(dict(existing_manifest))
         existing_host = document.get("host", {})
         for name, justification in recommendations:
             path, supported = CURATED_HOST_RECOMMENDATIONS[name]

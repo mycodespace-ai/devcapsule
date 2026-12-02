@@ -17,7 +17,7 @@ import tarfile
 from typing import Any, Callable, Iterator, Mapping
 from urllib.error import URLError
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+from urllib.request import Request, urlopen as _urllib_urlopen
 
 from devcapsule.compat import CliError
 from devcapsule.runtime_command import RuntimeCommand
@@ -64,6 +64,7 @@ from devcapsule.images.metadata import (
 
 __all__ = [
     "ARTIFACT_FORMATS",
+    "ARTIFACT_USER_AGENT",
     "Acquisition",
     "ArtifactSpec",
     "ArtifactUnavailable",
@@ -343,6 +344,15 @@ class NotOnThisMachine(CliError):
     """
 
 
+ARTIFACT_USER_AGENT = "DevCapsule-artifact-acquisition"
+
+
+def urlopen(url: str, *, timeout: float = 60) -> Any:
+    """Open a lock-pinned artifact URL with DevCapsule's HTTP User-Agent."""
+    request = Request(url, headers={"User-Agent": ARTIFACT_USER_AGENT})
+    return _urllib_urlopen(request, timeout=timeout)  # noqa: S310 - project-lock-pinned URL
+
+
 def acquire_artifact(spec: ArtifactSpec, root: Path) -> Acquisition:
     algorithm = "sha256"
     expected = spec.sha256
@@ -373,7 +383,7 @@ def acquire_artifact(spec: ArtifactSpec, root: Path) -> Acquisition:
                 prefix=f".{destination.name}.", suffix=".download", dir=destination.parent, delete=False
             ) as output:
                 temporary_path = Path(output.name)
-                with urlopen(spec.url, timeout=60) as response:  # noqa: S310 - project-lock-pinned URL
+                with urlopen(spec.url, timeout=60) as response:
                     while chunk := response.read(1024 * 1024):
                         digest.update(chunk)
                         output.write(chunk)

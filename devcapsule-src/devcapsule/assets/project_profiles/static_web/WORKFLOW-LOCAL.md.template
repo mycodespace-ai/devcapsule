@@ -1,0 +1,97 @@
+# Local Workflow: {{PROJECT_NAME}}
+
+This file is the project's own half of the workflow. `WORKFLOW.md` beside it is
+the installed generic definition and binds wherever it speaks; this file governs
+wherever `WORKFLOW.md` is silent. See *The Project's Local Workflow* in
+`WORKFLOW.md`.
+
+## Integration Branch
+
+`main`.
+
+## Version Scheme
+
+None: the website is an unversioned static site unless the product owner
+introduces versioned releases later.
+
+## Release Policy
+
+None: the project cuts no versioned release tags by default. Publishing is a
+static deployment of `site/` after the gate passes.
+
+## Static Website Conventions
+
+1. Keep website files under `site/` (`site/index.html`, `site/css/`, `site/js/`,
+   and any `site/assets/`). Keep DevCapsule configuration and workflow records
+   at the repository root so serving or deploying `site/` never exposes
+   engineering records.
+2. Prefer clean semantic HTML5 (`<header>`, `<nav>`, `<main>`, `<section>`,
+   `<article>`, `<footer>`), modern CSS with `:root` custom properties and
+   responsive Grid/Flexbox layouts, and progressive-enhancement vanilla
+   JavaScript.
+3. Introduce no npm bundler, CSS framework, or external CDN dependency unless
+   the product owner explicitly asks for one.
+
+## Validation Commands
+
+Every command below runs from the repository root.
+
+- **Environment**: Python 3 (supplied by the DevCapsule base image) and the
+  `browser-automation` capability (`/opt/playwright/venv/bin/python` with
+  headless Chromium, declared in `.devcapsule/devcapsule.toml`). No `npm
+  install` or build step is required.
+- **Unit tests**: `none` — static HTML, CSS, and progressive-enhancement UI
+  scripts with no isolated business-logic modules.
+- **Integration tests**: `none` — there is no compilation or packaging step.
+- **End-to-end tests**:
+
+  ```bash
+  /opt/playwright/venv/bin/python site/checks/check.py
+  ```
+
+  Starts an ephemeral local HTTP server on `127.0.0.1` against `site/` and
+  verifies HTTP 200 responses, zero `pageerror` exceptions, zero
+  `console.error` messages, visible `<main>` content, and zero horizontal
+  overflow across desktop (`1440x920`) and mobile (`390x844`) viewports. Record
+  the summary in the active status file.
+- **Smoke test**:
+
+  ```bash
+  python3 -m http.server 8000 --bind 0.0.0.0 --directory site
+  ```
+
+  Confirm `curl -fsSI http://127.0.0.1:8000/` returns `200 OK` (and open
+  `http://localhost:8000/` via `devcapsule host-open http://localhost:8000/`
+  when previewing interactively).
+- **Gate**: Before a checkpoint and before integration: for changes under
+  `site/`, run `/opt/playwright/venv/bin/python site/checks/check.py` and
+  `git diff --check`. For documentation-only changes, verify relative Markdown
+  links and run `git diff --check`.
+
+## Host Capabilities
+
+- `browser-automation` capability (required in `.devcapsule/devcapsule.toml`):
+  provides `/opt/playwright/venv/bin/python` and Chromium for
+  `site/checks/check.py` and recorded end-to-end browser scenarios.
+- `network = "host"` (recommended in `.devcapsule/devcapsule.toml` on Linux and
+  WSL2 hosts): lets the host browser reach the capsule's local preview server at
+  `http://localhost:8000/`.
+- `host-browser = true` (recommended in `.devcapsule/devcapsule.toml`): lets
+  `devcapsule host-open http://localhost:8000/` open the preview in the host's
+  default browser.
+
+## Exceptions
+
+- **Local-first `multiple-streams` operation before a shared remote exists.**
+  Reason: new static-web repositories often start locally before any GitHub
+  remote or `coordination` branch is created. While `git remote` configures no
+  `origin`:
+  1. On first session start with an uncommitted initial tree, help the human
+     commit the initial baseline on `main`.
+  2. Register and switch to a `ws-<name>/<slice>` workstream branch forked from
+     `main` before editing `site/` (do not develop features directly on `main`).
+  3. Skip remote `coordination` commands (`devcapsule workflow mail`,
+     `devcapsule workflow publish`, `devcapsule workflow claim`), treat local
+     `main` and the active branch's status file as authoritative, and integrate
+     completed deliverables into local `main` with `git merge --no-ff`.
+  Ends once a shared `origin` remote with a `coordination` branch is configured.

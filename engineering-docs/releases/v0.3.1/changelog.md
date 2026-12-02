@@ -6,6 +6,10 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
+RC5 source at `b0eeb374` adds `project init --profile static-web` and slot value queries (`help`, `list`, `?`), refreshes Antigravity CLI to `1.5.20` (`embedded-37`), and sends an explicit `User-Agent` header during artifact acquisition so Ubuntu archive `.deb` packages download again on clean caches.
+
+RC4 was published on 2026-11-28 at `b32ab2fa`. The downloaded executable passed the live .NET SDK integration test.
+
 RC3 was published on 2026-11-17 at `918f9fc7`; downloaded assets are verified.
 It includes the merged SSH proxy and initial presentations support.
 The recording-kit, link-command and runtime-help changes below merged after RC3, through
@@ -15,6 +19,8 @@ Graphviz is also added after RC3 through PR #56 for the next candidate.
 The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linux-amd64 component pins to embedded-36, and lets the `ssh-proxy` authorization select a host key. Existing `github-ssh` authorizations remain readable.
 
 ## New
+
+- **Project initialization profiles and slot queries.** `devcapsule project init --profile static-web` initializes a static HTML/CSS/JavaScript starter project (`site/`, local preview script, Playwright verification script, and project instructions), offers all supported AI coding agents, and recommends `network host` and `host-browser`. Passing `help`, `list`, or `?` to `--profile`, `--ide`, `--require`, `--offer`, `--platform`, `--agent`, or `--network` lists the valid choices and exits `0` without writing files. Merged through PR #80 (reviewed in PR #81). See [Start a new project](../../../docs/your-project/new-project.md).
 
 - **Graphviz diagrams.** Require or offer the `graphviz` capability to supply
   Graphviz 16.1.1 under `/opt/graphviz`, independently of the selected IDE.
@@ -98,12 +104,22 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
   web-console updates ship with each launcher release without a base-image
   rebuild. A built executable runs its own console even on a DevCapsule
   checkout unless `DEVCAPSULE_DEV_WEBCONSOLE=1` opts into the checkout copy.
+- **Refreshed Antigravity CLI pin (`embedded-37`).** New locks and upgrades on
+  `linux-amd64` select Antigravity CLI `1.5.20` (up from `1.5.17`), retaining
+  prior pins so existing locks remain valid. Merged through PR #79.
 - **Refreshed Codex and Claude Code pins (`embedded-33`).** New locks and
   upgrades select Codex `0.167.0` (up from `0.166.0`) and Claude Code
   `2.1.321` (up from `2.1.314`) on both `linux-amd64` and `linux-arm64`,
   retaining all prior pins so existing locks remain valid.
 
 ## Fixed
+
+- **Ubuntu archive `.deb` downloads on clean caches.** `acquire_artifact` now
+  sends `User-Agent: DevCapsule-artifact-acquisition` instead of Python's
+  default `Python-urllib/*` header, which Canonical's CDN on
+  `archive.ubuntu.com` and `ports.ubuntu.com` rejects with `HTTP Error 403:
+  Forbidden`. Clean-cache acquisition for `xfce4-terminal` and `graphviz` works
+  again. Merged through PR #82.
 
 - **Runtime-check help.** `devcapsule pycharm check-runtime --help` and `-h`
   now print usage without running diagnostics, including outside a project.

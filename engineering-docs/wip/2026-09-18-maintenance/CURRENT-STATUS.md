@@ -4,20 +4,43 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: integrating RC4 source `b32ab2fa` and its passing Docker evidence into main through PR #77. Owner merge pending.
+State: active 2026-12-01 on `release-0.3.1`; PR #82 merged at `b0eeb374`, RC5 preflight integration passed (`471 passed, 19 skipped`), and `4PR-8-release-0.3.1` is prepared for owner merge into `main` before tagging `v0.3.1-rc5` on `b0eeb374`.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
 Integration target: `main`
 
-Delivery method: ordinary maintenance PRs to `main`; owner merges. No records-only PR. The 0.3.0 release is published; website production promotion remains owner-operated.
+Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix PRs to `release-0.3.1` during the `0.3.1` candidate cycle); owner merges. No records-only PR. The 0.3.0 release is published; website production promotion remains owner-operated.
 
 
 
-Branch association: `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-8-release-0.3.1` for RC5 main propagation); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC5 preflight and main propagation — 2026-12-01
+
+The owner merged [PR #82](https://github.com/mycodespace-ai/devcapsule/pull/82) (`ws-maintenance/ubuntu-archive-403`) into `release-0.3.1` at `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea` (following PR #79 at `c226c47d` and PR #80 at `4e837df4`) and directed cutting `v0.3.1-rc5`.
+
+- Do not merge `main` onto `release-0.3.1` (`WORKFLOW.md` topic 11.2 rule 8); `0` waiting mail.
+- Pre-candidate `nox -s integration` passed on `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`: **`471 passed, 19 skipped in 144.54s`**, including `test_all_supported_components_instantiate_live_capsule` (live Docker Xfce Terminal, Graphviz `16.1.1`, Antigravity CLI `1.5.20`, .NET SDK `11.0.100`, and Playwright). Recorded in [test-runs.json](../../releases/v0.3.1/test-runs.json), [release overview](../../releases/v0.3.1/README.md), and [changelog.md](../../releases/v0.3.1/changelog.md).
+- Throwaway branch `4PR-8-release-0.3.1` at `release-0.3.1`'s tip merges cleanly into `origin/main` (`86008370`) with zero conflicts and zero reconciliation commits (Release Policy rule 8), keeping `main` at `0.3.2.dev0`.
+- Planned next step: after the owner merges `4PR-8-release-0.3.1` into `main`, fetch `origin/main`, verify ancestry and `release-protocol.py` candidate gate (`0` unintegrated commits), tag `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea` as `v0.3.1-rc5`, push the tag, and verify the published `v0.3.1-rc5` assets.
+
+## Ubuntu archive HTTP 403 fix — 2026-12-01
+
+Resumed at owner direction on `ws-maintenance/ubuntu-archive-403` forked from `origin/release-0.3.1` (`4e837df4`, after PR #80 merged; no mainline merge onto the release-targeted fix branch per `WORKFLOW.md` topic 11.2 rule 8; no waiting mail; standing open `maintenance` bug queue scanned at session start: 13 `confirmed`, 1 `fixing`, 2 `fixed`).
+
+- Filed [Ubuntu archive `.deb` artifact downloads fail with `HTTP Error 403: Forbidden`](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md) (`status: fixed`, `severity: blocking`, `target: 0.3.1`, `owner: maintenance`) and added its row to [the 0.3.1 bug table](../../releases/v0.3.1/bugs.md) and `index.md`.
+- Root cause: `acquire_artifact` in `devcapsule/materialization.py` passed a bare URL string to `urllib.request.urlopen`, sending `User-Agent: Python-urllib/3.12`, which Canonical's CDN on `archive.ubuntu.com` and `ports.ubuntu.com` rejects with `HTTP Error 403: Forbidden`.
+- Fix: `acquire_artifact` now wraps `spec.url` in `Request(spec.url, headers={"User-Agent": ARTIFACT_USER_AGENT})` (`ARTIFACT_USER_AGENT = "DevCapsule-artifact-acquisition"`).
+- Verification: `test_acquire_artifact_sends_explicit_user_agent_over_http` in `tests/unit/devcapsule/test_materialization.py` (red before fix, green after), full `nox -s build` gate, live `acquire_artifact` SHA-256 verification on `xfce4-terminal` (`amd64` + `arm64`) and `graphviz` `.deb` packages, and HTTP 200 verification across all 180 pinned `xfce4-terminal` and `graphviz` URLs. (Incidental finding recorded in the bug record: 14 pinned Ubuntu WebKitGTK/GStreamer/libsoup `.deb` URLs in Eclipse's native closure now return `404 Not Found` after Ubuntu Noble package rotation.)
+- Next step: owner merges the PR into `release-0.3.1`, then propagate to `main` before the next candidate tag.
+
+## RC4 published — 2026-11-28
+
+PR #77 merged at `86008370`. Maintenance verified release ancestry and the exact integration record on remote main, then tagged `b32ab2fa` as `v0.3.1-rc4`. The [publication run](https://github.com/mycodespace-ai/devcapsule/actions/runs/46090756293) passed. The [candidate history](../../releases/v0.3.1/README.md) and [test-run record](../../releases/v0.3.1/test-runs.json) contain the download checksum, identity and successful live SDK verification. The blocking SDK bug is closed.
 
 ## RC4 release merge verified — 2026-11-27
 
@@ -5134,7 +5157,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Await the owner merge of updated PR #77, verify the candidate and passing test record on remote main, and publish RC4 from `b32ab2fa`. Earlier plans below are historical.
+Continue release acceptance on the exact RC4 download. The release overview lists the remaining validation, documentation and owner decisions before final promotion. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits
@@ -5993,7 +6016,7 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-The SDK fix was merged and verified on release. The remaining dependency for tagging is the owner merge of #77 and verification on remote main. The unmerged host IDE PR was outside the tested revision. Diagnostic logs remain local. The bug and test-run record preserve the two failure points. The previous requests to merge #56 and #57 below are historical.
+RC4 publication and the SDK verification are complete. Final acceptance remains open. The unmerged host IDE PR was outside the tested revision. Diagnostic logs remain local. The bug and test-run record preserve the two failure points. The previous requests to merge #56 and #57 below are historical.
 
 Graphviz review follow-ups: consider a public operation for ancillary stages
 and environment when another build component needs it; clarify migrated matrix

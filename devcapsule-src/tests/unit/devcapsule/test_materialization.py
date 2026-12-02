@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import http.server
 import io
 import json
 from pathlib import Path
 import tarfile
+import threading
 from zipfile import ZipFile
 
 import pytest
@@ -160,6 +162,41 @@ def test_acquire_artifact_rejects_digest_mismatch(tmp_path: Path) -> None:
 
     with pytest.raises(CliError, match="digest mismatch"):
         acquire_artifact(spec, tmp_path / "cache")
+
+
+def test_acquire_artifact_sends_explicit_user_agent_over_http(tmp_path: Path) -> None:
+    """``acquire_artifact`` sends a non-default DevCapsule User-Agent so archives rejecting Python-urllib/ answer 200 instead of 403."""
+    payload = b"debian-binary-fixture"
+    digest = hashlib.sha256(payload).hexdigest()
+    seen_agents: list[str] = []
+
+    class StrictArchiveHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            agent = self.headers.get("User-Agent", "")
+            seen_agents.append(agent)
+            if not agent or agent.startswith("Python-urllib"):
+                self.send_error(403, "Forbidden")
+                return
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), StrictArchiveHandler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            url = f"http://127.0.0.1:{server.server_address[1]}/pool/xfce4-terminal_1.1.3_amd64.deb"
+            result = acquire_artifact(ArtifactSpec("1.1.3", url, digest, None), tmp_path / "cache")
+        finally:
+            server.shutdown()
+
+    assert result.downloaded is True
+    assert result.path.read_bytes() == payload
+    assert len(seen_agents) == 1
+    assert "DevCapsule" in seen_agents[0]
 
 
 def test_formation_descriptor_is_canonical_and_excludes_checkout_data(tmp_path: Path) -> None:
