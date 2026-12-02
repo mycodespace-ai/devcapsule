@@ -76,25 +76,33 @@ grammar, the mapping, the decisions and the judgments for the owner.
   Review settled: "use graphviz to generate a syntax diagram for the new
   config options, and also generate a .svg file with the rendered dot".
   `devcapsule-src/scripts/config_syntax_diagram.py` holds the grammar of
-  the 11 ordinary commands as synopses and writes
+  the 11 ordinary commands as twenty synopses and writes
   [`project-config-syntax.dot`](../../../docs/reference/project-config-syntax.dot)
   and
   [`project-config-syntax.svg`](../../../docs/reference/project-config-syntax.svg)
-  in `docs/reference/`. The command reference shows the image. The unit
-  tests parse each of the 68 command lines of the grammar with the parser
-  its command declares, and compare its options, its commands and its
-  project edits with the program. The `build` and `tests` sessions check
-  that both files are what the grammar gives. The implementor also ran the
-  68 command lines against the real program in a scratch project: 64 exit
-  0, and 4 are refused for the state of that project, not for their words.
-- Gate with the diagram, before its review: passed. `3707 passed, 595
-  deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, `mypy` over
-  387 files, executable built and smoked, documentation contract on 250
-  pages, web console `511 passed`. One change followed the gate: the script
-  reports a failing Graphviz with exit 1. The type check, the script's 156
-  unit tests and its integration file were repeated on it. Local
-  integration: the script's file with the two `config` files, `99 passed`.
-  No Docker-marked or end-to-end test ran.
+  in `docs/reference/`. The command reference shows the image. Project
+  scope is orange. The `build` and `tests` sessions check that both files
+  are what the grammar gives. The slice record has the section and its
+  judgments.
+- Pair Review of the diagram: Codex GPT-6.2 Astra reviewed it at
+  `2516769e` and opened
+  [PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86). Round 0
+  found that a preview was drawn as a write and that the project's `set`
+  and `forget` took any name; it made the rendering whole or absent, and
+  moved the comparisons with the program to the integration suite. Its
+  drawing was truer and harder to read. The implementor sent it back with
+  [a round brief](evidence/2026-12-02-config-cli/review-round-1-diagram.md)
+  of eight changes. Round 1 restored one track for each use and orange
+  for project scope. Accepted at `895e6319` after one round, merged at
+  `e7b65462`. The owner remarked during the round that the task ran long;
+  the implementor closed it without a further round.
+- Gate on the merged branch `e7b65462`, with the diagram: passed. `3562
+  passed, 694 deselected, 1 xfailed, 1 xpassed`, 0 convention breaches,
+  `mypy` over 387 files, executable built and smoked, documentation
+  contract on 250 pages, web console `511 passed`. The diagram's
+  integration file, run locally with Graphviz 16.1.2: `102 passed`; it
+  runs the grammar's command lines against the real program. No
+  Docker-marked or end-to-end test ran.
 - Planned next step: the owner reviews and merges PR #84, or retargets it
   to `main`. After the merge, maintenance propagates it with the next
   `4PR-NNN-release-0.3.1` before a candidate tag, and adds the pre-candidate
@@ -106,6 +114,10 @@ grammar, the mapping, the decisions and the judgments for the owner.
   as opened or `main`; and whether the earlier spellings stay accepted
   until their legacy tests are refurbished, which departs from the ruling
   of 2026-11-17. Both are stated in the slice record.
+- **Proposals not implemented, the diagram:** a second diagram for the
+  advanced commands; tracks generated from the parsers, which do not hold
+  the rules of each command's `run`; a freshness check that renders again,
+  which needs Graphviz on every checker.
 - **Proposals not implemented:** removal of the earlier spellings with the
   fourteen legacy test files that call them; `project init` and `project
   run` aligned with this grammar; `show --choices --json`; a visible

@@ -194,30 +194,53 @@ The source is
 Graphviz 16.1.2 rendered the image beside it. The command reference shows
 the image at the head of its `config` section.
 
-1. **One track for each command.** Every path from the root to an end mark
-   is one command line. A typed word is in a rounded box, a value the user
+1. **One track for each use.** Every path from the root to an end mark is
+   one command line. A typed word is in a rounded box, a value the user
    supplies is in a box with square corners, and an optional part is dashed.
-2. **Orange is a project edit.** `--required`, `--offered` and
+2. **Orange is project scope.** `--required`, `--offered` and
    `--recommended`, and all that follows them on a path, are orange: the
-   change goes to the project's shared files. A path without them changes
-   the checkout only.
+   change goes to the project's shared files. `--preview` on that path
+   shows the change and writes nothing. A path without a scope option
+   changes the checkout only.
 3. **The four purposes are the four boxes.** The box of the host accesses
    is red and carries the help's title, "with security implications".
-4. **The grammar is written once, as synopses.**
+4. **The grammar is written once, as twenty synopses.**
    `devcapsule-src/scripts/config_syntax_diagram.py` holds them in the
    notation of the help and writes both files. Synopses that begin alike
-   share their first nodes.
-5. **The tests hold the grammar to the program.** The grammar stands for 68
-   command lines. The parser that each command declares parses every one.
-   The options and the values that a parser's usage line names are the ones
-   drawn for that command. The commands and their order are those of the
-   ordinary help. A command line is drawn as a project edit exactly when
-   the console channel refuses it as one.
-6. **The image says which source it came from.** The DOT text carries a
-   fingerprint of itself in its `comment`, and Graphviz copies the comment
-   into the image. `config_syntax_diagram.py --check` compares both files
+   share their first nodes. The project's tracks name what a project can
+   recommend: `set memory|cpus VALUE --recommended`,
+   `forget ide|memory|cpus|ACCESS --recommended`,
+   `authorize ACCESS VALUE --recommended --because REASON`.
+5. **The integration tests hold the grammar to the program.** The grammar
+   stands for 78 command lines. Each runs against the real program in a
+   project the test builds, and only a line in project scope without
+   `--preview` changes the project's files. The commands and their order
+   are those of the ordinary help, and the options and values of each
+   usage line are the ones drawn. A test reads the graph that Graphviz
+   lays out: 93 nodes, 20 end marks, 5 join points, and one edge into
+   every node but the root and the joins.
+6. **The image carries the checksum of its rendering.** The script appends
+   one comment to what Graphviz writes: a checksum of the DOT text and of
+   the whole image. `config_syntax_diagram.py --check` compares both files
    with the grammar and needs no Graphviz. The `build` and `tests` sessions
-   run it.
+   run it. Both files are written only after Graphviz succeeds.
+
+The Pair Review of the diagram,
+[PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86), Codex
+GPT-6.2 Astra, accepted at `895e6319` after one round and merged at
+`e7b65462`:
+
+1. Round 0 found that a preview was drawn as a write, that the project's
+   `set` and `forget` took any name, that a failed Graphviz could leave
+   the files half-written, and that the fingerprint did not cover the
+   image. It moved the comparisons with the program out of the unit file:
+   they call operations of other modules.
+2. Round 0 also redrew the diagram with merged tails, shared end marks,
+   `none` tracks and no orange but the end marks. The implementor sent it
+   back: truer, and harder to read.
+3. Round 1 kept the findings and restored the shape: one track for each
+   use, orange for project scope, `--preview` as one optional box, the
+   words of the help, and a node named by its section and its path.
 
 Judgments for the owner on the diagram:
 
@@ -228,16 +251,20 @@ Judgments for the owner on the diagram:
    from the parsers.** A parser does not say which options go together:
    `--because` only with a scope option, `--required` or `--offered` but
    not both. Those rules are in each command's `run`.
-3. **The files are in `docs/reference/`**, so the website publishes the
+3. **It draws one way to remove a recommendation.** `forget NAME
+   --recommended` and `use CAPABILITY default --recommended` are drawn.
+   `set memory none --recommended`, `ide none --recommended` and
+   `authorize ACCESS none --recommended` do the same and are not drawn.
+4. **The minimum of a requirement is not drawn.** `add 'python>=3.14'
+   --required` is in the table under the image.
+5. **The files are in `docs/reference/`**, so the website publishes the
    image with the page. Topic 9.6 rule 6 keeps the `dot` source beside a
    committed image.
-4. **The hosted gate does not run the freshness check.** Its Python job
-   does not start for a change under `docs/` alone. The local gate runs
-   the check.
-5. **The order of the rows comes from Graphviz 16.1.2.** It stacks the
-   nodes of a cluster in the reverse of their declaration, and the script
-   declares them last first. Another version may order the rows another
-   way; the paths stay the same.
+6. **Neither gate compares the grammar with the program.** That comparison
+   runs with the integration suite, which the hosted gate and `nox -s
+   build` leave out. The hosted Python job does not start for a change
+   under `docs/` alone, so it does not run the freshness check either;
+   the local gate does.
 
 ## Validation
 
@@ -249,16 +276,14 @@ integration files, run locally, `317 passed`; 65 of the cases are this
 slice's. No Docker-marked or end-to-end test ran and no capsule was
 launched. The implementor ran `show --choices` inside a running capsule.
 
-With the syntax diagram, before its review: the gate passed, `3707 passed,
-595 deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, `mypy` over
-387 files, the documentation contract on 250 pages, the web console session
-`511 passed`. The script's unit file holds 156 cases. Its integration file
-and the two `config` integration files, run locally, `99 passed`. The
-implementor ran the 68 command lines of the grammar against the real
-program in a scratch project: 64 exit 0. The other 4 are refused for the
-state of that project: no provider recommendation to clear, no terminal
-for `--all-recommended`, and no binding slot to bind. The implementor
-opened the image in headless Chromium and read it.
+With the syntax diagram, on the merged branch `e7b65462`: the gate passed,
+`3562 passed, 694 deselected, 1 xfailed, 1 xpassed`, 0 convention breaches,
+`mypy` over 387 files, the documentation contract on 250 pages, the web
+console session `511 passed`. The diagram's integration file, run locally
+with Graphviz 16.1.2, `102 passed`: it runs the command lines of the
+grammar against the real program and reads the graph that Graphviz lays
+out. The script's unit file holds 11 cases. The implementor opened the
+image of each round in headless Chromium and read it.
 
 ## What follows
 
