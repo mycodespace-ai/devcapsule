@@ -85,6 +85,8 @@ def _policy_edit(
         if native and name in required | optional:
             return name
         canonical = canonical_tool_name(matrix, name)
+        if declared_as is not None:
+            return declared.get(canonical, name)
         return name if native else declared.get(canonical, canonical)
     if change == "drop":
         canonical = tuple(declared_name(name) for name in names)
@@ -260,7 +262,8 @@ def drop_environment(start: Path, names: Sequence[str], *, preview: bool = False
 HOST_RECOMMENDATION_NODES = tuple(CURATED_HOST_RECOMMENDATIONS)
 
 
-def recommend(start: Path, name: str, value: str, *, because: str | None = None, preview: bool = False) -> str:
+def recommend(start: Path, name: str, value: str, *, because: str | None = None, preview: bool = False,
+              provider_only: bool = False) -> str:
     """Record, change or remove one project recommendation.
 
     ``name`` is ``ide``, ``memory`` or ``cpus`` (an ordinary recommendation,
@@ -275,7 +278,11 @@ def recommend(start: Path, name: str, value: str, *, because: str | None = None,
     candidate_manifest = deepcopy(manifest)
     removing = value.strip().lower() == "none"
     generated = None
-    if name in RECOMMENDATION_NAMES:
+    if provider_only:
+        name = matrix.canonical_name(name)
+        if len(matrix.providers(name)) < 2:
+            raise ProjectConfigurationError(f"{name!r} has no provider choice.")
+    if name in RECOMMENDATION_NAMES and not provider_only:
         current = Recommendations.read(manifest)
         reasons = dict(current.reasons)
         fields: dict[str, Any] = {"ide": current.ide, "memory": current.memory, "cpus": current.cpus}
@@ -300,7 +307,7 @@ def recommend(start: Path, name: str, value: str, *, because: str | None = None,
             "memory": "the capsule's memory limit unless the developer sets another",
             "cpus": "the capsule's CPU count unless the developer sets another",
         }[name]
-    elif name in HOST_RECOMMENDATION_NODES:
+    elif name in HOST_RECOMMENDATION_NODES and not provider_only:
         path, supported = CURATED_HOST_RECOMMENDATIONS[name]
         host = candidate_manifest.setdefault("host", {})
         if removing:

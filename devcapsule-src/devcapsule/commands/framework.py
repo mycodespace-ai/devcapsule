@@ -126,10 +126,10 @@ class Command:
         if cls.passthrough_dest is not None and "--" in tokens:
             separator = tokens.index("--")
             tokens, passthrough = tokens[:separator], tokens[separator + 1 :]
-        if ADVANCED_FLAG in tokens and any(token in ("-h", "--help") for token in tokens):
-            # A leaf hides nothing, so its advanced help is its help; either order of the two flags works.
-            tokens = [token for token in tokens if token != ADVANCED_FLAG]
         parser = _LeafParser(prog=prog, description=cls.help or None, allow_abbrev=False)
+        options = tokens[:tokens.index("--")] if "--" in tokens else tokens
+        if ADVANCED_FLAG in options and any(token in ("-h", "--help") for token in options):
+            parser.add_argument(ADVANCED_FLAG, action="store_true", help=argparse.SUPPRESS)
         cls.configure(parser)
         if cls.passthrough_dest is not None:
             generated = parser.format_usage().removeprefix("usage: ").rstrip()
@@ -238,8 +238,13 @@ class Group:
         cls.configure(parser)
         parser.add_argument("rest", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
         arguments = parser.parse_args(list(argv))
-        child_context = cls.make_context(arguments, context)
         rest: list[str] = list(arguments.rest)
+        if arguments.show_advanced:
+            if rest:
+                raise UsageError("--advanced belongs to group help. Give it with --help.")
+            print(parser.format_help(), end="")
+            return 0
+        child_context = cls.make_context(arguments, context)
         if not rest:
             return cls.handle_empty(arguments, child_context, parser)
         subcommand_name, *tail = rest

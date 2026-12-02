@@ -116,7 +116,7 @@ def edits_the_project(arguments: Sequence[str]) -> bool:
 
     True for ``env add`` and ``env remove``, and for a verb of
     :data:`PROJECT_SCOPE_VERBS` that carries a scope option. A token counts
-    as a scope option when it is one, or any abbreviation of one down to
+    as a scope option before the option terminator ``--`` when it is one, or any abbreviation of one down to
     ``--r``, with or without ``=VALUE``: the launcher's parser takes no
     abbreviation, and a request is never trusted to depend on that.
     """
@@ -127,6 +127,8 @@ def edits_the_project(arguments: Sequence[str]) -> bool:
     if arguments[0] not in PROJECT_SCOPE_VERBS:
         return False
     for token in arguments[1:]:
+        if token == "--":
+            break
         option = token.split("=", 1)[0]
         if len(option) > 2 and option.startswith("--") and any(scope.startswith(option) for scope in PROJECT_SCOPE_OPTIONS):
             return True

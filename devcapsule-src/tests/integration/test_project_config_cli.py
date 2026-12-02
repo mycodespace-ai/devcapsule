@@ -13,6 +13,7 @@ command here launches a capsule, downloads anything or reaches the network.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -28,17 +29,13 @@ from devcapsule.configuration.storage import load_toml
 pytestmark = pytest.mark.integration
 
 
+@dataclass(frozen=True)
 class Project:
     """One project with its named home, and the ``config`` commands run on it."""
 
-    def __init__(self, directory: Path) -> None:
-        self.root = directory / "project"
-        self.home = directory / "devcapsule-home"
-        self.root.mkdir()
-        self.environment = {
-            "PATH": os.defpath, "HOME": str(directory / "home"),
-            "DEVCAPSULE_CONFIG_HOME": str(self.home), "PYTHONDONTWRITEBYTECODE": "1",
-        }
+    root: Path
+    home: Path
+    environment: dict[str, str]
 
     def devcapsule(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         """``devcapsule project --path ROOT ARGUMENTS``, with standard error kept apart from standard output."""
@@ -78,7 +75,11 @@ class Project:
 def project(tmp_path: Path) -> Project:
     """A project that requires Node and offers browser automation, with the Xfce terminal chosen and the
     locked base authorized for its one checkout."""
-    project = Project(tmp_path)
+    root = tmp_path / "project"
+    root.mkdir()
+    home = tmp_path / "devcapsule-home"
+    project = Project(root, home, {"PATH": os.defpath, "HOME": str(tmp_path / "home"),
+                                   "DEVCAPSULE_CONFIG_HOME": str(home), "PYTHONDONTWRITEBYTECODE": "1"})
     created = project.devcapsule(
         "init", "--require", "node", "--offer", "browser-automation", "--ide", "xfce4-terminal",
         "--authorize", "base-image", "default", "--creator", "mailto:owner@example.test",
@@ -544,3 +545,143 @@ def test_unbind_is_still_accepted_for_a_bound_directory(project: Project, tmp_pa
     project.given("bind", "home", f"host-directory:{state}")
     result = project.config("unbind", "home")
     assert result.returncode == 0 and result.stdout.startswith("Unbound home for this checkout")
+
+
+def test_choices_refuses_an_interrupted_activation_without_repair(project: Project) -> None:
+    """Discovery preserves the activation journal and directs the developer to recovery."""
+    journal = project.record.with_suffix(".activation.toml")
+    journal.write_text("pending = true\n")
+    before = project.files()
+    result = project.config("show", "--choices")
+    assert result.returncode == 2 and "activation needs recovery" in result.stderr
+    assert project.files() == before
+
+
+def test_choices_without_a_record_lists_settings_without_registering(project: Project) -> None:
+    """A project without a checkout selection can discover choices without creating a record."""
+    project.record.unlink()
+    before = project.files()
+    result = project.config("show", "--choices", "memory")
+    assert result.returncode == 0 and "set memory SIZE" in result.stdout
+    assert project.files() == before
+
+
+def test_choices_distinguishes_two_answers_with_the_same_name(project: Project) -> None:
+    """A setting and an environment variable each show their own effective answer."""
+    project.given("env", "add", "memory", "--offered")
+    project.given("set", "memory", "3g")
+    result = project.config("show", "--choices", "memory")
+    assert result.returncode == 0, result.stderr
+    setting, environment = result.stdout.split("memory: environment variable")
+    assert "Now: 3GiB" in setting and "Now: unset" in environment
+
+
+def test_forgetting_an_unanswered_setting_preserves_the_record(project: Project) -> None:
+    """An unanswered setting reports no change and leaves the existing file in place."""
+    record = project.record
+    with record.open("rb") as original:
+        result = project.config("forget", "cpus")
+        assert result.returncode == 0 and "nothing changed" in result.stdout
+        assert os.path.samestat(os.fstat(original.fileno()), record.stat())
+
+
+@pytest.mark.parametrize("name,binding", [("home", True), ("github-ssh", False)])
+def test_forget_preserves_answers_when_the_name_is_ambiguous(project: Project, name: str, binding: bool) -> None:
+    """An obsolete value can share a name with a binding or retired grant. Ambiguity preserves both answers."""
+    checkout = project.checkout()
+    config = checkout.setdefault("configuration", {})
+    config.setdefault("values", {})[name] = "old value"
+    if binding:
+        config.setdefault("bindings", {})["host-directory"] = {name: str(project.root)}
+    else:
+        checkout.setdefault("authorization", {})["ssh-proxy"] = {"value": False}
+    project.record.write_text(render_toml(checkout))
+    before = project.files()
+    result = project.config("forget", name)
+    assert result.returncode == 2 and "matches several checkout answers" in result.stderr
+    assert project.files() == before
+
+
+def test_forget_uses_the_retired_spelling_only_for_an_access(project: Project) -> None:
+    """A value with a retired access name can be forgotten when no access answer shares that name."""
+    checkout = project.checkout()
+    checkout.setdefault("configuration", {}).setdefault("values", {})["github-ssh"] = "old"
+    project.record.write_text(render_toml(checkout))
+    result = project.config("forget", "github-ssh")
+    assert result.returncode == 0 and "Forgot the obsolete value github-ssh" in result.stdout
+    assert "github-ssh" not in project.checkout()["configuration"]["values"]
+
+
+@pytest.mark.parametrize("arguments", [
+    ("use", "memory", "6g", "--recommended"), ("use", "node", "node", "--recommended"),
+    ("ide", "frontend-ide", "--recommended", "--unverified"),
+    ("set", "memory", "6g", "--because="),
+    ("set", "memory", "none", "--recommended", "--because", "unused"),
+])
+def test_an_option_outside_its_purpose_writes_nothing(project: Project, arguments: tuple[str, ...]) -> None:
+    """Provider commands require provider choices. Each option must affect the requested operation."""
+    project.given("set", "memory", "2g", "--recommended")
+    before = project.files()
+    result = project.config(*arguments)
+    assert result.returncode == 2, result.stdout
+    assert project.files() == before
+
+
+@pytest.mark.parametrize("scope,succeeds", [("--required", True), ("--offered", False)])
+def test_remove_matches_a_requirement_by_its_other_name(project: Project, scope: str, succeeds: bool) -> None:
+    """A scoped drop finds a requirement with a minimum by its canonical name and checks the scope."""
+    project.given("remove", "browser-automation", "--offered")
+    project.given("add", "playwright>=1.21", "--required")
+    before = project.files()
+    result = project.config("remove", "browser-automation", scope)
+    if succeeds:
+        assert result.returncode == 0, result.stderr
+        assert project.manifest()["capabilities"]["required"] == ["node"]
+    else:
+        assert result.returncode == 2 and "--required" in result.stderr
+        assert project.files() == before
+
+
+@pytest.mark.parametrize("arguments", [
+    ("remove", "browser-automation", "node"),
+    ("remove", "browser-automation", "node", "--offered"),
+    ("add", "graphviz", "missing-tool", "--required"),
+])
+def test_a_failed_batch_preserves_every_file(project: Project, arguments: tuple[str, ...]) -> None:
+    """Failure on a later capability preserves the project and checkout as they were before the command."""
+    before = project.files()
+    result = project.config(*arguments)
+    assert result.returncode == 2
+    assert project.files() == before
+
+
+def test_choices_ignores_an_offer_absent_from_this_catalog(project: Project) -> None:
+    """An unfamiliar offer leaves other software discoverable and stays in the manifest."""
+    manifest = project.manifest()
+    manifest["capabilities"]["optional"].append("future-tool")
+    (project.root / ".devcapsule/devcapsule.toml").write_text(render_toml(manifest))
+    before = project.files()
+    result = project.config("show", "--choices")
+    assert result.returncode == 0 and "graphviz" in result.stdout and "future-tool" not in result.stdout
+    assert project.files() == before
+
+
+@pytest.mark.parametrize("arguments", [
+    ("use", "frontend-ide", "vscode", "--recommended"),
+    ("ide", "frontend-ide", "--recommended"), ("set", "cpus", "4", "--recommended"),
+    ("authorize", "network", "host", "--recommended", "--because", "local service"),
+    ("env", "add", "VARIABLE", "--offered"), ("remove", "node", "--required"),
+])
+def test_preview_preserves_the_project_and_home(project: Project, arguments: tuple[str, ...]) -> None:
+    """Each shared command passes preview through to its writer and leaves all files intact."""
+    before = project.files()
+    result = project.config(*arguments, "--preview")
+    assert result.returncode == 0 and "Preview" in result.stdout, result.stderr
+    assert project.files() == before
+
+def test_environment_scope_help_says_who_supplies_the_value(project: Project) -> None:
+    """The help distinguishes a required variable from one a developer may supply."""
+    result = project.config("env", "add", "--help")
+    assert result.returncode == 0
+    assert "each developer must supply" in result.stdout
+    assert "each developer may supply" in result.stdout

@@ -45,7 +45,7 @@ def test_a_request_that_keeps_or_narrows_the_checkouts_choices_is_applied_at_onc
     ["authorize", "network", "host", "--recommended", "--because", "services"],
     ["authorize", "network", "bridge", "--recommended"],
     ["add", "graphviz", "--req"], ["add", "graphviz", "--off=1"], ["set", "memory", "6g", "--rec"],
-    ["add", "--r", "graphviz"], ["env", "add", "POSTGRES_HOST", "--required"], ["env", "remove", "POSTGRES_HOST"],
+    ["add", "graphviz", "--offered", "--offered"], ["add", "--r", "graphviz"], ["env", "add", "POSTGRES_HOST", "--required"], ["env", "remove", "POSTGRES_HOST"],
 ])
 def test_a_request_that_would_edit_the_projects_shared_files_is_refused_whatever_its_verb(arguments: list[str]) -> None:
     """A checkout verb that carries ``--required``, ``--offered`` or ``--recommended``, spelled out or
@@ -57,6 +57,7 @@ def test_a_request_that_would_edit_the_projects_shared_files_is_refused_whatever
 @pytest.mark.parametrize("arguments", [
     ["add", "graphviz"], ["set", "memory", "6g"], ["remove", "graphviz", "--unverified"],
     ["docker-args", "set", "--", "--restart=no"], ["env", "set", "X", "--required"], ["trust", "accept", "--r"],
+    ["set", "a-string", "--", "--recommended"], ["set", "a-string", "--", "--r"],
     ["add", "--"], ["add", "-r"], [],
 ])
 def test_a_request_that_changes_only_the_checkout_does_not_edit_the_project(arguments: list[str]) -> None:

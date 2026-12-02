@@ -128,6 +128,8 @@ def edits_the_project(tokens: Sequence[str]) -> bool:
     if tokens[0] not in PROJECT_SCOPE_VERBS:
         return False
     for token in tokens[1:]:
+        if token == "--":
+            break
         option = token.split("=", 1)[0]
         if len(option) > 2 and option.startswith("--") and any(scope.startswith(option) for scope in PROJECT_SCOPE_OPTIONS):
             return True

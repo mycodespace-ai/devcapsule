@@ -61,7 +61,7 @@ names the project.
   workstation default, an owner's command, an unknown verb, a malformed
   document. A request that would edit the project's shared files is refused
   whatever its verb: `set`, `forget`, `ide`, `add`, `remove`, `use` or
-  `authorize` with `--required`, `--offered` or `--recommended`, in any
+  `authorize` with `--required`, `--offered` or `--recommended`, before the option terminator `--`, in any
   abbreviation, and `env add` and `env remove`.
 
 `omit`, `restore` and `unbind` are the earlier spellings of `remove`, `add`

@@ -286,6 +286,16 @@ def test_a_kept_request_that_would_edit_the_project_is_not_run_and_stays_kept(re
     assert deferred_requests(record) == [kept]
 
 
+def test_a_kept_command_outside_the_channel_vocabulary_stays_pending(record: Path) -> None:
+    """Confirmation uses the current request policy and preserves a refused request."""
+    kept = DeferredRequest("000001-unknown", ASKED_AT, ("unknown",))
+    write_deferred(record, [kept])
+    run = Runner()
+    status, output = apply_deferred(ROOT, record, kept.id, run=run)
+    assert status == 1 and "config console discard 000001-unknown" in output
+    assert run.calls == [] and deferred_requests(record) == [kept]
+
+
 def test_discarding_a_kept_request_forgets_it_and_runs_nothing(record: Path) -> None:
     """``discard_deferred`` removes the one request named and leaves the others."""
     kept = [DeferredRequest("000001-authorize", ASKED_AT, ("authorize", "network", "host")),

@@ -1055,13 +1055,8 @@ def _load_checkout_documents(context: object | None) -> CheckoutDocuments | runt
     if runtime_context is not None:
         return runtime_context
     root, manifest = manifest_for(start)
-    from devcapsule.configuration.storage import composition_for, recommendation_lock_for, interrupted_activation
-    record = find_checkout_record(manifest, root)
-    if record is not None and interrupted_activation(record):
-        raise ProjectConfigurationError(
-            "A checkout activation needs recovery; run 'devcapsule project run'. Inspection writes nothing."
-        )
-    lock_path, composed, checkout = composition_for(root, manifest)
+    from devcapsule.configuration.storage import composition_for, recommendation_lock_for
+    lock_path, composed, checkout = composition_for(root, manifest, inspect_only=True)
     _shared_path, shared = recommendation_lock_for(root, manifest)
     record = find_checkout_record(manifest, root)
     input_path: Path | None = record
@@ -1180,21 +1175,23 @@ def _show_inside_capsule(loaded: runtime_configuration.RuntimeConfiguration, as_
 ConfigListCommand = _retired_command("list", "config show")
 
 
-def _project_choices(context: object | None) -> tuple["Choice", ...]:
-    """Everything that can be chosen on this project, from its manifest, its lock and the catalog; writes nothing."""
+def _project_choices(loaded: CheckoutDocuments | runtime_configuration.RuntimeConfiguration) -> tuple["Choice", ...]:
+    """Read the available choices from the same selection that supplies the listing."""
+    from devcapsule.configuration.capability_selection import inspection_capabilities, matrix_for
     from devcapsule.configuration.choices import collect_choices
-    from devcapsule.configuration.storage import project_platform
     from devcapsule.profiles import CAPABILITY_DESCRIPTIONS
-    from devcapsule.resolution_matrix import MATRICES
-    root, manifest = manifest_for(_project_context(context).start_path())
-    _lock_path, lock = _lock_for_answers(root, manifest)
-    return collect_choices(manifest, lock, MATRICES[project_platform(root)], CAPABILITY_DESCRIPTIONS)
+    lock: Mapping[str, Any]
+    if isinstance(loaded, runtime_configuration.RuntimeConfiguration):
+        manifest, lock, _checkout = loaded.current()
+    else:
+        manifest = loaded.manifest
+        lock, _versions = inspection_capabilities(manifest, loaded.composed_lock, loaded.checkout)
+    return collect_choices(manifest, lock, matrix_for(lock), CAPABILITY_DESCRIPTIONS)
 
 
-def _listed_now(context: object | None) -> dict[str, str]:
-    """What the listing reports for each name at present; empty when it cannot be computed here."""
+def _listed_now(loaded: CheckoutDocuments | runtime_configuration.RuntimeConfiguration) -> dict[tuple[str, str], str]:
+    """Effective answers by choice kind and name. An unavailable listing supplies no answers."""
     try:
-        loaded = _load_checkout_documents(context)
         if isinstance(loaded, runtime_configuration.RuntimeConfiguration):
             from devcapsule.commands._console_channel import read_channel
             if not runtime_configuration.CHANNEL_PATH.is_dir():
@@ -1203,24 +1200,29 @@ def _listed_now(context: object | None) -> dict[str, str]:
         else:
             rows = _assess(loaded).rows
     except ProjectConfigurationError:
-        return {}  # A choice is complete without it; 'config show' reports the reason.
-    return {row.name: f"{row.effective} [{row.source}]" if row.source else row.effective for row in rows}
+        return {}
+    kinds = {"memory": "setting", "cpus": "setting", "value": "setting", "ide": "ide",
+             "capability": "software", "access": "access", "binding": "binding", "secret": "binding", "env": "environment"}
+    return {(kinds[row.kind], row.name): f"{row.effective} [{row.source}]" if row.source else row.effective
+            for row in rows if row.kind in kinds}
 
 
 def _show_choices(context: object | None, name: str) -> str:
     from devcapsule.configuration.choices import find_choices, render_choice, render_choices
-    choices = _project_choices(context)
+    loaded = _load_checkout_documents(context)
+    choices = _project_choices(loaded)
     if not name:
         return render_choices(choices)
-    now = _listed_now(context)
-    return "\n\n".join(render_choice(choice, now=now.get(choice.name, "")) for choice in find_choices(choices, name))
+    found = find_choices(choices, name)
+    now = _listed_now(loaded)
+    return "\n\n".join(render_choice(choice, now=now.get((choice.kind, choice.name), "")) for choice in found)
 
 
 def _other_command(context: object | None, name: str, kinds: Sequence[str], verb: str) -> str | None:
     """The commands that do change ``name`` when ``verb`` is a command for other kinds; None when ``verb`` is right."""
     from devcapsule.configuration.choices import other_commands
     try:
-        return other_commands(_project_choices(context), name, kinds, verb)
+        return other_commands(_project_choices(_load_checkout_documents(context)), name, kinds, verb)
     except ProjectConfigurationError:
         return None  # The command's own refusal stands.
 
@@ -1241,10 +1243,18 @@ def _add_recommendation_options(
                         help="With --recommended: validate and show the result; write nothing.")
 
 
+def _check_recommendation_options(arguments: argparse.Namespace, value: str) -> None:
+    if getattr(arguments, "allow_unverified", False):
+        raise UsageError("--unverified applies to a checkout selection. Leave it out with --recommended.")
+    if value.strip().lower() == "none" and getattr(arguments, "because", None) is not None:
+        raise UsageError("--because cannot accompany removal. Remove a project recommendation with 'config forget NAME --recommended', "
+                         "or a provider preference with 'config use CAPABILITY default --recommended'.")
+
+
 def _refuse_project_options(arguments: argparse.Namespace, scope: str) -> None:
     """Refuse ``--because`` and ``--preview`` on a command that changes this checkout only."""
     given = [flag for flag, value in (("--because", getattr(arguments, "because", None)),
-                                      ("--preview", getattr(arguments, "preview", False))) if value]
+                                      ("--preview", getattr(arguments, "preview", False))) if value is not None and value is not False]
     if given:
         raise UsageError(f"{' and '.join(given)} {'describe' if len(given) > 1 else 'describes'} a change to the "
                          f"project; give {scope} as well, or leave {'them' if len(given) > 1 else 'it'} out.")
@@ -1292,9 +1302,10 @@ def _set_value(record: CheckoutRecord, manifest: dict[str, Any], name: str, valu
         hint = f" Did you mean {close[0]!r}?" if close else ""
         raise ProjectConfigurationError(f"No value named {name!r} on this project;{hint} values: {available}.")
     if keyword == "default":
+        omitted = name in record.omitted_values
         removed = record.values.pop(name, None)
         record.omitted_values.discard(name)
-        if removed is None and "recommended" not in declarations[name]:
+        if not omitted and removed is None and "recommended" not in declarations[name]:
             return f"{name} has no recorded answer for this checkout; nothing changed."
         return f"Forgot {name} for this checkout; it follows the project's recommendation."
     if keyword == "none":
@@ -1323,6 +1334,7 @@ class ConfigSetCommand(Command):
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         start = _project_context(context).start_path()
         if arguments.recommended:
+            _check_recommendation_options(arguments, arguments.value)
             if arguments.node_name not in LAUNCHER_VALUE_NAMES:
                 pointer = _other_command(context, arguments.node_name, ("setting",), "set --recommended")
                 raise ProjectConfigurationError(pointer or (
@@ -1452,7 +1464,8 @@ class ConfigEnvAddCommand(Command):
     @classmethod
     def configure(cls, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("names", nargs="+", metavar="NAME", help="An environment variable name such as POSTGRES_HOST.")
-        _add_scope_options(parser, subject="an environment variable", because=True)
+        _add_scope_options(parser, required="Declare a variable each developer must supply.",
+                           offered="Declare a variable each developer may supply.", because=True)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1680,27 +1693,31 @@ def _carrier_answers(arguments: argparse.Namespace, **selection: Any) -> tuple[C
     )
 
 
-def _forget_answer(record: CheckoutRecord, manifest: dict[str, Any], name: str) -> str:
-    """Remove this checkout's answer for ``name``, whatever its kind; return the line that says what was forgotten.
-
-    A host access or a consent, by its current or its retired name; a value,
-    as ``set NAME default`` forgets it; a host directory or a host variable
-    bound to a slot. A name that holds no answer and is no value of this
-    project is refused, so that a mistyped name is never reported as
-    forgotten.
-    """
-    answers = [record.host.pop(name, None), record.authorization.pop(name, None)]
-    answers.extend(record.authorization.pop(retired, None)
-                   for retired, current in RETIRED_AUTHORIZATION_NAMES.items() if current == name)
-    if any(answer is not None for answer in answers):
-        return f"Forgot {name} for this checkout."
-    if (name in LAUNCHER_VALUE_NAMES or name in record.values or name in record.omitted_values
-            or name in configuration_value_declarations(manifest)):
-        return _set_value(record, manifest, name, "default")
-    bound = (record.directory_bindings.pop(name, None) or record.environment_bindings.pop(name, None)
-             or record.state.pop(name, None))
-    if bound is not None:
-        return f"Unbound {name} for this checkout; the managed default applies."
+def _forget_answer(record: CheckoutRecord, manifest: dict[str, Any], name: str) -> tuple[bool, str]:
+    """Identify a single recorded answer before changing it. Preserve all answers on ambiguity."""
+    current = current_authorization_name(name)
+    authorization_names = (current, *(old for old, new in RETIRED_AUTHORIZATION_NAMES.items() if new == current))
+    access = [(table, key) for table in (record.host, record.authorization)
+              for key in authorization_names if key in table]
+    bindings = [table for table in (record.directory_bindings, record.environment_bindings, record.state) if name in table]
+    aliases = legacy_memory_names(manifest) if name == "memory" else ()
+    has_value = any(key in record.values or key in record.omitted_values for key in (name, *aliases))
+    if bool(access) + len(bindings) + has_value > 1:
+        raise ProjectConfigurationError(
+            f"{name!r} matches several checkout answers. Inspect them with 'devcapsule project config show'. "
+            "Use 'config set NAME default' for a value or 'config unbind NAME' for a binding.")
+    if access:
+        _current_authorization(name)
+        for table, key in access:
+            del table[key]
+        return True, f"Forgot {current} for this checkout."
+    if bindings:
+        del bindings[0][name]
+        return True, f"Unbound {name} for this checkout; the managed default applies."
+    if has_value:
+        return True, _set_value(record, manifest, name, "default")
+    if name in LAUNCHER_VALUE_NAMES or name in configuration_value_declarations(manifest):
+        return False, f"{name} has no recorded answer for this checkout; nothing changed."
     raise ProjectConfigurationError(f"{name!r} has no recorded answer for this checkout.")
 
 
@@ -1723,20 +1740,28 @@ class ConfigForgetCommand(Command):
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         start = _project_context(context).start_path()
-        name = _current_authorization(arguments.node_name)
+        name = arguments.node_name
         if arguments.recommended:
+            name = _current_authorization(name)
             from devcapsule.configuration import owner_commands
             from devcapsule.configuration.manifest_document import RECOMMENDATION_NAMES
             if name not in RECOMMENDATION_NAMES and name not in owner_commands.HOST_RECOMMENDATION_NODES:
-                raise ProjectConfigurationError(
-                    f"A project recommends ide, memory, cpus or a host access; {name!r} is none of them. "
-                    f"A provider recommendation is removed with 'devcapsule project config use {name} default --recommended'.")
+                from devcapsule.configuration.choices import find_choices
+                choices = find_choices(_project_choices(_load_checkout_documents(context)), name)
+                remedy = next((command for choice in choices for command in choice.project_commands
+                               if command.startswith("use ") and command.endswith(" default --recommended")), None)
+                if remedy:
+                    raise ProjectConfigurationError(f"Remove this provider recommendation with 'devcapsule project config {remedy}'.")
+                raise ProjectConfigurationError(f"The project cannot recommend {name!r}.")
             print(owner_commands.recommend(start, name, "none", preview=arguments.preview))
             return 0
         _refuse_project_options(arguments, "--recommended")
         root, manifest = manifest_for(start)
         record = CheckoutRecord(manifest, root)
-        print(_forget_answer(record, manifest, name))
+        changed, message = _forget_answer(record, manifest, name)
+        print(message)
+        if not changed:
+            return 0
         record.write()
         print(f"Checkout record: {record.input_path}")
         print("The next 'devcapsule project run' uses it.")
@@ -1965,6 +1990,7 @@ class ConfigAuthorizeCommand(Command):
             from devcapsule.configuration import owner_commands
             if arguments.all_recommended or name is None or value is None or arguments.justification is not None:
                 raise UsageError("--recommended takes NAME VALUE and --because \"REASON\".")
+            _check_recommendation_options(arguments, value)
             if name not in owner_commands.HOST_RECOMMENDATION_NODES:
                 raise ProjectConfigurationError(
                     f"A project can recommend {', '.join(owner_commands.HOST_RECOMMENDATION_NODES)}; "
@@ -2251,6 +2277,7 @@ class ConfigIdeCommand(Command):
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         from devcapsule.configuration.derivation import load_state
         if arguments.recommended:
+            _check_recommendation_options(arguments, arguments.ide)
             from devcapsule.configuration import owner_commands
             print(owner_commands.recommend(_project_context(context).start_path(), "ide", arguments.ide,
                                            because=arguments.because, preview=arguments.preview))
@@ -2337,6 +2364,8 @@ def _change_checkout_software(context: object | None, change: str, capabilities:
             selection.without.discard(declared[name])
         else:
             if name in required and not offered:
+                if change == "omit":
+                    raise ProjectConfigurationError(f"Required capability {name!r} cannot be omitted.")
                 reason = capability_reasons(manifest).get(declared.get(name, name), "")
                 raise ProjectConfigurationError(
                     f"Required capability {name!r} cannot be omitted: the project requires it"
@@ -2361,13 +2390,10 @@ def _scope(arguments: argparse.Namespace) -> str | None:
     return "required" if arguments.required else "offered" if arguments.offered else None
 
 
-def _add_scope_options(parser: argparse.ArgumentParser, *, subject: str, because: bool) -> None:
+def _add_scope_options(parser: argparse.ArgumentParser, *, required: str, offered: str, because: bool) -> None:
     """Declare ``--required`` and ``--offered`` with their companions on a command that also edits the project."""
-    parser.add_argument("--required", action="store_true",
-                        help=f"For everyone on the project: {subject} every checkout must have.")
-    parser.add_argument("--offered", action="store_true",
-                        help=f"For everyone on the project: {subject} that is nice to have; every checkout gets it "
-                             "unless its developer leaves it out.")
+    parser.add_argument("--required", action="store_true", help=required)
+    parser.add_argument("--offered", action="store_true", help=offered)
     if because:
         parser.add_argument("--because", metavar="REASON",
                             help="With --required or --offered: the reason a developer reads.")
@@ -2387,7 +2413,8 @@ class ConfigAddCommand(Command):
         parser.add_argument("capabilities", metavar="CAPABILITY", nargs="+")
         parser.add_argument("--unverified", action="store_true", dest="allow_unverified",
                             help="Accept a combination the matrix has not validated; the record says so.")
-        _add_scope_options(parser, subject="software", because=True)
+        _add_scope_options(parser, required="Require this software on every checkout.",
+                           offered="Include this software unless a developer leaves it out.", because=True)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -2400,7 +2427,7 @@ class ConfigAddCommand(Command):
         print(owner_commands.edit_capabilities(
             _project_context(context).start_path(), "require" if scope == "required" else "offer",
             arguments.capabilities, because=arguments.because, preview=arguments.preview,
-            allow_unverified=arguments.allow_unverified))
+            allow_unverified=arguments.allow_unverified, declared_as=scope))
         return 0
 
 
@@ -2415,7 +2442,8 @@ class ConfigRemoveCommand(Command):
         parser.add_argument("capabilities", metavar="CAPABILITY", nargs="+")
         parser.add_argument("--unverified", action="store_true", dest="allow_unverified",
                             help="Accept a combination the matrix has not validated; the record says so.")
-        _add_scope_options(parser, subject="software", because=False)
+        _add_scope_options(parser, required="Remove a project requirement.",
+                           offered="Remove a project offer.", because=False)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -2478,10 +2506,12 @@ class ConfigUseCommand(Command):
         from devcapsule.configuration.capability_commands import configure
         from devcapsule.configuration.manifest_document import Recommendations
         if arguments.recommended:
+            _check_recommendation_options(arguments, arguments.component)
             from devcapsule.configuration import owner_commands
             print(owner_commands.recommend(
                 _project_context(context).start_path(), arguments.capability,
-                "none" if arguments.component == "default" else arguments.component, preview=arguments.preview))
+                "none" if arguments.component == "default" else arguments.component, preview=arguments.preview,
+                provider_only=True))
             return 0
         _refuse_project_options(arguments, "--recommended")
         root, manifest = manifest_for(_project_context(context).start_path())
@@ -2554,7 +2584,7 @@ class ConfigGroup(Group):
                 ("add | remove --offered", "Nice to have: every checkout gets it unless its developer removes it."),
                 ("set | ide | use --recommended", "A suggestion each developer may change."),
                 ("authorize --recommended", "A suggested host access; it still needs each developer's consent."),
-                ("forget NAME --recommended", "Remove the project's recommendation."),
+                ("forget NAME --recommended", "Clear an IDE, resource or host access recommendation."),
             )),
         )
 
