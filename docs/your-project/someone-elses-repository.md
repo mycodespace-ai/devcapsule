@@ -41,7 +41,7 @@ in the base and the session-wide selection are planned for the next slice.
 Name nothing and the source is still wrapped, with its build unsettled: the
 `AGENTS.md` tells the agent to find out with you, from the source's own
 files, before assuming. The IDE is recommended separately,
-`devcapsule project config recommend ide java-ide`, as for any project.
+`devcapsule project config ide java-ide --recommended`, as for any project.
 
 ## Learning or changing
 

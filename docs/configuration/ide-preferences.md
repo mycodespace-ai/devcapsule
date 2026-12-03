@@ -83,7 +83,7 @@ directory with `state adopt`:
 devcapsule project state adopt --from "$HOME/.devcapsule-profiles/pycharm/config" pycharm/config
 ```
 
-How `bind`, `state adopt`, and `unbind` behave:
+How `bind`, `state adopt`, and `forget` behave:
 
 - **Direct mount, no copy:** both `config bind <slot> host-directory:PATH` and
   `state adopt --from PATH <slot>` mount `PATH` directly read-write inside the
@@ -96,10 +96,10 @@ How `bind`, `state adopt`, and `unbind` behave:
   can also pass `--bind <slot> host-directory:PATH` during `devcapsule project
   init` (there is no `--bind` flag on `project run`).
 - **One source per slot:** a slot cannot be both configuration-bound and
-  adopted at the same time. Run `config unbind <slot>` before changing between
+  adopted at the same time. Run `config forget <slot>` before changing between
   these two methods. `config bind` prints the slot's sensitivity and
   concurrency rule on standard error when recording the binding.
-- **Return to managed storage:** run `devcapsule project config unbind <slot>`
+- **Return to managed storage:** run `devcapsule project config forget <slot>`
   to clear either a `config bind` or a `state adopt` entry. Your external host
   directory stays untouched, and the next launch uses the checkout's private
   managed directory again. Unbinding does not copy external files back into

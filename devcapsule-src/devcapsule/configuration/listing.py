@@ -583,5 +583,5 @@ def _value_rows(manifest: Mapping[str, Any], checkout: Mapping[str, Any], projec
             rows.append(ListingRow("value", name, "unset", "project (optional)"))
     for name in sorted(set(raw_values) - set(declarations) - set(LAUNCHER_VALUE_NAMES) - aliases):
         rows.append(ListingRow("value", name, repr(raw_values[name]), "checkout", "not declared by this project",
-                               _command(project, "set", name, "default")))
+                               _command(project, "forget", name)))
     return rows

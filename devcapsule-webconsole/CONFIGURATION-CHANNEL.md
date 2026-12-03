@@ -39,15 +39,16 @@ names the project.
 
 - **Recorded at once**, with the command's own validation and output, when
   the verb keeps the checkout's own choices or narrows what the next launch
-  reaches: `ide`, `add`, `omit`, `restore`, `use`, `set`, `deny`, literal `env set NAME VALUE`,
-  `env unset`, `unbind`, `trust withdraw`, `docker-args clear`. Explicit
+  reaches: `ide`, `add`, `remove`, `use`, `set`, `deny`, literal `env set NAME VALUE`,
+  `env unset`, `trust withdraw`, `docker-args clear`. Explicit
   secure authorizations also apply: `network bridge|none`, `docker-daemon
   none`, and `development-sudo|host-browser|host-x11|ssh-proxy false|none`.
   `github-ssh`, the retired name of `ssh-proxy`, is taken the same way.
 - **Deferred** when the verb widens what the next launch reaches:
   `authorize`, `trust accept`, `bind`, `forget`, `docker-args set`, and
-  `env set` forms other than an explicit literal value. `forget` can restore
-  workstation vendor trust after removing a download denial. `env set --from-host` exposes
+  `env set` forms other than an explicit literal value. `forget` takes any
+  kind of answer, and forgetting a denial can restore a workstation grant or
+  vendor trust, so every `forget` is deferred. `env set --from-host` exposes
   the named host variable at the next launch. Abbreviated options also
   require confirmation. Literal values starting with `-` are conservatively
   deferred. Anything running
@@ -58,7 +59,15 @@ names the project.
   or with `devcapsule project config console apply|discard ID`.
 - **Refused**, with the reason, for anything else: a read-only verb, a
   workstation default, an owner's command, an unknown verb, a malformed
-  document.
+  document. A request that would edit the project's shared files is refused
+  whatever its verb: `set`, `forget`, `ide`, `add`, `remove`, `use` or
+  `authorize` with `--required`, `--offered` or `--recommended`, before the option terminator `--`, in any
+  abbreviation, and `env add` and `env remove`.
+
+`omit`, `restore` and `unbind` are the earlier spellings of `remove`, `add`
+and `forget`. A console built into an earlier image asks with them, and a
+request kept for confirmation before an upgrade holds them. The launcher
+reads them as before: `omit`, `restore` and `unbind` are recorded at once.
 
 Adding a capability records a selection. Vendor consent still applies at the
 next launch. Capability rows use the kind `capability`; only the IDE row uses

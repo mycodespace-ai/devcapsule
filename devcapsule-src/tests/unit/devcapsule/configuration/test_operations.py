@@ -309,7 +309,7 @@ def test_initialize_project_does_not_offer_the_default_agent_the_project_already
             {"offer": ("claude-code-agent",)},
             "claude-code-download",
             "Omit offered capability 'claude-code-agent' (at init, name the capabilities to offer with '--offer', "
-            "or '--offer none'; on an initialized checkout, 'devcapsule project config omit claude-code-agent') "
+            "or '--offer none'; on an initialized checkout, 'devcapsule project config remove claude-code-agent') "
             "or authorize",
         ),
         (
