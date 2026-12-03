@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-02. RC5 is published; the downloaded executable verified clean-cache Ubuntu archive `.deb` acquisition for Xfce Terminal and `static-web` profile initialization. Release acceptance remains open.
+Updated 2026-12-03. RC6 preflight passed at `12ed099c` (`644 passed, 26 skipped`) and awaits `4PR-9-release-0.3.1` merge to `main` before tagging `v0.3.1-rc6`. RC5 is published; release acceptance remains open.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -13,6 +13,12 @@ Update this file as decisions and evidence arrive. Chat highlights changes
 and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
+
+## RC6 preflight — 2026-12-03
+
+Since `v0.3.1-rc5` (`b0eeb374`), [PR #84](https://github.com/mycodespace-ai/devcapsule/pull/84) (`12ed099cc02d45fcd895252ef28b24d523d5917f`, reviewed in [PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85) and [PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86)) merged into `release-0.3.1`, reorganizing `devcapsule project config` into eleven purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) with a rendered syntax diagram in `docs/reference/project-config-syntax.svg` (alongside the post-RC5 [Debian base and package-channel idea](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) at `b62ffdeb`).
+
+**Pre-candidate verification.** On release commit `12ed099cc02d45fcd895252ef28b24d523d5917f`, `nox -s integration` passed (`644 passed, 26 skipped in 249.00s`), including `test_project_config_cli.py`, `test_config_syntax_diagram_script.py`, and live Docker `test_all_supported_components_instantiate_live_capsule` (recorded in [test-runs.json](test-runs.json)). Throwaway copy `4PR-9-release-0.3.1` merges cleanly into `main` (`6377f785`) without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. Once the owner merges `4PR-9-release-0.3.1` into `main`, tag `12ed099cc02d45fcd895252ef28b24d523d5917f` as `v0.3.1-rc6`.
 
 ## RC5 preflight — 2026-12-01
 
