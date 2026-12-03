@@ -55,23 +55,24 @@ Update capabilities with CLI commands so the manifest and platform lock stay
 synchronized:
 
 ```bash
-devcapsule project config require 'java>=21' --because "the build targets Java 21"
-devcapsule project config offer browser-automation --because "needed for UI integration tests"
-devcapsule project config offer codex-agent --because "optional Codex instructions in AGENTS.md"
-devcapsule project config drop browser-automation
+devcapsule project config add 'java>=21' --required --because "the build targets Java 21"
+devcapsule project config add browser-automation --offered --because "needed for UI integration tests"
+devcapsule project config add codex-agent --offered --because "optional Codex instructions in AGENTS.md"
+devcapsule project config remove browser-automation --offered
 ```
 
-- **Required capabilities (`require`)** apply to every checkout and accept an
+- **Required capabilities (`add --required`)** apply to every checkout and accept an
   optional `NAME>=VERSION` minimum. Contributors cannot omit them (the one
   per-launch departure is `project run --ide IDE --force` when a project
   requires an IDE; see [Capabilities and
   components](../configuration/capabilities.md#a-required-ide)).
-- **Offered capabilities (`offer`)** are included by default, and any developer
-  can omit them on their checkout with `devcapsule project config omit CAPABILITY`.
+- **Offered capabilities (`add --offered`)** are nice to have: they are included
+  by default, and any developer can leave them out of their checkout with
+  `devcapsule project config remove CAPABILITY`.
 
-Add `--preview` to `require`, `offer`, `drop`, or `recommend` to validate the
-change without writing it. IDE choices are personal: use `config recommend ide
-IDE` for a team default.
+Add `--preview` to any command that carries `--required`, `--offered` or
+`--recommended` to validate the change without writing it. IDE choices are
+personal: use `config ide IDE --recommended` for a team default.
 
 ## Environment inputs and declared values
 
@@ -79,11 +80,11 @@ Declare the environment variables your application or test suite expects—names
 and reasons only, never secret values:
 
 ```bash
-devcapsule project config require env DATABASE_URL --because "API integration tests connect to PostgreSQL"
-devcapsule project config offer env LOG_LEVEL --because "overrides default info logging"
+devcapsule project config env add DATABASE_URL --required --because "API integration tests connect to PostgreSQL"
+devcapsule project config env add LOG_LEVEL --offered --because "overrides default info logging"
 ```
 
-Remove a declaration with `devcapsule project config drop env LOG_LEVEL`.
+Remove a declaration with `devcapsule project config env remove LOG_LEVEL`.
 Contributors supply values with `devcapsule project config env set NAME`;
 that command prompts for a hidden value.
 
@@ -95,8 +96,8 @@ variable stops launch with exit status `3`.
 Projects can also declare typed non-secret configuration values (`string`,
 `integer`, `boolean`, `memory-size`) under `[configuration.values."..."]`.
 `required` defaults to `false`. A `recommended` value supplies the default
-unless the checkout overrides or omits it. `config set NAME default` accepts
-that recommendation; it fails if no recommendation exists. See
+unless the checkout overrides or omits it. `config forget NAME` returns a
+checkout to that recommendation. See
 [Resource limits](../configuration/resource-limits.md#values-a-project-declares).
 
 ## Recommendations versus permissions
@@ -104,11 +105,11 @@ that recommendation; it fails if no recommendation exists. See
 A project owner can record defaults and advice in `.devcapsule/devcapsule.toml`:
 
 ```bash
-devcapsule project config recommend ide frontend-ide
-devcapsule project config recommend frontend-ide codium
-devcapsule project config recommend memory 6G --because "integration tests need more memory"
-devcapsule project config recommend cpus 2
-devcapsule project config recommend network host --because "local OAuth callbacks target localhost:8080"
+devcapsule project config ide frontend-ide --recommended
+devcapsule project config use frontend-ide codium --recommended
+devcapsule project config set memory 6G --recommended --because "integration tests need more memory"
+devcapsule project config set cpus 2 --recommended
+devcapsule project config authorize network host --recommended --because "local OAuth callbacks target localhost:8080"
 ```
 
 How DevCapsule treats recommendations:

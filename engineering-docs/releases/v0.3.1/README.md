@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-01. RC5 preflight passed at `b0eeb374` (`471 passed, 19 skipped`) and awaits `4PR-8-release-0.3.1` merge to `main` before tagging `v0.3.1-rc5`. RC4 is published; release acceptance remains open.
+Updated 2026-12-03. RC6 preflight passed at `12ed099c` (`644 passed, 26 skipped`) and awaits `4PR-9-release-0.3.1` merge to `main` before tagging `v0.3.1-rc6`. RC5 is published; release acceptance remains open.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -14,6 +14,12 @@ and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
 
+## RC6 preflight — 2026-12-03
+
+Since `v0.3.1-rc5` (`b0eeb374`), [PR #84](https://github.com/mycodespace-ai/devcapsule/pull/84) (`12ed099cc02d45fcd895252ef28b24d523d5917f`, reviewed in [PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85) and [PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86)) merged into `release-0.3.1`, reorganizing `devcapsule project config` into eleven purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) with a rendered syntax diagram in `docs/reference/project-config-syntax.svg` (alongside the post-RC5 [Debian base and package-channel idea](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) at `b62ffdeb`).
+
+**Pre-candidate verification.** On release commit `12ed099cc02d45fcd895252ef28b24d523d5917f`, `nox -s integration` passed (`644 passed, 26 skipped in 249.00s`), including `test_project_config_cli.py`, `test_config_syntax_diagram_script.py`, and live Docker `test_all_supported_components_instantiate_live_capsule` (recorded in [test-runs.json](test-runs.json)). Throwaway copy `4PR-9-release-0.3.1` merges cleanly into `main` (`6377f785`) without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. Once the owner merges `4PR-9-release-0.3.1` into `main`, tag `12ed099cc02d45fcd895252ef28b24d523d5917f` as `v0.3.1-rc6`.
+
 ## RC5 preflight — 2026-12-01
 
 Since `v0.3.1-rc4` (`b32ab2fa`), three pull requests merged into `release-0.3.1`:
@@ -21,7 +27,7 @@ Since `v0.3.1-rc4` (`b32ab2fa`), three pull requests merged into `release-0.3.1`
 - [PR #80](https://github.com/mycodespace-ai/devcapsule/pull/80) (`4e837df4`, reviewed in [PR #81](https://github.com/mycodespace-ai/devcapsule/pull/81)): adds `devcapsule project init --profile static-web` and `project init` slot value queries (`help`, `list`, `?`).
 - [PR #82](https://github.com/mycodespace-ai/devcapsule/pull/82) (`b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`): sends `User-Agent: DevCapsule-artifact-acquisition` in `acquire_artifact`, fixing `HTTP Error 403: Forbidden` on clean-cache Ubuntu archive `.deb` downloads (`xfce4-terminal`, `graphviz`; see [bug record](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md)).
 
-**Pre-candidate verification.** On release commit `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`, `nox -s integration` passed (`471 passed, 19 skipped in 144.54s`), including `test_all_supported_components_instantiate_live_capsule` (live Docker Xfce Terminal, Graphviz `16.1.1`, Antigravity CLI `1.5.20`, .NET SDK `11.0.100`, and Playwright; recorded in [test-runs.json](test-runs.json)). Throwaway copy `4PR-8-release-0.3.1` carries `release-0.3.1` cleanly into `main` without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. Once the owner merges `4PR-8-release-0.3.1` into `main`, tag `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea` as `v0.3.1-rc5`.
+**Pre-candidate verification.** On release commit `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`, `nox -s integration` passed (`471 passed, 19 skipped in 144.54s`), including `test_all_supported_components_instantiate_live_capsule` (live Docker Xfce Terminal, Graphviz `16.1.1`, Antigravity CLI `1.5.20`, .NET SDK `11.0.100`, and Playwright; recorded in [test-runs.json](test-runs.json)). [PR #83](https://github.com/mycodespace-ai/devcapsule/pull/83) (`4PR-8-release-0.3.1`) merged cleanly into `main` at `6377f785` without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. The candidate history below records `v0.3.1-rc5` publication.
 
 ## RC4 preflight — 2026-11-27
 
@@ -250,6 +256,14 @@ decision here, never a silent replacement.
   final tag; delivery verified.
 
 ## Candidates
+
+### RC5 — published 2026-12-02
+
+[RC5 prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc5) · [Publication workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/46779985363).
+
+The annotated tag `v0.3.1-rc5` points to `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`, validated locally with 471 integration passes and 19 skips. Remote `main` at `6377f785` ([PR #83](https://github.com/mycodespace-ai/devcapsule/pull/83)) contains the candidate and the matching passing run; the release gate reported zero unintegrated commits. Hosted source tests passed `3,472 passed, 514 deselected, 1 xfailed, 1 xpassed`, and hosted packaging integration passed `479 passed, 10 skipped, 1 deselected` against the built PEX.
+
+All three public assets were downloaded into `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc5`. `devcapsule.pex.sha256` and `release-manifest.json` match executable SHA-256 `3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f`, reporting `0.3.1rc5`, build `v0.3.1-rc5`, and source `b0eeb374…`. With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded executable initialized a `static-web` starter project (`--profile static-web` and `--profile '?'`) and downloaded all 13 `xfce4-terminal` Ubuntu archive `.deb` packages from scratch to build `devcapsule-local-xfce4-terminal:c6b6f7c74c8439217cd4`, closing [the Ubuntu archive HTTP 403 bug](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md).
 
 ### RC4 — published 2026-11-28
 

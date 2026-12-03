@@ -6,7 +6,9 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
-RC5 source at `b0eeb374` adds `project init --profile static-web` and slot value queries (`help`, `list`, `?`), refreshes Antigravity CLI to `1.5.20` (`embedded-37`), and sends an explicit `User-Agent` header during artifact acquisition so Ubuntu archive `.deb` packages download again on clean caches.
+RC6 source at `12ed099c` replaces the 22 alphabetical `project config` subcommands with 11 purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) and adds the rendered `project-config-syntax.svg` syntax diagram while keeping the earlier spellings accepted under `--help --advanced`.
+
+RC5 was published on 2026-12-02 at `b0eeb374`. It adds `project init --profile static-web` and slot value queries (`help`, `list`, `?`), refreshes Antigravity CLI to `1.5.20` (`embedded-37`), and sends an explicit `User-Agent` header during artifact acquisition so Ubuntu archive `.deb` packages download again on clean caches (verified on the downloaded executable).
 
 RC4 was published on 2026-11-28 at `b32ab2fa`. The downloaded executable passed the live .NET SDK integration test.
 
@@ -19,6 +21,8 @@ Graphviz is also added after RC3 through PR #56 for the next candidate.
 The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linux-amd64 component pins to embedded-36, and lets the `ssh-proxy` authorization select a host key. Existing `github-ssh` authorizations remain readable.
 
 ## New
+
+- **A `project config` you can read at a glance.** `devcapsule project config --help` now groups eleven commands under what they are for: see, settings, software, host access with its security implications, and the project. `config show --choices` lists every name you can choose with the values it permits, and `config show --choices NAME` says what a host access exposes and prints each command. One verb removes an answer of any kind: `config forget NAME`. Software is `config add` and `config remove`. The same commands write the project's shared files with a scope option: `add graphviz --required`, `add graphviz --offered` (nice to have), `set memory 6G --recommended`, `ide python-ide --recommended`, `authorize network host --recommended --because "..."`. A name given to the wrong command is answered with the right one. The earlier spellings `omit`, `restore`, `unbind`, `require`, `offer`, `drop` and `recommend` are still accepted; `config --help --advanced` lists each with its replacement. The [CLI reference](../../../docs/reference/cli.md#devcapsule-project-config) draws the eleven commands as one [syntax diagram](../../../docs/reference/project-config-syntax.svg).
 
 - **Project initialization profiles and slot queries.** `devcapsule project init --profile static-web` initializes a static HTML/CSS/JavaScript starter project (`site/`, local preview script, Playwright verification script, and project instructions), offers all supported AI coding agents, and recommends `network host` and `host-browser`. Passing `help`, `list`, or `?` to `--profile`, `--ide`, `--require`, `--offer`, `--platform`, `--agent`, or `--network` lists the valid choices and exits `0` without writing files. Merged through PR #80 (reviewed in PR #81). See [Start a new project](../../../docs/your-project/new-project.md).
 

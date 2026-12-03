@@ -5,6 +5,9 @@ Owner: maintenance, transferred from presentations by explicit product-owner dir
 Status: RC4 scope implemented and reviewed in PR #52, with review PRs #53 and #54 merged into it; merged into `release-0.3.1` at `3a5aea22` on 2026-11-17. Documentation follow-up is reviewed in PR #55, awaiting owner integration. All implementation choices are answered. Broader CLI changes remain scheduled after 0.3.1.
 Release scope: RC4 gets the help bug fix and presentations cleanup; broader CLI cleanup follows 0.3.1.
 The exact next release number remains undecided.
+On 2026-12-02 the owner assigned the vocabulary inside `project config` to maintenance as its own item;
+see [the `project config` command line](../wip/2026-09-18-maintenance/2026-12-02-project-config-command-line.md).
+The tree move below applies to that vocabulary unchanged, and the earlier spellings it keeps are removed with it.
 
 Author reread and Claude `claude-fable-5-2` review completed on 2026-11-17.
 See the [review assessment](../wip/2026-11-16-presentations/evidence/2026-11-17-cli-work-order-review.md).

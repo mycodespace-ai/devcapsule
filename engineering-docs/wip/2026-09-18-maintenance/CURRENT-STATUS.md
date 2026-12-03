@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-01 on `release-0.3.1`; PR #82 merged at `b0eeb374`, RC5 preflight integration passed (`471 passed, 19 skipped`), and `4PR-8-release-0.3.1` is prepared for owner merge into `main` before tagging `v0.3.1-rc5` on `b0eeb374`.
+State: active 2026-12-03 on `release-0.3.1`; PR #84 merged at `12ed099c`, RC6 preflight integration passed (`644 passed, 26 skipped`), and `4PR-9-release-0.3.1` is prepared for owner merge into `main` before tagging `v0.3.1-rc6` on `12ed099c`.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -14,10 +14,148 @@ Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix
 
 
 
-Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-8-release-0.3.1` for RC5 main propagation); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-9-release-0.3.1` for RC6 main propagation; `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC6 preflight and main propagation — 2026-12-03
+
+The owner merged [PR #84](https://github.com/mycodespace-ai/devcapsule/pull/84) (`ws-maintenance/config-cli`, reviewed in [PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85) and [PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86)) into `release-0.3.1` at `12ed099cc02d45fcd895252ef28b24d523d5917f` and directed starting the next release candidate (`v0.3.1-rc6`).
+
+- Do not merge `main` onto `release-0.3.1` (`WORKFLOW.md` topic 11.2 rule 8); `0` waiting mail; `17` standing open `maintenance` bug records on `origin/main` reviewed at session start.
+- Pre-candidate `nox -s integration` passed on `12ed099cc02d45fcd895252ef28b24d523d5917f`: **`644 passed, 26 skipped in 249.00s`**, including `test_project_config_cli.py` (78 cases), `test_config_syntax_diagram_script.py` (95 CLI grammar checks; 7 `dot` cases skipped where host Graphviz is absent), and `test_all_supported_components_instantiate_live_capsule` (live Docker Xfce Terminal, Graphviz `16.1.1`, Antigravity CLI `1.5.20`, .NET SDK `11.0.100`, and Playwright). Recorded in [test-runs.json](../../releases/v0.3.1/test-runs.json), [release overview](../../releases/v0.3.1/README.md), and [changelog.md](../../releases/v0.3.1/changelog.md).
+- Throwaway branch `4PR-9-release-0.3.1` at `release-0.3.1`'s tip merges cleanly into `origin/main` (`6377f785`) with zero conflicts and zero reconciliation commits (Release Policy rule 8), keeping `main` at `0.3.2.dev0`.
+- Planned next step: after the owner merges `4PR-9-release-0.3.1` into `main`, fetch `origin/main`, verify ancestry and `release-protocol.py` (`0` unintegrated commits), tag `12ed099cc02d45fcd895252ef28b24d523d5917f` as `v0.3.1-rc6`, push the tag, and verify the published `v0.3.1-rc6` assets.
+
+## The `project config` command line — 2026-12-02
+
+Owner instruction of 2026-12-02: make `devcapsule project config` easy to
+read for three tasks: a setting, a host access with its security
+implications, and software for the checkout, as a requirement and as an
+offer. The owner directed the implementor to decide the grammar with Codex
+GPT-6.2 Astra, and named Codex as the Pair Review partner. The slice is on
+`ws-maintenance/config-cli`, forked from `release-0.3.1` at `b62ffdeb`.
+[The slice record](2026-12-02-project-config-command-line.md) holds the
+grammar, the mapping, the decisions and the judgments for the owner.
+
+- The design consultation ran read-only in the review worktree. Its
+  [brief](evidence/2026-12-02-config-cli/design-consult-brief.md) and
+  [report](evidence/2026-12-02-config-cli/design-consult-report.md) are
+  kept. The report moved consent back to its own verb, discovery to
+  `show --choices`, and the scope words to `--required`, `--offered` and
+  `--recommended`.
+- The help of `config` is grouped by purpose: 11 ordinary commands, from 22
+  in alphabetical order. `--help --advanced` adds five commands and the
+  seven earlier spellings with their replacements.
+- `forget` removes an answer of any kind. `add` and `remove` change
+  software. `--required`, `--offered` and `--recommended` on the same
+  commands replace `require`, `offer`, `drop` and `recommend`.
+- The console channel refuses a request that would edit the project's
+  shared files, whatever its verb, and does not run one kept before the
+  upgrade.
+- Synchronization: `main` differs from the release in the version stamp,
+  one CI test and `docs/versions.yaml`. The release ref is not
+  synchronized. The slice keeps the release baseline.
+- The owner's two `.devcapsule` edits and the `website` gitlink are left
+  out of every commit.
+- [PR #84](https://github.com/mycodespace-ai/devcapsule/pull/84) into
+  `release-0.3.1`, opened at `f05b1eac`. Gate passed: `3544 passed, 567
+  deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, executable
+  built and smoked, documentation contract on 250 pages, web console
+  `498 passed`. Local command-line integration: `292 passed`, 53 of them
+  new. The web console session first failed two launcher-contract tests;
+  the last commit names the earlier verbs apart on both sides.
+- Pair Review, round 0: Codex GPT-6.2 Astra reviewed PR #84 at `676b9081`
+  and opened [PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85).
+  The implementor read its diff, ran its tests in the review worktree
+  (`211` focused unit, `317` integration, 0 breaches) and ran the reviewed
+  discovery inside a running capsule. Accepted at `f8506fa6` without a
+  round; the
+  [assessment](https://github.com/mycodespace-ai/devcapsule/pull/85#pullrequestreview-6144016338)
+  is on the pull request. Merged at `a1a8acba`. The slice record lists
+  what the review changed.
+- Gate on the merged branch `a1a8acba`: passed. `3551 passed, 592
+  deselected, 1 xfailed, 1 xpassed`, 0 convention breaches, `mypy` over
+  384 files, executable built and smoked, documentation contract on 250
+  pages, web console `511 passed`. Local command-line integration:
+  `317 passed`. No Docker-marked or end-to-end test ran, and no capsule
+  was launched.
+- The syntax diagram, an owner instruction of 2026-12-02 after the Pair
+  Review settled: "use graphviz to generate a syntax diagram for the new
+  config options, and also generate a .svg file with the rendered dot".
+  `devcapsule-src/scripts/config_syntax_diagram.py` holds the grammar of
+  the 11 ordinary commands as twenty synopses and writes
+  [`project-config-syntax.dot`](../../../docs/reference/project-config-syntax.dot)
+  and
+  [`project-config-syntax.svg`](../../../docs/reference/project-config-syntax.svg)
+  in `docs/reference/`. The command reference shows the image. Project
+  scope is orange. The `build` and `tests` sessions check that both files
+  are what the grammar gives. The slice record has the section and its
+  judgments.
+- Pair Review of the diagram: Codex GPT-6.2 Astra reviewed it at
+  `2516769e` and opened
+  [PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86). Round 0
+  found that a preview was drawn as a write and that the project's `set`
+  and `forget` took any name; it made the rendering whole or absent, and
+  moved the comparisons with the program to the integration suite. Its
+  drawing was truer and harder to read. The implementor sent it back with
+  [a round brief](evidence/2026-12-02-config-cli/review-round-1-diagram.md)
+  of eight changes. Round 1 restored one track for each use and orange
+  for project scope. Accepted at `895e6319` after one round, merged at
+  `e7b65462`. The owner remarked during the round that the task ran long;
+  the implementor closed it without a further round.
+- Gate on the merged branch `e7b65462`, with the diagram: passed. `3562
+  passed, 694 deselected, 1 xfailed, 1 xpassed`, 0 convention breaches,
+  `mypy` over 387 files, executable built and smoked, documentation
+  contract on 250 pages, web console `511 passed`. The diagram's
+  integration file, run locally with Graphviz 16.1.2: `102 passed`; it
+  runs the grammar's command lines against the real program. No
+  Docker-marked or end-to-end test ran.
+- Planned next step: the owner reviews and merges PR #84, or retargets it
+  to `main`. After the merge, maintenance propagates it with the next
+  `4PR-NNN-release-0.3.1` before a candidate tag, and adds the pre-candidate
+  integration run on the new revision to `test-runs.json`.
+
+### Open Threads (`project config` command line — 2026-12-02)
+
+- **Awaiting the human:** the target of the pull request, `release-0.3.1`
+  as opened or `main`; and whether the earlier spellings stay accepted
+  until their legacy tests are refurbished, which departs from the ruling
+  of 2026-11-17. Both are stated in the slice record.
+- **Proposals not implemented, the diagram:** a second diagram for the
+  advanced commands; tracks generated from the parsers, which do not hold
+  the rules of each command's `run`; a freshness check that renders again,
+  which needs Graphviz on every checker.
+- **Proposals not implemented:** removal of the earlier spellings with the
+  fourteen legacy test files that call them; `project init` and `project
+  run` aligned with this grammar; `show --choices --json`; a visible
+  `recover`. From the review: a top-level `config`, and a separate
+  refactor of the host reads and decisions that remain in the command
+  entry layers.
+- **Unresolved, small:** the refusal of an ambiguous `forget` points to
+  `set NAME default` and `unbind NAME`, both earlier spellings. The slice
+  that removes them gives `forget` its own way to name the answer.
+- **Deliberately not preserved:** the session scratch project under the
+  scratchpad, and the Codex JSONL streams of the consultation and the
+  review. The review worktree `~/worktrees/maintenance-review` stays, on
+  the merged branch `ws-maintenance/config-cli-review`.
+
+## RC5 published — 2026-12-02
+
+[PR #83](https://github.com/mycodespace-ai/devcapsule/pull/83) (`4PR-8-release-0.3.1`) merged into `main` at `6377f785`. Maintenance verified `origin/main` ancestry and `release-protocol.py` (`0` unintegrated commits, `main` preserved at `0.3.2.dev0`), tagged `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea` as `v0.3.1-rc5`, and pushed the tag.
+
+- [Publication run 46779985363](https://github.com/mycodespace-ai/devcapsule/actions/runs/46779985363) succeeded in `8m36s` (`3,472` hosted unit passes; `479 passed, 10 skipped, 1 deselected` hosted packaging integration passes) and published [prerelease `v0.3.1-rc5`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc5).
+- Downloaded public `devcapsule.pex` (`SHA-256: 3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f`), verified checksum, manifest, and `version --json` (`0.3.1rc5` / `v0.3.1-rc5`).
+- With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded `v0.3.1-rc5` executable initialized `--profile static-web` (`--profile '?'` listed `static-web`) and acquired all 13 `xfce4-terminal` Ubuntu archive `.deb` packages cleanly to build `devcapsule-local-xfce4-terminal:c6b6f7c74c8439217cd4`. Closed [the blocking Ubuntu archive HTTP 403 bug](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md).
+- Recorded the owner's post-RC5 next-major-release idea in [`engineering-docs/pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md`](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) (moving the base family from `ubuntu-24.04` to Debian 13 `trixie`, redistributing DFSG-compliant Debian `main` closures from a DevCapsule-controlled channel, and modeling NVIDIA CUDA on `debian13` via user-consented `local-materialization`).
+- Planned next step: continue release acceptance on the downloaded `v0.3.1-rc5` executable (`SHA-256: 3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f`) and resolve the remaining `0.3.1` items in [the release overview](../../releases/v0.3.1/README.md).
+
+### Open Threads (session pause — 2026-12-02)
+
+- **Awaiting the human:** remaining `0.3.1` release rulings and host-side repository manifest/lock refresh listed in [the 0.3.1 release overview](../../releases/v0.3.1/README.md); next-release triage of [`2026-12-02-debian-base-and-redistributed-package-channel.md`](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) by `project-management`.
+- **Unresolved findings noted for separate catalog triage:** 14 pinned Ubuntu WebKitGTK/GStreamer/libsoup `.deb` URLs in Eclipse's native closure (`eclipse_native_pin.py` and `linux_arm64_pins.py`) return `HTTP 404` on live `archive.ubuntu.com` / `ports.ubuntu.com` due to Ubuntu Noble security package rotation (verified still served with `HTTP 200` on `https://snapshot.ubuntu.com/ubuntu/<TIMESTAMP>/pool/...`).
+- **Deliberately not preserved:** temporary clean-cache smoke directories (`/home/devcapsule/.cache/devcapsule-releases/rc5-clean-smoke` and `/var/tmp/rc5i`, removed after verification) and the standing unstaged `website` raw gitlink diff in this checkout.
 
 ## RC5 preflight and main propagation — 2026-12-01
 
@@ -6591,6 +6729,8 @@ Earlier open-thread history (read against the current scope above):
   release documents and bug records.
 
 ## Workstream Document Index
+
+- [The `project config` command line](2026-12-02-project-config-command-line.md): the grammar of 2026-12-02, its mapping, decisions and judgments; the [design consultation brief](evidence/2026-12-02-config-cli/design-consult-brief.md) and [report](evidence/2026-12-02-config-cli/design-consult-report.md). [PR84.1 Codex review brief](evidence/2026-12-02-config-cli/review-brief.md).
 
 - [Graphviz component implementation and validation](2026-11-18-graphviz-component.md): R-TOOLS-001, offline source build, native amd64/arm64 evidence and PR56 delivery.
 

@@ -17,14 +17,16 @@ from typing import Any
 import pytest
 
 from devcapsule.configuration.console_channel import (
-    DeferredRequest, Disposition, classify, listing_document, parse_deferred, parse_listing, parse_request,
-    read_document, render_deferred, request_id, result_document, statement, write_complete,
+    SHARED_FILES_REFUSAL, DeferredRequest, Disposition, classify, edits_the_project, listing_document,
+    parse_deferred, parse_listing, parse_request, read_document, render_deferred, request_id, result_document,
+    statement, write_complete,
 )
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 
 
 @pytest.mark.parametrize("arguments", [
-    ["ide", "python-ide"], ["add", "claude-code-agent"], ["omit", "browser-automation"],
+    ["ide", "python-ide"], ["add", "claude-code-agent"], ["add", "graphviz", "node"], ["remove", "browser-automation"],
+    ["add", "graphviz", "--unverified"], ["omit", "browser-automation"],
     ["restore", "browser-automation"], ["use", "frontend-ide", "codium"], ["set", "cpus", "2"],
     ["deny", "network"], ["unbind", "home"], ["env", "set", "X", "1"], ["env", "unset", "X"],
     ["trust", "withdraw", "claude-code"], ["docker-args", "clear"],
@@ -33,6 +35,35 @@ def test_a_request_that_keeps_or_narrows_the_checkouts_choices_is_applied_at_onc
     """A verb that records the checkout's own choice, or narrows what the next launch reaches, is applied
     without the host's confirmation, and no reason is given."""
     assert classify(arguments) == (Disposition.APPLY, "")
+
+
+@pytest.mark.parametrize("arguments", [
+    ["add", "graphviz", "--required"], ["add", "graphviz", "--offered", "--because", "diagrams"],
+    ["remove", "graphviz", "--required"], ["remove", "graphviz", "--offered"],
+    ["set", "memory", "6g", "--recommended"], ["ide", "python-ide", "--recommended"],
+    ["use", "frontend-ide", "vscode", "--recommended"], ["forget", "network", "--recommended"],
+    ["authorize", "network", "host", "--recommended", "--because", "services"],
+    ["authorize", "network", "bridge", "--recommended"],
+    ["add", "graphviz", "--req"], ["add", "graphviz", "--off=1"], ["set", "memory", "6g", "--rec"],
+    ["add", "graphviz", "--offered", "--offered"], ["add", "--r", "graphviz"], ["env", "add", "POSTGRES_HOST", "--required"], ["env", "remove", "POSTGRES_HOST"],
+])
+def test_a_request_that_would_edit_the_projects_shared_files_is_refused_whatever_its_verb(arguments: list[str]) -> None:
+    """A checkout verb that carries ``--required``, ``--offered`` or ``--recommended``, spelled out or
+    abbreviated, and ``env add`` and ``env remove``, edit what every developer of the project shares. The
+    console never asks for that: the request is refused, even when its value alone would be applied at once."""
+    assert classify(arguments) == (Disposition.REFUSE, SHARED_FILES_REFUSAL)
+
+
+@pytest.mark.parametrize("arguments", [
+    ["add", "graphviz"], ["set", "memory", "6g"], ["remove", "graphviz", "--unverified"],
+    ["docker-args", "set", "--", "--restart=no"], ["env", "set", "X", "--required"], ["trust", "accept", "--r"],
+    ["set", "a-string", "--", "--recommended"], ["set", "a-string", "--", "--r"],
+    ["add", "--"], ["add", "-r"], [],
+])
+def test_a_request_that_changes_only_the_checkout_does_not_edit_the_project(arguments: list[str]) -> None:
+    """Without a scope option on a verb that takes one, a request is the checkout's own. A Docker option, an
+    environment value or an argument of another verb that resembles a scope option is not one."""
+    assert edits_the_project(arguments) is False
 
 
 @pytest.mark.parametrize("arguments", [
@@ -53,7 +84,7 @@ def test_an_authorization_of_the_secure_value_is_applied_at_once(arguments: list
     ["authorize", "ssh-proxy", "true"], ["authorize", "ssh-proxy", "default"], ["authorize", "ssh-proxy", "id_work"],
     ["authorize", "ssh-proxy", "/keys/of/another/account"], ["authorize", "github-ssh", "true"],
     ["bind", "home", "~/capsule-home"], ["docker-args", "set", "--privileged"], ["forget", "docker-daemon"],
-    ["forget", "claude-code-download"],
+    ["forget", "claude-code-download"], ["forget", "memory"], ["forget", "home"],
     ["env", "set", "HOST_SECRET", "--from-host"], ["env", "set", "HOST_SECRET", "--from-h"], ["env", "set", "X"],
 ])
 def test_a_request_that_can_widen_what_the_launch_reaches_is_deferred(arguments: list[str]) -> None:

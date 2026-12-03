@@ -606,7 +606,7 @@ description = "Hard memory limit applied to the checkout's project container."
 
 A declaration may also supply a typed `recommended` value. Resolution uses it
 when the checkout has neither an explicit value nor an explicit omission;
-`config show` labels it `project-recommended`. `config set NAME default` clears
+`config show` labels it `project-recommended`. `config forget NAME` clears
 the checkout override so the recommendation applies again. These
 ordinary-value defaults never grant host access or authorize downloads.
 

@@ -41,6 +41,15 @@ def check_distribution_version(session: nox.Session) -> None:
     session.run("python", str(VERSION_SCRIPT), "--check")
 
 
+def check_config_syntax_diagram(session: nox.Session) -> None:
+    """Fail when the syntax diagram of ``project config`` in ``docs/reference`` is not what its grammar gives.
+
+    The check compares text and needs no Graphviz; rendering does:
+    ``python scripts/config_syntax_diagram.py``.
+    """
+    session.run("python", str(PROJECT_ROOT / "scripts" / "config_syntax_diagram.py"), "--check")
+
+
 def check_shell_syntax(session: nox.Session) -> None:
     scripts = [
         *sorted((REPO_ROOT / "docker4pycharm").glob("*.sh")),
@@ -179,6 +188,7 @@ def run_typecheck(session: nox.Session) -> None:
         str(VERSION_SCRIPT),
         str(PROJECT_ROOT / "scripts" / "release-manifest.py"),
         str(PROJECT_ROOT / "scripts" / "validate_unittests_follow_conventions.py"),
+        str(PROJECT_ROOT / "scripts" / "config_syntax_diagram.py"),
         str(PROJECT_ROOT / "scripts" / "publish_coverage_numbers_to_pr.py"),
         str(PROJECT_ROOT / "scripts" / "release-protocol.py"),
         str(PROJECT_ROOT / "scripts" / "prepare-promotion.py"),
@@ -370,6 +380,7 @@ def tests(session: nox.Session) -> None:
     install_locked(session)
     check_python_syntax(session)
     check_test_conventions(session)
+    check_config_syntax_diagram(session)
     run_tests(session)
 
 
@@ -586,6 +597,7 @@ def build(session: nox.Session) -> None:
     check_shell_syntax(session)
     run_typecheck(session)
     check_test_conventions(session)
+    check_config_syntax_diagram(session)
     run_tests(session)
     run_smoke(session)
     build_test_pex(session)
