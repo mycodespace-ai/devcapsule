@@ -155,6 +155,18 @@
       "date": "2026-12-03",
       "result": "passed: 644 passed, 26 skipped in 249.00s",
       "evidence": "Pre-rc6 integration run on release-0.3.1 after merging PR #84 (12ed099c, eleven purpose-grouped project config commands with scope options and syntax diagram, reviewed in PRs #85 and #86). All 78 test_project_config_cli cases, 95 CLI grammar checks in test_config_syntax_diagram_script (7 dot-rendering cases skipped where host Graphviz is absent), and the live all-components Xfce Terminal Docker instantiation passed."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "12ed099cc02d45fcd895252ef28b24d523d5917f",
+      "candidate-tag": "v0.3.1-rc6",
+      "candidate-sha256": "792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the built v0.3.1-rc6 PEX, plus local project config CLI smoke on the downloaded public executable",
+      "environment": "GitHub-hosted Ubuntu 24.04 Linux x86-64 runner (workflow run 47110839042) and local Linux x86-64 maintenance capsule with empty DEVCAPSULE_CONFIG_HOME",
+      "operator": "Candidate workflow on v0.3.1-rc6, pushed and verified by Antigravity, Gemini 4 Carbon, for maintenance",
+      "date": "2026-12-03",
+      "result": "passed: 652 passed, 17 skipped, 1 deselected in 257.86s (hosted); downloaded project config CLI smoke passed locally",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/47110839042 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc6. Source unit tests on the hosted runner passed 3,562 passed, 694 deselected, 1 xfailed, 1 xpassed in 117.72s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json; with an empty DEVCAPSULE_CONFIG_HOME, it verified project config --help, show --choices network, add graphviz --offered, set memory 6G --recommended, and forget memory --recommended."
     }
   ]
 }

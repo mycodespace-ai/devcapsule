@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-03 on `release-0.3.1`; PR #84 merged at `12ed099c`, RC6 preflight integration passed (`644 passed, 26 skipped`), and `4PR-9-release-0.3.1` is prepared for owner merge into `main` before tagging `v0.3.1-rc6` on `12ed099c`.
+State: active 2026-12-03 on `release-0.3.1`; `v0.3.1-rc6` (`12ed099c`, SHA-256 `792e87bf…`) is published after PR #87 merged to `main` (`93a05cbe`), and the grouped `project config` CLI is verified on the downloaded executable.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,15 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC6 published — 2026-12-03
+
+[PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87) (`4PR-9-release-0.3.1`) merged into `main` at `93a05cbe`. Maintenance verified `origin/main` ancestry and `release-protocol.py` (`0` unintegrated commits, `main` preserved at `0.3.2.dev0`), tagged `12ed099cc02d45fcd895252ef28b24d523d5917f` as `v0.3.1-rc6`, and pushed the tag.
+
+- [Publication run 47110839042](https://github.com/mycodespace-ai/devcapsule/actions/runs/47110839042) succeeded in `8m7s` (`3,562` hosted unit passes; `652 passed, 17 skipped, 1 deselected` hosted packaging integration passes) and published [prerelease `v0.3.1-rc6`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc6).
+- Downloaded public `devcapsule.pex` (`SHA-256: 792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`), verified checksum, manifest, and `version --json` (`0.3.1rc6` / `v0.3.1-rc6`).
+- With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded `v0.3.1-rc6` executable verified `project config --help`, `config show --choices network`, `config add graphviz --offered`, `config set memory 6G --recommended`, and `config forget memory --recommended`.
+- Planned next step: continue release acceptance on the downloaded `v0.3.1-rc6` executable (`SHA-256: 792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`) and resolve the remaining `0.3.1` items in [the release overview](../../releases/v0.3.1/README.md).
 
 ## RC6 preflight and main propagation — 2026-12-03
 

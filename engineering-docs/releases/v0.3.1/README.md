@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-03. RC6 preflight passed at `12ed099c` (`644 passed, 26 skipped`) and awaits `4PR-9-release-0.3.1` merge to `main` before tagging `v0.3.1-rc6`. RC5 is published; release acceptance remains open.
+Updated 2026-12-03. RC6 is published; the downloaded executable verified the eleven purpose-grouped `project config` commands and scope options. Release acceptance remains open.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -18,7 +18,7 @@ for resumption.
 
 Since `v0.3.1-rc5` (`b0eeb374`), [PR #84](https://github.com/mycodespace-ai/devcapsule/pull/84) (`12ed099cc02d45fcd895252ef28b24d523d5917f`, reviewed in [PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85) and [PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86)) merged into `release-0.3.1`, reorganizing `devcapsule project config` into eleven purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) with a rendered syntax diagram in `docs/reference/project-config-syntax.svg` (alongside the post-RC5 [Debian base and package-channel idea](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) at `b62ffdeb`).
 
-**Pre-candidate verification.** On release commit `12ed099cc02d45fcd895252ef28b24d523d5917f`, `nox -s integration` passed (`644 passed, 26 skipped in 249.00s`), including `test_project_config_cli.py`, `test_config_syntax_diagram_script.py`, and live Docker `test_all_supported_components_instantiate_live_capsule` (recorded in [test-runs.json](test-runs.json)). Throwaway copy `4PR-9-release-0.3.1` merges cleanly into `main` (`6377f785`) without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. Once the owner merges `4PR-9-release-0.3.1` into `main`, tag `12ed099cc02d45fcd895252ef28b24d523d5917f` as `v0.3.1-rc6`.
+**Pre-candidate verification.** On release commit `12ed099cc02d45fcd895252ef28b24d523d5917f`, `nox -s integration` passed (`644 passed, 26 skipped in 249.00s`), including `test_project_config_cli.py`, `test_config_syntax_diagram_script.py`, and live Docker `test_all_supported_components_instantiate_live_capsule` (recorded in [test-runs.json](test-runs.json)). [PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87) (`4PR-9-release-0.3.1`) merged cleanly into `main` at `93a05cbe` without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. The candidate history below records `v0.3.1-rc6` publication.
 
 ## RC5 preflight — 2026-12-01
 
@@ -255,6 +255,14 @@ decision here, never a silent replacement.
   final tag; delivery verified.
 
 ## Candidates
+
+### RC6 — published 2026-12-03
+
+[RC6 prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc6) · [Publication workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/47110839042).
+
+The annotated tag `v0.3.1-rc6` points to `12ed099cc02d45fcd895252ef28b24d523d5917f`, validated locally with 644 integration passes and 26 skips. Remote `main` at `93a05cbe` ([PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87)) contains the candidate and the matching passing run; the release gate reported zero unintegrated commits. Hosted source tests passed `3,562 passed, 694 deselected, 1 xfailed, 1 xpassed`, and hosted packaging integration passed `652 passed, 17 skipped, 1 deselected` against the built PEX.
+
+All three public assets were downloaded into `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc6`. `devcapsule.pex.sha256` and `release-manifest.json` match executable SHA-256 `792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`, reporting `0.3.1rc6`, build `v0.3.1-rc6`, and source `12ed099c…`. With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded executable verified `project config --help` (11 purpose-grouped commands), `config show --choices network`, `config add graphviz --offered`, `config set memory 6G --recommended`, and `config forget memory --recommended`.
 
 ### RC5 — published 2026-12-02
 

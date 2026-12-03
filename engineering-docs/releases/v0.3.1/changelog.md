@@ -6,7 +6,7 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
-RC6 source at `12ed099c` replaces the 22 alphabetical `project config` subcommands with 11 purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) and adds the rendered `project-config-syntax.svg` syntax diagram while keeping the earlier spellings accepted under `--help --advanced`.
+RC6 was published on 2026-12-03 at `12ed099c`. It replaces the 22 alphabetical `project config` subcommands with 11 purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) and adds the rendered `project-config-syntax.svg` syntax diagram while keeping the earlier spellings accepted under `--help --advanced` (verified on the downloaded executable).
 
 RC5 was published on 2026-12-02 at `b0eeb374`. It adds `project init --profile static-web` and slot value queries (`help`, `list`, `?`), refreshes Antigravity CLI to `1.5.20` (`embedded-37`), and sends an explicit `User-Agent` header during artifact acquisition so Ubuntu archive `.deb` packages download again on clean caches (verified on the downloaded executable).
 
