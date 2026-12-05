@@ -19,6 +19,18 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Release records reconciled — 2026-12-05
+
+At the owner's direction, on `release-0.3.1` at `67121fef`, records only.
+
+- Filed [`workflow brief` cannot select the workstream on a release branch](../../bugs/devcapsule/2026-12-05-workflow-brief-fails-on-release-branch.md): owner `workflow-improvements`, target `0.3.1` by the owner's ruling, severity unrated. Sessions on this branch run `workflow brief --workstream maintenance` until it is fixed. Inside the dogfood capsule the command is `devcapsule0`.
+- Filed [The workflow says nothing about gitlinks, and no tooling keeps one consistent](../../bugs/devcapsule/2026-12-05-workflow-is-silent-on-gitlinks.md): owner `workflow-improvements`, no release target, severity unrated. The standing `website` diff in this checkout is a stale local checkout at `3de4a110`, five commits behind the pin `eb253238`; the pin is the same on `release-0.3.1` and `origin/main` and is the tip of the website repository's `main`.
+- Closed [the recursive Docker group zero bug](../../bugs/devcapsule/2026-11-18-recursive-dry-run-rejects-docker-group-zero.md): `origin/main` (`93a05cbe`) contains the fix `e9d6301a`, and the 12 integration cases in `tests/integration/test_recursive_orchestrator.py` passed on this tip.
+- Reconciled [the bug table](../../releases/v0.3.1/bugs.md) to thirteen records, eight closed and five unresolved, and gave [the release overview](../../releases/v0.3.1/README.md) a current remaining-work list that replaces the table of 2026-11-17.
+- Corrected *Planned Next Step* below, which still named the RC4 download.
+- Not done, and why: the `workflow brief` fix belongs to `workflow-improvements`; the blocking project configuration refresh is a host-only write; the Files-page video check needs Chrome on a shipped executable; the two rulings are the owner's.
+- Planned next step: unchanged, release acceptance on the downloaded `v0.3.1-rc6` executable.
+
 ## RC6 published — 2026-12-03
 
 [PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87) (`4PR-9-release-0.3.1`) merged into `main` at `93a05cbe`. Maintenance verified `origin/main` ancestry and `release-protocol.py` (`0` unintegrated commits, `main` preserved at `0.3.2.dev0`), tagged `12ed099cc02d45fcd895252ef28b24d523d5917f` as `v0.3.1-rc6`, and pushed the tag.
@@ -5270,7 +5282,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Continue release acceptance on the exact RC4 download. The release overview lists the remaining validation, documentation and owner decisions before final promotion. Earlier plans below are historical.
+Continue release acceptance on the downloaded `v0.3.1-rc6` executable (`SHA-256: 792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`). [The release overview](../../releases/v0.3.1/README.md) lists the remaining validation, documentation and owner decisions under *Remaining before final 0.3.1 — 2026-12-05*. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits

@@ -1,9 +1,10 @@
 ---
-status: fixed
+status: closed
 severity: minor
 target: 0.3.1
 owner: maintenance
 opened: 2026-11-18
+closed: 2026-12-05
 requirements: [R-PRODUCT-002]
 ---
 
@@ -34,3 +35,11 @@ Main has the same affected implementation. Main propagation remains pending
 release integration; a release-only merge does not close that disposition.
 The old dry-run command's separate positive runtime UID/GID restriction is
 unchanged; this fix does not claim that command supports rootless identity 0:0.
+
+Closed 2026-12-05, validated. The fix merged into `release-0.3.1` through
+PR57 at `e9d6301a` and shipped in `v0.3.1-rc4` onward. `origin/main`
+(`93a05cbe`) contains `e9d6301a`, so the main propagation this record waited
+on is done. On release tip `67121fef`,
+`pytest -m integration tests/integration/test_recursive_orchestrator.py`
+passed all 12 cases inside the owner's capsule; the file is identical on
+`origin/main`.
