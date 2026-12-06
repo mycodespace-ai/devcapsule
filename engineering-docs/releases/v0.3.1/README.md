@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-03. RC6 is published; the downloaded executable verified the eleven purpose-grouped `project config` commands and scope options. Release acceptance remains open.
+Updated 2026-12-05. RC6 is published; the downloaded executable verified the eleven purpose-grouped `project config` commands and scope options. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-05* below is the current list.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -13,6 +13,27 @@ Update this file as decisions and evidence arrive. Chat highlights changes
 and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
+
+## Remaining before final 0.3.1 — 2026-12-05
+
+This list replaces the table of 2026-11-17 under *RC3 preflight and remaining
+work*, which stays as the record of that date. The Graphviz row there is
+done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
+
+| Work | Current evidence / next action |
+|---|---|
+| One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
+| Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting. The configured website URL still returned HTTP 404 on December 5. |
+| Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc6` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. Verify the fixed Files-page video behavior in Chrome on a shipped executable before closing that record. |
+| `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
+| Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
+| All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
+| Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
+
+**Bug tally:** thirteen records target 0.3.1: eight closed and five
+unresolved (one confirmed/blocking, one fixing/major, one confirmed/minor,
+one fixed/untriaged awaiting verification, one confirmed/untriaged). The
+table in [bugs.md](bugs.md) contains all thirteen.
 
 ## RC6 preflight — 2026-12-03
 
