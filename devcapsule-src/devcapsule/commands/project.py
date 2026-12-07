@@ -81,6 +81,7 @@ from devcapsule.launch.pycharm import (
     DockerMode,
     PycharmRunOptions,
     PycharmRunError,
+    current_host_user,
     reject_launcher_owned_docker_options,
     run_pycharm,
 )
@@ -3005,8 +3006,9 @@ class ProjectRunCommand(Command):
         realized = None
         degraded_download = False
         rootless_docker = daemon_is_rootless()
+        host_user = current_host_user()
         selected_sudo = host_access.development_sudo and not arguments.no_recursive_e2e
-        nested_user = runs_as_nested_user(rootless_docker, selected_sudo)
+        nested_user = runs_as_nested_user(rootless_docker, selected_sudo, host_user.uid)
         if isinstance(lock.get("base"), dict) and isinstance(lock.get("materialization"), dict):
             while True:
                 try:
@@ -3043,7 +3045,13 @@ class ProjectRunCommand(Command):
             checkout_runtime_plan = (
                 project_runtime_plan(selected, realized.locked, uid=0, gid=0, user="root")
                 if rootless_docker and not nested_user
-                else project_runtime_plan(selected, realized.locked)
+                else project_runtime_plan(
+                    selected,
+                    realized.locked,
+                    uid=host_user.uid,
+                    gid=host_user.gid,
+                    user=host_user.name,
+                )
             )
             use_image_process = True
             action = "Materialized" if realized.created else "Reused"
@@ -3170,6 +3178,7 @@ class ProjectRunCommand(Command):
                 capsule_platform=lock_platform(lock),
                 rootless_docker=rootless_docker,
                 nested_user=nested_user,
+                host_user=host_user,
             )
         )
         if command_report is not None:
