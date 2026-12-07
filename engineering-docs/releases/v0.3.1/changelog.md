@@ -118,6 +118,10 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
 
 ## Fixed
 
+- **A capsule on rootless Docker no longer runs your session as root.** On a rootless daemon the capsule's session now has your own user and group IDs, through a nested user namespace, so Claude Code starts with its seeded permission mode and no repair of `~/.claude/settings.json` is needed after a restart. The capsule starts with the `SETFCAP` and `SYS_ADMIN` capabilities to do this; a capsule with `development-sudo` keeps the root session. See [Rootless Docker](../../../docs/platforms/linux.md#rootless-docker). Not in a candidate yet.
+
+- **A terminal capsule starts beside a running PyCharm.** `project run --ide xfce4-terminal` was refused with PyCharm's configuration lock when PyCharm ran in another capsule of the same checkout, and otherwise mounted PyCharm's state directories into the terminal's capsule. It now does neither. Not in a candidate yet.
+
 - **Ubuntu archive `.deb` downloads on clean caches.** `acquire_artifact` now
   sends `User-Agent: DevCapsule-artifact-acquisition` instead of Python's
   default `Python-urllib/*` header, which Canonical's CDN on

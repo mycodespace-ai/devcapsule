@@ -19,6 +19,20 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Files-page video bug closed — 2026-12-07
+
+On `release-0.3.1` at `bdbff294`, after the owner merged [PR #88](https://github.com/mycodespace-ai/devcapsule/pull/88) (the records of 2026-12-05).
+
+- Closed [the Files-page video bug](../../bugs/devcapsule/2026-11-10-console-video-opened-from-files-does-not-play.md) at the owner's direction: the owner verified with the published `v0.3.1-rc6` executable that a video file opened from the Files page plays. The record says which close criteria the report did not itemize.
+- [The bug table](../../releases/v0.3.1/bugs.md) and [the release overview](../../releases/v0.3.1/README.md) now count nine closed and four unresolved of thirteen.
+- Mailed `project-management` the item `2026-12-07-maintenance-files-page-renders-html.md` (coordination `81a386ba`) at the owner's direction: a proposed backlog entry, priority `wanted`, that the Files page lets the user view an HTML file rendered. Today the raw route serves HTML as plain text by design, which the owner met on `website/_site/docs/index.html` with `v0.3.1-rc6`. It is a backlog entry and not a bug: the documentation's Files bullet does not promise HTML.
+- Filed [Under rootless Docker the capsule runs as root, and the seeded Claude Code default then stops Claude Code from starting](../../bugs/devcapsule/2026-12-07-rootless-docker-capsule-root-breaks-claude-code-default.md) on the owner's report from this capsule: owner `maintenance`, no release target, severity unrated. The launcher restores a deleted seed key at every launch, as documented, and Claude Code refuses the seeded bypass mode for root. The refusal itself was not reproduced by the agent.
+- Filed and fixed: [A terminal launch mounts PyCharm's state directories and is refused by PyCharm's configuration lock](../../bugs/devcapsule/2026-12-07-terminal-surface-uses-pycharm-state-and-lock.md). The owner met it launching the terminal beside this capsule's PyCharm.
+- Fixed the rootless bug above on `ws-maintenance/rootless-nested-user`, from `release-0.3.1` at `bdbff294`: on a rootless daemon without development sudo, the capsule's entrypoint enters a nested user namespace, so the session runs under the host user's IDs and not as root. It began as a spike behind a host variable; the owner launched the spike's executable on the host with the terminal surface and reported that everything tried worked, Claude Code in its seeded mode included. The delivered change has no variable. The bug record carries the design, the experiments, what is unverified and the known limits.
+- Judgments taken, for the owner: both new bugs are targeted at `0.3.1` because the fix is offered to the release branch; development sudo and the recursive successor keep the root session; the capsule gains `SETFCAP` and `SYS_ADMIN` on a rootless daemon, where a custom seccomp profile would be narrower; no decision record was written for the change of the capsule's identity on rootless daemons.
+- Pair Review of the branch is the owner's direction: review partner Antigravity, Gemini 4 Carbon at high effort. Rounds and outcome are recorded below when they settle.
+- Planned next step: finish the Pair Review and hand the pull request to the owner; then release acceptance on the downloaded `v0.3.1-rc6` executable.
+
 ## Release records reconciled — 2026-12-05
 
 At the owner's direction, on `release-0.3.1` at `67121fef`, records only.
