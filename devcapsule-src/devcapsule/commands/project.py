@@ -59,6 +59,7 @@ from devcapsule.commands._software_approvals import (
 from devcapsule.configuration.approvals import render_software_approvals, select_software_approvals
 from devcapsule import notifications
 from devcapsule import version_sets
+from devcapsule.container_runtime.identity import runs_as_nested_user
 from devcapsule.host_daemon import daemon_is_rootless
 from devcapsule import runtime_configuration
 from devcapsule.runtime_configuration import CapsuleAccess
@@ -3004,6 +3005,8 @@ class ProjectRunCommand(Command):
         realized = None
         degraded_download = False
         rootless_docker = daemon_is_rootless()
+        selected_sudo = host_access.development_sudo and not arguments.no_recursive_e2e
+        nested_user = runs_as_nested_user(rootless_docker, selected_sudo)
         if isinstance(lock.get("base"), dict) and isinstance(lock.get("materialization"), dict):
             while True:
                 try:
@@ -3039,7 +3042,7 @@ class ProjectRunCommand(Command):
             image_labels = realized.image.labels
             checkout_runtime_plan = (
                 project_runtime_plan(selected, realized.locked, uid=0, gid=0, user="root")
-                if rootless_docker
+                if rootless_docker and not nested_user
                 else project_runtime_plan(selected, realized.locked)
             )
             use_image_process = True
@@ -3061,12 +3064,10 @@ class ProjectRunCommand(Command):
         if cpus_override is not None:
             cpus = cpus_override
         selected_docker_daemon = host_access.docker_daemon
-        selected_sudo = host_access.development_sudo
         selected_network = host_access.network
         selected_host_browser = host_access.host_browser
         if arguments.no_recursive_e2e:
             selected_docker_daemon = "none"
-            selected_sudo = False
             selected_network = "bridge"
         if display_transport is None:
             display_transport = _select_display_transport(
@@ -3168,6 +3169,7 @@ class ProjectRunCommand(Command):
                 web_console=web_console,
                 capsule_platform=lock_platform(lock),
                 rootless_docker=rootless_docker,
+                nested_user=nested_user,
             )
         )
         if command_report is not None:

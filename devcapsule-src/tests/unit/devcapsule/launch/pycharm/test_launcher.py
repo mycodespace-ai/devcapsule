@@ -1965,6 +1965,53 @@ def test_rootless_docker_runs_container_as_mapped_root_while_rootful_keeps_host_
         cleanup_temp_runtime_files(rootless_files)
 
 
+def test_a_nested_user_launch_starts_as_container_root_and_plans_the_session_for_the_host_user(
+    tmp_path: Path,
+) -> None:
+    """A nested-user launch keeps ``--user 0:0``, grants the two capabilities the namespace needs, asks the entrypoint for the host user's IDs, and names that user in the session's identity and account files."""
+    env = base_env(tmp_path)
+    env["XDG_RUNTIME_DIR"] = str(tmp_path / "runtime")
+    config = contained_config(tmp_path, rootless_docker=True, nested_user=True)
+    files = prepare_temp_runtime_files(config, env)
+    try:
+        args = build_docker_args(config, files, env)
+
+        host_uid, host_gid = os.getuid(), os.getgid()
+        assert args[args.index("--user") + 1] == "0:0"
+        assert [args[index + 1] for index, argument in enumerate(args) if argument == "--cap-add"] == [
+            "SETFCAP",
+            "SYS_ADMIN",
+        ]
+        assert f"DEVCAPSULE_NESTED_USER={host_uid}:{host_gid}" in args
+        assert f"IDE_UID={host_uid}" in args
+        assert f"IDE_GID={host_gid}" in args
+        accounts = files.passwd_file.read_text(encoding="utf-8").splitlines()
+        assert f"IDE_USER={accounts[1].split(':')[0]}" in args
+        assert accounts[0] == "root:x:0:0:root:/root:/bin/bash"
+        assert len(accounts) == 2
+        assert accounts[1].split(":")[2:4] == [str(host_uid), str(host_gid)]
+        assert accounts[1].split(":")[5] == "/home/devcapsule"
+    finally:
+        cleanup_temp_runtime_files(files)
+
+
+def test_a_rootless_launch_that_is_not_nested_adds_no_capability_and_asks_for_no_namespace(
+    tmp_path: Path,
+) -> None:
+    """Without the nested user, a rootless launch grants no capability and sets no namespace request."""
+    env = base_env(tmp_path)
+    env["XDG_RUNTIME_DIR"] = str(tmp_path / "runtime")
+    config = contained_config(tmp_path, rootless_docker=True)
+    files = prepare_temp_runtime_files(config, env)
+    try:
+        args = build_docker_args(config, files, env)
+
+        assert "--cap-add" not in args
+        assert not [argument for argument in args if argument.startswith("DEVCAPSULE_NESTED_USER=")]
+    finally:
+        cleanup_temp_runtime_files(files)
+
+
 def test_rootless_host_docker_socket_owned_by_host_user_maps_to_container_root_group(
     tmp_path: Path,
 ) -> None:

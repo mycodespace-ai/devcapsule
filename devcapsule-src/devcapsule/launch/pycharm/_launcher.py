@@ -24,6 +24,7 @@ from typing import Callable, Mapping, Sequence
 
 from ...docker_arguments import inline_environment_names, redact_environment
 from ...platforms import HostOs, Platform
+from ...container_runtime.identity import NESTED_USER_ENV
 from ...container_runtime.contract import (
     CONTAINED_DISPLAY_TRANSPORT,
     INFRASTRUCTURE_FAILURE_EXIT_CODE,
@@ -253,6 +254,9 @@ class PycharmRunOptions:
     web_console: WebConsoleAvailability = WebConsoleAvailability(True, None)
     # True only when the host Docker daemon reports rootless mode.
     rootless_docker: bool = False
+    # True when the session runs under the host user's IDs in a nested user
+    # namespace; the caller decides it with identity.runs_as_nested_user.
+    nested_user: bool = False
 
 
 @dataclass
@@ -325,6 +329,7 @@ class PycharmRunConfig:
     mesa_loader_driver_override: str = "llvmpipe"
     libgl_dri3_disable: str = "1"
     rootless_docker: bool = False
+    nested_user: bool = False
 
 
 HOST_NETWORK_UNAVAILABLE_ON_MACOS = (
@@ -1255,6 +1260,7 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
         ),
         libgl_dri3_disable=env.get("PYCHARM_LIBGL_DRI3_DISABLE", env.get("LIBGL_DRI3_DISABLE", "1")),
         rootless_docker=options.rootless_docker,
+        nested_user=options.nested_user,
     )
 
 
@@ -1374,12 +1380,17 @@ def build_docker_args(
     # its successor's launcher open exactly as a developer holds `project run`.
     host_user = current_host_user()
     rootless = bool(getattr(config, "rootless_docker", False))
+    # The session's identity. A nested-user launch plans the session for the
+    # host user although the container itself starts as 0:0.
     container_uid, container_gid, container_user = (
-        (0, 0, "root") if rootless else (host_user.uid, host_user.gid, host_user.name)
+        (0, 0, "root")
+        if rootless and not _nested_user(config)
+        else (host_user.uid, host_user.gid, host_user.name)
     )
     args = [
         "--rm",
         "-i",
+        *_nested_user_args(config, host_user),
         *config.capsule_platform.docker_platform_args(config.daemon_architecture),
         "--name",
         config.name,
@@ -1643,6 +1654,37 @@ def _display_mount_args(config: PycharmRunConfig, files: TempRuntimeFiles) -> li
     ]
 
 
+def _nested_user(config: PycharmRunConfig) -> bool:
+    """Whether the session runs under the host user's IDs in a nested user namespace."""
+
+    return bool(getattr(config, "nested_user", False))
+
+
+def _nested_user_args(config: PycharmRunConfig, host_user: HostUser) -> list[str]:
+    """What the container needs for its entrypoint to enter the nested user namespace.
+
+    The container still starts as ``0:0``, which under rootless Docker is the
+    host user. ``SYS_ADMIN`` makes Docker's default seccomp profile permit
+    creating a user namespace, and ``SETFCAP`` is what the kernel asks for
+    before a map may name the parent namespace's user 0. Under rootless
+    Docker both are confined to the daemon's own user namespace. The
+    entrypoint holds them only until it enters the nested namespace; no
+    process of the session holds either. The seccomp allowance stays, so a
+    session process may create further namespaces of its own.
+    """
+
+    if not _nested_user(config):
+        return []
+    return [
+        "--cap-add",
+        "SETFCAP",
+        "--cap-add",
+        "SYS_ADMIN",
+        "--env",
+        f"{NESTED_USER_ENV}={host_user.uid}:{host_user.gid}",
+    ]
+
+
 def append_docker_mode_args(args: list[str], config: PycharmRunConfig, host_user: HostUser) -> None:
     rootless = bool(getattr(config, "rootless_docker", False))
     container_uid, container_gid = (
@@ -1898,7 +1940,7 @@ def write_xauthority(xauth_file: Path, env: Mapping[str, str]) -> None:
 
 
 def write_user_files(config: PycharmRunConfig, files: TempRuntimeFiles) -> None:
-    if bool(getattr(config, "rootless_docker", False)):
+    if bool(getattr(config, "rootless_docker", False)) and not _nested_user(config):
         files.passwd_file.write_text(
             "root:x:0:0:PyCharm Docker User:/home/devcapsule:/bin/bash\n"
         )
