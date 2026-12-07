@@ -936,9 +936,14 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
         or (global_settings / "home" if legacy_global_settings else data_namespace / "home")
     )
 
-    plan_driven_surface = bool(options.interactive_state_mounts)
-    if plan_driven_surface and options.runtime_plan is None:
+    if options.interactive_state_mounts and options.runtime_plan is None:
         raise PycharmRunError("Interactive state mounts require an external runtime plan.")
+    # A surface other than PyCharm takes its state from the plan's slots even
+    # when it declares none, as the terminal does: it must neither mount
+    # PyCharm's directories nor answer to PyCharm's configuration lock.
+    plan_driven_surface = bool(options.interactive_state_mounts) or (
+        options.runtime_plan is not None and options.runtime_plan.component.id != "pycharm"
+    )
 
     ide_config: Path | None
     plugins: Path | None
@@ -1311,6 +1316,9 @@ def _surface_state_mount_args(config: PycharmRunConfig) -> list[str]:
         for _logical_name, source, destination in config.interactive_state_mounts:
             args.extend(["--mount", f"type=bind,src={source},dst={destination}"])
         return args
+    if config.ide_config is None:
+        # A plan-driven surface that declares no state slots mounts none.
+        return []
     return [
         "--mount",
         f"type=bind,src={config.ide_config},dst=/ide-config",
@@ -2340,7 +2348,7 @@ GitHub SSH integration:
   Host-authenticated Git fetch/push proxy (all repositories your host identity
   can access); private keys stay on the host."""
     host_browser_disclosure += display_disclosure(config) + console_disclosure(config)
-    if config.interactive_state_mounts:
+    if config.interactive_state_mounts or config.ide_config is None:
         component_id = (
             config.runtime_plan.component.id if config.runtime_plan is not None else "surface"
         )
@@ -2352,14 +2360,14 @@ Renderer security:
   Chromium renderers run unsandboxed (--no-sandbox) and inherit the capsule
   user's project, state, network, and any separately authorized Docker
   access. Docker's outer isolation is unchanged."""
-        slot_lines = "\n".join(
-            f"  {logical_name}: {source}"
+        slot_lines = "".join(
+            f"  {logical_name}: {source}\n"
             for logical_name, source, _destination in config.interactive_state_mounts
         )
         print(
             f"""{component_id} storage:
   Persistent home:       {config.persistent_home}
-{slot_lines}
+{slot_lines}\
   Session logs:           {config.session_log_directory} (budget {logs.format_size(config.log_budget_bytes)})
   Container project path: {config.project_mount}{browser_disclosure}{sandbox_disclosure}{host_browser_disclosure}""",
             file=sys.stderr,

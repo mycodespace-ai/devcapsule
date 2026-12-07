@@ -24,6 +24,7 @@ from devcapsule import logs
 from devcapsule.components.codex import runtime_template as codex_runtime_template
 from devcapsule.components.codium import runtime_template as codium_runtime_template
 from devcapsule.components.pycharm import runtime_template as pycharm_runtime_template
+from devcapsule.components.xfce_terminal import DEFINITION as XFCE_TERMINAL
 from devcapsule.container_runtime.contract import ConsolePlan, DisplayPlan, Identity, LogsPlan, RuntimePlan
 from devcapsule.display_client import display_url
 from devcapsule.host_open import (
@@ -1021,6 +1022,50 @@ def test_no_sudo_launches_keep_full_hardening_on_every_surface(
 
         assert "no-new-privileges" in args
         assert "SYS_ADMIN" not in args
+
+
+def test_a_surface_without_state_slots_ignores_the_pycharm_lock_and_mounts_no_pycharm_state(
+    tmp_path: Path,
+) -> None:
+    """The terminal declares no state slots: it launches beside a running PyCharm and mounts none of its directories."""
+    project = tmp_path / "project"
+    project.mkdir()
+    env = base_env(tmp_path)
+    pycharm_config = tmp_path / "pycharm-config"
+    pycharm_config.mkdir()
+    (pycharm_config / ".lock").touch()
+    env["PYCHARM_IDE_CONFIG_MODE"] = "custom"
+    env["PYCHARM_IDE_CONFIG_DIR"] = str(pycharm_config)
+    plan = RuntimePlan.for_component(
+        XFCE_TERMINAL.runtime_template(),
+        project_path="/workspace/project",
+        home="/home/devcapsule",
+        identity=Identity(1000, 1000, "developer"),
+    )
+
+    config = build_run_config(
+        PycharmRunOptions(
+            project=project,
+            capsule_platform=Platform.LINUX_AMD64,
+            project_mount="/workspace/project",
+            docker_mode=DockerMode.none,
+            network_mode="bridge",
+            runtime_plan=plan,
+            use_image_process=True,
+        ),
+        env,
+    )
+    files = TempRuntimeFiles(
+        xauth_file=tmp_path / "xauth",
+        passwd_file=tmp_path / "passwd",
+        group_file=tmp_path / "group",
+        console_token_file=tmp_path / "console-token",
+        runtime_plan_file=tmp_path / "runtime-plan",
+    )
+    args = build_docker_args(config, files, env)
+
+    assert config.ide_config is None
+    assert not [argument for argument in args if "dst=/ide-config" in argument or "dst=/ide-plugins" in argument]
 
 
 def test_only_an_old_policy_volume_counts_as_abandoned() -> None:
