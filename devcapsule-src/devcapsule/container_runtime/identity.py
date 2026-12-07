@@ -14,27 +14,37 @@ from typing import Iterable
 
 from .contract import Identity
 
-__all__ = ["CapsuleUser", "NESTED_USER_ENV", "nested_user_namespace_files", "runs_as_nested_user"]
+__all__ = [
+    "CapsuleUser",
+    "MAXIMUM_KERNEL_ID",
+    "NESTED_USER_ENV",
+    "nested_user_namespace_files",
+    "runs_as_nested_user",
+]
 
 NESTED_USER_ENV = "DEVCAPSULE_NESTED_USER"
 """``UID:GID`` the launcher sets when the session is to run in a nested user namespace."""
 
+MAXIMUM_KERNEL_ID = 2**32 - 2
+"""Greatest UID or GID Linux maps in a user namespace; ``2**32 - 1`` is ``(uid_t)-1``."""
 
-def runs_as_nested_user(rootless_docker: bool, development_sudo: bool) -> bool:
+
+def runs_as_nested_user(rootless_docker: bool, development_sudo: bool, host_uid: int) -> bool:
     """Whether a launch runs its session under the host user's own IDs in a nested user namespace.
 
     The launcher decides this before it starts the container. Under rootless
     Docker the host user is container root, so a capsule started as ``0:0``
-    owns its bind mounts but every process in it is UID 0. The entrypoint
-    leaves UID 0 and keeps that ownership by entering a nested user namespace;
-    see :func:`nested_user_namespace_files`. ``sudo`` cannot work there,
-    since no process in the nested namespace can become the root that
-    ``sudo`` requires, so a launch with development sudo keeps the ``0:0``
-    session. A rootful daemon needs none of this: its container runs as the
-    host user directly.
+    owns its bind mounts but every process in it is UID 0. When the host user
+    has a valid non-root UID, the entrypoint leaves UID 0 and keeps that
+    ownership by entering a nested user namespace; see
+    :func:`nested_user_namespace_files`. ``sudo`` cannot work there, since no
+    process in the nested namespace can become the root that ``sudo`` requires,
+    so a launch with development sudo keeps the ``0:0`` session. A host user
+    whose UID is already 0 also keeps ``0:0`` without capabilities. A rootful
+    daemon needs none of this: its container runs as the host user directly.
     """
 
-    return rootless_docker and not development_sudo
+    return rootless_docker and not development_sudo and 0 < host_uid <= MAXIMUM_KERNEL_ID
 
 
 def nested_user_namespace_files(request: str | None, caller_uid: int) -> tuple[tuple[str, str], ...]:
@@ -46,24 +56,41 @@ def nested_user_namespace_files(request: str | None, caller_uid: int) -> tuple[t
     being UID 0. The answer is the kernel's three files, in the order the
     kernel requires: ``setgroups`` is denied before the group map, and each
     map gives exactly container root to the requested ID. Every other owner
-    then shows as ``nobody``.
+    then shows as the unmapped ID ``65534``.
 
     Only container root is ever moved, since any other caller already has the
     IDs it should have; and a request for ``0:0`` moves nobody. A request
-    that is not two decimal IDs raises ``ValueError``.
+    that is not two ASCII decimal IDs within the kernel's range, or that asks
+    for UID 0 with a non-zero GID, raises ``ValueError``.
     """
 
     if not request or caller_uid != 0:
         return ()
-    uid, separator, gid = request.partition(":")
-    if not separator or not uid.isdecimal() or not gid.isdecimal():
+    uid_text, separator, gid_text = request.partition(":")
+    if (
+        not separator
+        or not uid_text.isascii()
+        or not uid_text.isdecimal()
+        or not gid_text.isascii()
+        or not gid_text.isdecimal()
+    ):
         raise ValueError(f"{NESTED_USER_ENV} must be UID:GID, found {request!r}")
-    if int(uid) == 0 and int(gid) == 0:
+    uid = int(uid_text)
+    gid = int(gid_text)
+    if uid > MAXIMUM_KERNEL_ID or gid > MAXIMUM_KERNEL_ID:
+        raise ValueError(
+            f"{NESTED_USER_ENV} IDs must be at most {MAXIMUM_KERNEL_ID}, found {request!r}"
+        )
+    if uid == 0 and gid == 0:
         return ()
+    if uid == 0:
+        raise ValueError(
+            f"{NESTED_USER_ENV} cannot map UID 0 with non-zero GID {gid}, found {request!r}"
+        )
     return (
         ("/proc/self/setgroups", "deny"),
-        ("/proc/self/uid_map", f"{int(uid)} 0 1"),
-        ("/proc/self/gid_map", f"{int(gid)} 0 1"),
+        ("/proc/self/uid_map", f"{uid} 0 1"),
+        ("/proc/self/gid_map", f"{gid} 0 1"),
     )
 
 

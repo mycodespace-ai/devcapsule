@@ -7,7 +7,12 @@ from pathlib import Path
 import pytest
 
 from devcapsule.container_runtime.contract import Identity
-from devcapsule.container_runtime.identity import CapsuleUser, nested_user_namespace_files, runs_as_nested_user
+from devcapsule.container_runtime.identity import (
+    CapsuleUser,
+    MAXIMUM_KERNEL_ID,
+    nested_user_namespace_files,
+    runs_as_nested_user,
+)
 
 DEVELOPER = Identity(1000, 1001, "developer")
 ROOT = Identity(0, 0, "root")
@@ -71,28 +76,45 @@ def test_non_root_caller_keeps_a_root_target_command() -> None:
     assert CapsuleUser(ROOT, caller_uid=1000).command(("ide",)) == ("ide",)
 
 
-def test_a_rootless_launch_without_sudo_runs_as_a_nested_user() -> None:
-    """On a rootless daemon, a launch without development sudo runs its session as a nested user."""
-    assert runs_as_nested_user(rootless_docker=True, development_sudo=False) is True
+@pytest.mark.parametrize("host_uid", [1000, MAXIMUM_KERNEL_ID])
+def test_a_rootless_launch_without_sudo_runs_as_a_nested_user(host_uid: int) -> None:
+    """On a rootless daemon, a launch for a valid non-root host user without development sudo runs as a nested user."""
+    assert runs_as_nested_user(rootless_docker=True, development_sudo=False, host_uid=host_uid) is True
 
 
 def test_a_rootless_launch_with_sudo_keeps_the_root_session() -> None:
     """Development sudo needs real root, so a rootless launch that has it does not run as a nested user."""
-    assert runs_as_nested_user(rootless_docker=True, development_sudo=True) is False
+    assert runs_as_nested_user(rootless_docker=True, development_sudo=True, host_uid=1000) is False
+
+
+@pytest.mark.parametrize("host_uid", [0, -1, MAXIMUM_KERNEL_ID + 1])
+def test_a_rootless_launch_whose_host_uid_cannot_become_a_nested_user_keeps_the_root_session(host_uid: int) -> None:
+    """A host user whose UID is 0 or outside the kernel's range cannot enter a non-root nested namespace."""
+    assert runs_as_nested_user(rootless_docker=True, development_sudo=False, host_uid=host_uid) is False
 
 
 @pytest.mark.parametrize("development_sudo", [False, True])
 def test_a_rootful_launch_never_runs_as_a_nested_user(development_sudo: bool) -> None:
     """On a rootful daemon the container already runs as the host user, with or without development sudo."""
-    assert runs_as_nested_user(rootless_docker=False, development_sudo=development_sudo) is False
+    assert runs_as_nested_user(rootless_docker=False, development_sudo=development_sudo, host_uid=1000) is False
 
 
-def test_namespace_files_map_container_root_to_the_requested_user() -> None:
-    """For a root caller, the files deny ``setgroups`` first, then map exactly container root to the requested IDs."""
-    assert nested_user_namespace_files("1000:1001", caller_uid=0) == (
+@pytest.mark.parametrize(
+    "request_value,expected_uid,expected_gid",
+    [
+        ("1000:1001", 1000, 1001),
+        ("1000:0", 1000, 0),
+        (f"{MAXIMUM_KERNEL_ID}:{MAXIMUM_KERNEL_ID}", MAXIMUM_KERNEL_ID, MAXIMUM_KERNEL_ID),
+    ],
+)
+def test_namespace_files_map_container_root_to_the_requested_user(
+    request_value: str, expected_uid: int, expected_gid: int,
+) -> None:
+    """For a root caller, the files deny ``setgroups`` first, then map container root to the requested IDs, zero GID included."""
+    assert nested_user_namespace_files(request_value, caller_uid=0) == (
         ("/proc/self/setgroups", "deny"),
-        ("/proc/self/uid_map", "1000 0 1"),
-        ("/proc/self/gid_map", "1001 0 1"),
+        ("/proc/self/uid_map", f"{expected_uid} 0 1"),
+        ("/proc/self/gid_map", f"{expected_gid} 0 1"),
     )
 
 
@@ -112,8 +134,39 @@ def test_namespace_files_are_none_for_a_request_to_stay_root() -> None:
     assert nested_user_namespace_files("0:0", caller_uid=0) == ()
 
 
-@pytest.mark.parametrize("request_value", ["1000", "1000:", ":1000", "developer:developer", "1000:1001:1002", "-1:1000", "1000 1000"])
+@pytest.mark.parametrize(
+    "request_value",
+    [
+        "1000",
+        "1000:",
+        ":1000",
+        "developer:developer",
+        "1000:1001:1002",
+        "-1:1000",
+        "+1000:1000",
+        "1000 1000",
+        " 1000:1000",
+        "1000:1000 ",
+        "\u0661\u0660\u0660\u0660:1000",
+    ],
+)
 def test_namespace_files_refuse_a_request_that_is_not_two_decimal_ids(request_value: str) -> None:
-    """A request that is not ``UID:GID`` in decimal raises ``ValueError`` naming the variable."""
+    """A request that is not ``UID:GID`` in ASCII decimal raises ``ValueError`` naming the variable."""
     with pytest.raises(ValueError, match="DEVCAPSULE_NESTED_USER must be UID:GID"):
         nested_user_namespace_files(request_value, caller_uid=0)
+
+
+@pytest.mark.parametrize(
+    "request_value",
+    [f"{MAXIMUM_KERNEL_ID + 1}:1000", f"1000:{MAXIMUM_KERNEL_ID + 1}", "4294967296:1000"],
+)
+def test_namespace_files_refuse_an_id_beyond_the_kernel_range(request_value: str) -> None:
+    """An ID beyond the kernel's mapped range raises ``ValueError`` before any partial map write can occur."""
+    with pytest.raises(ValueError, match="DEVCAPSULE_NESTED_USER IDs must be at most"):
+        nested_user_namespace_files(request_value, caller_uid=0)
+
+
+def test_namespace_files_refuse_uid_zero_with_a_non_zero_gid() -> None:
+    """A request for UID 0 with a non-zero GID raises ``ValueError``: the nested namespace cannot leave UID 0 or run gosu."""
+    with pytest.raises(ValueError, match="DEVCAPSULE_NESTED_USER cannot map UID 0"):
+        nested_user_namespace_files("0:1000", caller_uid=0)
