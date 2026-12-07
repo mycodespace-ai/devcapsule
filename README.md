@@ -1,6 +1,6 @@
 # DevCapsule component update status
 
-Generated: 2026-12-06T15:49:13.526971+00:00. Valid until: 2026-12-09T15:49:13.526971+00:00.
+Generated: 2026-12-07T19:55:38.097077+00:00. Valid until: 2026-12-10T19:55:38.097077+00:00.
 
 If that deadline has passed, this page is stale. Probe success only establishes that the named adapter could read metadata from this runner. It does not certify installed software, security coverage, installation, or every released CLI.
 
@@ -12,20 +12,20 @@ Source revision: `93a05cbeb706efb745a54919d4c33bc3fd55b51b`. Probe CLI: `0.3.2.d
 
 | Component / adapter | Platform / baseline | Result | Candidates | Last successful probe | Consecutive failures | Detail |
 |---|---|---|---|---|---|---|
-| xfce4-terminal / xfce4-terminal-v1 | linux-amd64 / 1.1.3 | ok | &#8212; | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| eclipse / eclipse-v1 | linux-amd64 / 2026-09-R | ok | &#8212; | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | Package availability does not assess installed-version support. |
-| intellij / intellij-v1 | linux-amd64 / 2026.2.3 | ok | 2026.3.1 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| playwright / playwright-v1 | linux-amd64 / 1.63.0 | ok | 1.65.3 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| pycharm / pycharm-v1 | linux-amd64 / 2026.2.0.1 | ok | 2026.3.0.2 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| codium / codium-v1 | linux-amd64 / 1.126.04524 | ok | 1.143.17232 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| vscode / vscode-v1 | linux-amd64 / 1.143.1 | ok | 1.149.0 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| codex / codex-v1 | linux-amd64 / 0.153.4 | ok | 0.174.0 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 |  |
-| claude-code / claude-code-v1 | linux-amd64 / 2.1.261 | ok | 2.1.337 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| antigravity-cli / antigravity-cli-v1 | linux-amd64 / 1.1.24 | ok | 1.5.25 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| postgresql-client / postgresql-client-v1 | linux-amd64 / 16 | ok | &#8212; | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | Upstream major 16 support ends 2028-11-09&#59; distribution backports are not assessed. Latest upstream minor: 16.16&#59; installed minor is not recorded in this base lock. |
-| dotnet-sdk / dotnet-sdk-v1 | linux-amd64 / 10.0.401 | ok | 11.0.100 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| rider / rider-v1 | linux-amd64 / 2026.2.3.1 | ok | 2026.3.0.2 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | This release feed does not assess installed-version support. |
-| graphviz / graphviz-v1 | linux-amd64 / 16.1.1 | ok | 16.1.2 | 2026-12-06T15:49:13.526971&#43;00:00 | 0 | Upstream availability does not establish installed-version support. |
+| xfce4-terminal / xfce4-terminal-v1 | linux-amd64 / 1.1.3 | ok | &#8212; | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| eclipse / eclipse-v1 | linux-amd64 / 2026-09-R | ok | &#8212; | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | Package availability does not assess installed-version support. |
+| intellij / intellij-v1 | linux-amd64 / 2026.2.3 | ok | 2026.3.1 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| playwright / playwright-v1 | linux-amd64 / 1.63.0 | ok | 1.65.3 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| pycharm / pycharm-v1 | linux-amd64 / 2026.2.0.1 | ok | 2026.3.1 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| codium / codium-v1 | linux-amd64 / 1.126.04524 | ok | 1.143.17232 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| vscode / vscode-v1 | linux-amd64 / 1.143.1 | ok | 1.149.0 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| codex / codex-v1 | linux-amd64 / 0.153.4 | ok | 0.174.0 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 |  |
+| claude-code / claude-code-v1 | linux-amd64 / 2.1.261 | ok | 2.1.337 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| antigravity-cli / antigravity-cli-v1 | linux-amd64 / 1.1.24 | ok | 1.5.25 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| postgresql-client / postgresql-client-v1 | linux-amd64 / 16 | ok | &#8212; | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | Upstream major 16 support ends 2028-11-09&#59; distribution backports are not assessed. Latest upstream minor: 16.16&#59; installed minor is not recorded in this base lock. |
+| dotnet-sdk / dotnet-sdk-v1 | linux-amd64 / 10.0.401 | ok | 11.0.100 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| rider / rider-v1 | linux-amd64 / 2026.2.3.1 | ok | 2026.3.1 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | This release feed does not assess installed-version support. |
+| graphviz / graphviz-v1 | linux-amd64 / 16.1.1 | ok | 16.1.3 | 2026-12-07T19:55:38.097077&#43;00:00 | 0 | Upstream availability does not establish installed-version support. |
 
 ## Maintained diagnoses
 
