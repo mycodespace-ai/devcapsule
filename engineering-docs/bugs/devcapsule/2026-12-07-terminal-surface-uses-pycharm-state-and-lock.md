@@ -1,9 +1,10 @@
 ---
-status: fixed
+status: closed
 severity: untriaged
 target: 0.3.1
 owner: maintenance
 opened: 2026-12-07
+closed: 2026-12-08
 requirements: [R-PRODUCT-001]
 ---
 
@@ -81,3 +82,11 @@ executable that carries the fix, on 2026-12-07, and the launch succeeded.
 2. The terminal capsule has no `/ide-config` or `/ide-plugins` mount.
 3. A PyCharm launch against a locked configuration directory is still
    refused.
+
+## Closed, 2026-12-08
+
+Closed at the owner's direction, after the owner's launches with the
+published `v0.3.1-rc7` executable (`702dc6a2`). The owner had launched
+`--ide xfce4-terminal` beside a running PyCharm capsule with the spike build
+of the same change on 2026-12-07. A terminal launch of the RC7 bytes beside
+PyCharm was not itemized in the owner's report. `severity` was never rated.

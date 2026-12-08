@@ -21,11 +21,12 @@ Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 ## Owner direction: the `project config` grammar becomes data, in 0.3.1 — 2026-12-08
 
-The owner confirmed `v0.3.1-rc7` from inside a capsule launched with it on the rootless host: the session is the host user and Claude Code accepts its seeded mode. Whether PyCharm was launched is not recorded, so the two bug records of 2026-12-07 stay `fixed`.
+The owner confirmed `v0.3.1-rc7` from inside a capsule launched with it on the rootless host: the session is the host user and Claude Code accepts its seeded mode. The owner then stated that the session runs in the terminal of PyCharm launched with RC7 and that the bugs are fixed; both bug records of 2026-12-07 are closed.
 
 - **Decision, the owner's:** 0.3.1 ships an experiment. The grammar of `devcapsule project config` is written once as typed data, and the parser, the help, the discovery templates, the scope classification and the syntax diagram are derived from it. Basis: [the design note](../../design-notes/devcapsule/2026-12-07-cli-grammar-as-data-and-test-synthesis.md), moved from the repository root at the owner's direction, with a verification note.
-- **Unresolved, for the owner:** whether the structure replaces `argparse` for these commands or generates its parsers; how the web console, which does not import `devcapsule`, receives the grammar; what measures the experiment.
-- Planned next step: the owner's answers, then a slice branch from `release-0.3.1`.
+- **Owner's rulings, same day:** implement the parsing from the grammar in full; the earlier tests stay as props until the new approach passes them all, then a second review removes them; Pair Review with the Carbon reviewer.
+- **Unresolved:** how the web console's classifier, which does not import `devcapsule`, receives the grammar.
+- Planned next step: slice branch `ws-maintenance/config-grammar` from `release-0.3.1`.
 
 ## RC7 published — 2026-12-08
 

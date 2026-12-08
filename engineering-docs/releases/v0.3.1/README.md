@@ -25,15 +25,15 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 | One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
 | Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting. The configured website URL still returned HTTP 404 on December 5. |
 | Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc7` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. The Files-page video record closed on December 7 on the owner's verification with `v0.3.1-rc6`. |
-| Rootless Docker and the terminal beside PyCharm | Two bugs the owner reported on December 7. The fix merged in #89 (`702dc6a2`, reviewed in #90) and is the content of `v0.3.1-rc7`. The owner ran the spike build on the rootless host with the terminal; the merged code has no recorded launch there. RC7 is published. Verify both on the downloaded RC7, PyCharm included, then close the records. |
+| `project config` grammar as data | Owner direction of December 8: 0.3.1 ships the grammar of `project config` as one typed structure from which parser, help, discovery, scope and diagram derive. Basis: [the design note](../../design-notes/devcapsule/2026-12-07-cli-grammar-as-data-and-test-synthesis.md). In work on a maintenance slice branch, with Pair Review. |
 | `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
 | Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
 | All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
 | Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
 
-**Bug tally**, as of December 7: fifteen records target 0.3.1: nine closed
-and six unresolved (one confirmed/blocking, one fixing/major, one
-confirmed/minor, one confirmed/untriaged, two fixed/untriaged). The
+**Bug tally**, as of December 8: fifteen records target 0.3.1: eleven closed
+and four unresolved (one confirmed/blocking, one fixing/major, one
+confirmed/minor, one confirmed/untriaged). The
 table in [bugs.md](bugs.md) contains all fifteen.
 
 ## RC7 published — 2026-12-08
