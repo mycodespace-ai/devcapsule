@@ -46,10 +46,10 @@ Two things differ from a capsule on an ordinary Docker daemon:
 - To make that move, the capsule starts with two capabilities, `SETFCAP` and
   `SYS_ADMIN`, added to its otherwise empty set. On a rootless daemon they
   reach no further than the daemon's own user namespace, and the session's
-  programs hold neither. Programs in the session may create user namespaces
-  of their own.
+  programs hold neither. Programs in the session may create user and other
+  namespaces of their own.
 - Inside the session, every file that belongs to the container's root shows
-  as yours, and every other owner shows as `nobody`.
+  as yours, and every other owner shows as the unmapped ID `65534`.
 
 A capsule you grant `development-sudo` keeps the earlier arrangement on a
 rootless daemon and runs its session as root, because `sudo` cannot work in
