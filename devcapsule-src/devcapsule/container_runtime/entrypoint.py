@@ -11,6 +11,11 @@ bridge); see ``display.py``. A headless job declares no display at all. When
 the plan carries a console section, the web console runs beside either; see
 ``console.py``.
 
+On a rootless Docker daemon the container starts as root, which there is the
+host user. When the launcher asks, the entrypoint first enters a nested user
+namespace in which it has the host user's own IDs, so no process of the
+session is UID 0; see ``identity.nested_user_namespace_files``.
+
 ``session.py`` plans the session from its inputs, with console discovery
 delegated to the installation. This module configures logs, prepares and owns
 directories, sets session variables, writes launch files, then sets launch
@@ -33,7 +38,7 @@ from .console import ConsoleInstallation
 from .contract import RuntimePlan, RuntimePlanError
 from .display import prepare_contained_display
 from .filesystem import prepare_filesystem
-from .identity import CapsuleUser
+from .identity import NESTED_USER_ENV, CapsuleUser, nested_user_namespace_files
 from .session import Session
 from .supervisor import SupervisedChild, Supervisor, SupervisorError
 
@@ -62,6 +67,21 @@ def run(plan: RuntimePlan, job: tuple[str, ...] | None = None) -> int:
     its answers.
     """
 
+    # Under rootless Docker the launcher asks for a session that is not UID 0.
+    # Enter the nested user namespace before anything is prepared or started:
+    # the kernel requires one thread, and every child must inherit it.
+    try:
+        namespace_files = nested_user_namespace_files(os.environ.get(NESTED_USER_ENV), os.geteuid())
+        if namespace_files:
+            os.unshare(os.CLONE_NEWUSER)
+        for path, text in namespace_files:
+            Path(path).write_text(text, encoding="ascii")
+    except (OSError, ValueError) as error:
+        raise SupervisorError(
+            f"cannot run the session as the host user in a nested user namespace: {error}. "
+            "The container needs the SETFCAP capability and a seccomp profile that permits "
+            "creating a user namespace; the launcher grants both on a rootless Docker daemon."
+        ) from error
     session = Session(plan, job, CapsuleUser(plan.identity, os.geteuid()), ConsoleInstallation.of_image())
     segment_bytes, rotations = session.log_rotation
     logs.configure(

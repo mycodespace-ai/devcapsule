@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-05. RC6 is published; the downloaded executable verified the eleven purpose-grouped `project config` commands and scope options. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-05* below is the current list.
+Updated 2026-12-07. RC6 is published; the downloaded executable verified the eleven purpose-grouped `project config` commands and scope options. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-05* below is the current list.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -24,16 +24,17 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 |---|---|
 | One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
 | Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting. The configured website URL still returned HTTP 404 on December 5. |
-| Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc6` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. Verify the fixed Files-page video behavior in Chrome on a shipped executable before closing that record. |
+| Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc6` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. The Files-page video record closed on December 7 on the owner's verification with `v0.3.1-rc6`. |
+| Rootless Docker and the terminal beside PyCharm | Two bugs the owner reported on December 7, fixed on `ws-maintenance/rootless-nested-user` for the next candidate. The session of a capsule on a rootless daemon runs under the host user's IDs, not as root; a terminal launch no longer answers to PyCharm's lock. Awaiting Pair Review, the owner's merge, and a launch with PyCharm on a rootless host. |
 | `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
 | Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
 | All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
 | Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
 
-**Bug tally:** thirteen records target 0.3.1: eight closed and five
-unresolved (one confirmed/blocking, one fixing/major, one confirmed/minor,
-one fixed/untriaged awaiting verification, one confirmed/untriaged). The
-table in [bugs.md](bugs.md) contains all thirteen.
+**Bug tally**, as of December 7: fifteen records target 0.3.1: nine closed
+and six unresolved (one confirmed/blocking, one fixing/major, one
+confirmed/minor, one confirmed/untriaged, two fixed/untriaged). The
+table in [bugs.md](bugs.md) contains all fifteen.
 
 ## RC6 preflight — 2026-12-03
 
