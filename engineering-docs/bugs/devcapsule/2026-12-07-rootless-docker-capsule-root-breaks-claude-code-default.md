@@ -265,11 +265,38 @@ Not verified on the delivered code:
 Known limits:
 
 - A process that enters the container by `docker exec` arrives as container
-  root, outside the namespace.
+  root, outside the namespace. The review partner measured what it holds:
+  `SETFCAP` and `SYS_ADMIN` in the container's namespace, with which it can
+  mount and can remount the read-only root filesystem read-write. Before the
+  change it held no capability. The reach is the rootless daemon's own user
+  namespace.
 - With `SYS_ADMIN` granted, Docker's seccomp profile lets any process of the
   session create further namespaces. A custom seccomp profile that permits
   only the user-namespace call would be narrower.
 - No automated test launches a capsule on a rootless daemon.
+
+## Pair Review, 2026-12-08
+
+[PR #90](https://github.com/mycodespace-ai/devcapsule/pull/90), by the
+Antigravity pair with Gemini 4 Carbon, merged into the fix at `d7f236a9`. It
+changed the fix in four ways:
+
+- A host user whose UID is 0 keeps the `0:0` session and gets no capability.
+  The first version gave it both capabilities and entered no namespace.
+  `runs_as_nested_user` takes the host UID, and `build_run_config` refuses a
+  nested user on a rootful daemon, with development sudo, or for such a
+  user.
+- `nested_user_namespace_files` refuses, before the namespace exists, an ID
+  beyond `2**32 - 2`, digits that are not ASCII, and UID 0 with another
+  group. The first version could write the user map and then fail on the
+  group map.
+- A nested-user launch whose host group is 0 writes one line for group 0.
+- `_run` reads the host user once and passes it to the launcher and into
+  the runtime plan.
+
+The gate passed on the merged branch, and the built executable's `runtime`
+entry was checked again in a container: the nested user, and the supervisor
+error for the three refusals. The counts are in the maintenance status file.
 
 ## Verification target and close criteria
 
