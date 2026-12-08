@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-08. RC7 preflight passed at `702dc6a2` (`644 passed, 26 skipped`) and awaits the merge of `4PR-10-release-0.3.1` into `main` before the tag `v0.3.1-rc7`. RC6 is published. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-05* below is the current list.
+Updated 2026-12-08. RC7 is published (`702dc6a2`, SHA-256 `f029abab…`); the downloaded executable's checksum, manifest and version are verified, and its two fixes await the owner's launch on a rootless host. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-05* below is the current list.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -24,8 +24,8 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 |---|---|
 | One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
 | Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting. The configured website URL still returned HTTP 404 on December 5. |
-| Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc6` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. The Files-page video record closed on December 7 on the owner's verification with `v0.3.1-rc6`. |
-| Rootless Docker and the terminal beside PyCharm | Two bugs the owner reported on December 7. The fix merged in #89 (`702dc6a2`, reviewed in #90) and is the content of `v0.3.1-rc7`. The owner ran the spike build on the rootless host with the terminal; the merged code has no recorded launch there. Verify both on the downloaded RC7, PyCharm included, then close the records. |
+| Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc7` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. The Files-page video record closed on December 7 on the owner's verification with `v0.3.1-rc6`. |
+| Rootless Docker and the terminal beside PyCharm | Two bugs the owner reported on December 7. The fix merged in #89 (`702dc6a2`, reviewed in #90) and is the content of `v0.3.1-rc7`. The owner ran the spike build on the rootless host with the terminal; the merged code has no recorded launch there. RC7 is published. Verify both on the downloaded RC7, PyCharm included, then close the records. |
 | `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
 | Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
 | All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
@@ -35,6 +35,14 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 and six unresolved (one confirmed/blocking, one fixing/major, one
 confirmed/minor, one confirmed/untriaged, two fixed/untriaged). The
 table in [bugs.md](bugs.md) contains all fifteen.
+
+## RC7 published — 2026-12-08
+
+[PR #91](https://github.com/mycodespace-ai/devcapsule/pull/91) (`4PR-10-release-0.3.1`) merged into `main` at `906f0123`. `scripts/release-protocol.py v0.3.1-rc7` passed on a checkout of the tag: method `mainline`, no unintegrated commits, version `0.3.1rc7`. The tag `v0.3.1-rc7` is on `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73`.
+
+- [Publication run 48046509197](https://github.com/mycodespace-ai/devcapsule/actions/runs/48046509197) succeeded: 3,604 hosted unit passes; `652 passed, 17 skipped, 1 deselected` hosted packaging integration. It published [prerelease `v0.3.1-rc7`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc7).
+- Downloaded `devcapsule.pex`, SHA-256 `f029abab96d9a36f3438c207e48864a3347531b16c1bacdd3c60eb25c3010b2c`: checksum file, manifest and `version --json` (`0.3.1rc7` / `v0.3.1-rc7` / `702dc6a2`) agree.
+- Not verified on these bytes: a launch on a rootless host, with the terminal and with PyCharm. That is the owner's acceptance test of this candidate.
 
 ## RC7 preflight — 2026-12-08
 

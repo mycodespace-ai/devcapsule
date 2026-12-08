@@ -177,6 +177,18 @@
       "date": "2026-12-08",
       "result": "passed: 644 passed, 26 skipped in 208.62s",
       "evidence": "Pre-rc7 integration run on release-0.3.1 after the owner merged PR #89 (702dc6a2: the session of a capsule on a rootless daemon runs under the host user's IDs; a surface without state slots no longer uses PyCharm's directories and lock; reviewed in PR #90). No integration test enters the nested user namespace: the capsule that ran them is user 0 and cannot create one. The gate-built executable's runtime was checked separately in a container on the rootless daemon on 2026-12-07 (job and PID 1 as 1000:1000 without capabilities)."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "702dc6a2d0eef6e7f91c3cb4c47a616182e68a73",
+      "candidate-tag": "v0.3.1-rc7",
+      "candidate-sha256": "f029abab96d9a36f3438c207e48864a3347531b16c1bacdd3c60eb25c3010b2c",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the built v0.3.1-rc7 PEX",
+      "environment": "GitHub-hosted Ubuntu 24.04 Linux x86-64 runner (workflow run 48046509197)",
+      "operator": "Candidate workflow on v0.3.1-rc7, pushed and verified by Claude Code, Claude Fable 5.2, for maintenance",
+      "date": "2026-12-08",
+      "result": "passed: 652 passed, 17 skipped, 1 deselected in 369.73s (hosted)",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/48046509197 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc7. Source unit tests on the hosted runner passed 3,604 passed, 694 deselected, 2 xfailed in 175.61s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json; version --json reports 0.3.1rc7, build v0.3.1-rc7, at 702dc6a2. No launch of the downloaded executable on a rootless host is recorded yet: the two fixes of PR #89 are not verified on these bytes."
     }
   ]
 }
