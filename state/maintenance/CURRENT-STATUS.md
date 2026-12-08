@@ -19,6 +19,14 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Owner direction: the `project config` grammar becomes data, in 0.3.1 — 2026-12-08
+
+The owner confirmed `v0.3.1-rc7` from inside a capsule launched with it on the rootless host: the session is the host user and Claude Code accepts its seeded mode. Whether PyCharm was launched is not recorded, so the two bug records of 2026-12-07 stay `fixed`.
+
+- **Decision, the owner's:** 0.3.1 ships an experiment. The grammar of `devcapsule project config` is written once as typed data, and the parser, the help, the discovery templates, the scope classification and the syntax diagram are derived from it. Basis: [the design note](../../design-notes/devcapsule/2026-12-07-cli-grammar-as-data-and-test-synthesis.md), moved from the repository root at the owner's direction, with a verification note.
+- **Unresolved, for the owner:** whether the structure replaces `argparse` for these commands or generates its parsers; how the web console, which does not import `devcapsule`, receives the grammar; what measures the experiment.
+- Planned next step: the owner's answers, then a slice branch from `release-0.3.1`.
+
 ## RC7 published — 2026-12-08
 
 The owner merged [PR #91](https://github.com/mycodespace-ai/devcapsule/pull/91) into `main` at `906f0123`. Maintenance verified `origin/main` ancestry and `release-protocol.py` (no unintegrated commits, `main` stays at `0.3.2.dev0`), tagged `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73` as `v0.3.1-rc7`, and pushed the tag.
