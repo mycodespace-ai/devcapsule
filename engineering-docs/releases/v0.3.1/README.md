@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-03. RC6 preflight passed at `12ed099c` (`644 passed, 26 skipped`) and awaits `4PR-9-release-0.3.1` merge to `main` before tagging `v0.3.1-rc6`. RC5 is published; release acceptance remains open.
+Updated 2026-12-08. RC7 preflight passed at `702dc6a2` (`644 passed, 26 skipped`) and awaits the merge of `4PR-10-release-0.3.1` into `main` before the tag `v0.3.1-rc7`. RC6 is published. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-05* below is the current list.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -14,11 +14,39 @@ and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
 
+## Remaining before final 0.3.1 — 2026-12-05
+
+This list replaces the table of 2026-11-17 under *RC3 preflight and remaining
+work*, which stays as the record of that date. The Graphviz row there is
+done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
+
+| Work | Current evidence / next action |
+|---|---|
+| One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
+| Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting. The configured website URL still returned HTTP 404 on December 5. |
+| Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc6` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. The Files-page video record closed on December 7 on the owner's verification with `v0.3.1-rc6`. |
+| Rootless Docker and the terminal beside PyCharm | Two bugs the owner reported on December 7. The fix merged in #89 (`702dc6a2`, reviewed in #90) and is the content of `v0.3.1-rc7`. The owner ran the spike build on the rootless host with the terminal; the merged code has no recorded launch there. Verify both on the downloaded RC7, PyCharm included, then close the records. |
+| `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
+| Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
+| All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
+| Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
+
+**Bug tally**, as of December 7: fifteen records target 0.3.1: nine closed
+and six unresolved (one confirmed/blocking, one fixing/major, one
+confirmed/minor, one confirmed/untriaged, two fixed/untriaged). The
+table in [bugs.md](bugs.md) contains all fifteen.
+
+## RC7 preflight — 2026-12-08
+
+Since `v0.3.1-rc6` (`12ed099c`), two pull requests merged into `release-0.3.1`: [PR #88](https://github.com/mycodespace-ai/devcapsule/pull/88), records only, and [PR #89](https://github.com/mycodespace-ai/devcapsule/pull/89) (`702dc6a2d0eef6e7f91c3cb4c47a616182e68a73`, reviewed in [PR #90](https://github.com/mycodespace-ai/devcapsule/pull/90)). PR #89 fixes two bugs: [the capsule's session as root under rootless Docker](../../bugs/devcapsule/2026-12-07-rootless-docker-capsule-root-breaks-claude-code-default.md) and [the terminal surface using PyCharm's state and lock](../../bugs/devcapsule/2026-12-07-terminal-surface-uses-pycharm-state-and-lock.md).
+
+**Pre-candidate verification.** On release commit `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73`, `nox -s integration` passed (`644 passed, 26 skipped in 208.62s`), the tests marked `docker` included, recorded in [test-runs.json](test-runs.json). No integration test enters the nested user namespace. The throwaway copy `4PR-10-release-0.3.1` merges into `main` (`93a05cbe`) without conflict. Once the owner merges it, tag `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73` as `v0.3.1-rc7`.
+
 ## RC6 preflight — 2026-12-03
 
 Since `v0.3.1-rc5` (`b0eeb374`), [PR #84](https://github.com/mycodespace-ai/devcapsule/pull/84) (`12ed099cc02d45fcd895252ef28b24d523d5917f`, reviewed in [PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85) and [PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86)) merged into `release-0.3.1`, reorganizing `devcapsule project config` into eleven purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) with a rendered syntax diagram in `docs/reference/project-config-syntax.svg` (alongside the post-RC5 [Debian base and package-channel idea](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) at `b62ffdeb`).
 
-**Pre-candidate verification.** On release commit `12ed099cc02d45fcd895252ef28b24d523d5917f`, `nox -s integration` passed (`644 passed, 26 skipped in 249.00s`), including `test_project_config_cli.py`, `test_config_syntax_diagram_script.py`, and live Docker `test_all_supported_components_instantiate_live_capsule` (recorded in [test-runs.json](test-runs.json)). Throwaway copy `4PR-9-release-0.3.1` merges cleanly into `main` (`6377f785`) without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. Once the owner merges `4PR-9-release-0.3.1` into `main`, tag `12ed099cc02d45fcd895252ef28b24d523d5917f` as `v0.3.1-rc6`.
+**Pre-candidate verification.** On release commit `12ed099cc02d45fcd895252ef28b24d523d5917f`, `nox -s integration` passed (`644 passed, 26 skipped in 249.00s`), including `test_project_config_cli.py`, `test_config_syntax_diagram_script.py`, and live Docker `test_all_supported_components_instantiate_live_capsule` (recorded in [test-runs.json](test-runs.json)). [PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87) (`4PR-9-release-0.3.1`) merged cleanly into `main` at `93a05cbe` without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. The candidate history below records `v0.3.1-rc6` publication.
 
 ## RC5 preflight — 2026-12-01
 
@@ -256,6 +284,14 @@ decision here, never a silent replacement.
   final tag; delivery verified.
 
 ## Candidates
+
+### RC6 — published 2026-12-03
+
+[RC6 prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc6) · [Publication workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/47110839042).
+
+The annotated tag `v0.3.1-rc6` points to `12ed099cc02d45fcd895252ef28b24d523d5917f`, validated locally with 644 integration passes and 26 skips. Remote `main` at `93a05cbe` ([PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87)) contains the candidate and the matching passing run; the release gate reported zero unintegrated commits. Hosted source tests passed `3,562 passed, 694 deselected, 1 xfailed, 1 xpassed`, and hosted packaging integration passed `652 passed, 17 skipped, 1 deselected` against the built PEX.
+
+All three public assets were downloaded into `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc6`. `devcapsule.pex.sha256` and `release-manifest.json` match executable SHA-256 `792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`, reporting `0.3.1rc6`, build `v0.3.1-rc6`, and source `12ed099c…`. With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded executable verified `project config --help` (11 purpose-grouped commands), `config show --choices network`, `config add graphviz --offered`, `config set memory 6G --recommended`, and `config forget memory --recommended`.
 
 ### RC5 — published 2026-12-02
 

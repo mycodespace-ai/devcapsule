@@ -2,7 +2,7 @@
 description: What a capsule and its coding agents can reach on your computer by default, what stays isolated, and which permissions you can grant or withdraw.
 role: containment
 weight: 1
-updated: 2026-11-25
+updated: 2026-12-07
 ---
 # The boundary
 
@@ -43,8 +43,10 @@ configuration home](../configuration/home.md#inside-a-capsule).
 - **Your host network namespace**—services listening on `127.0.0.1` on your
   computer are not reachable as `localhost` inside the capsule.
 - **Host root privileges**—unprivileged capsules run with `--cap-drop ALL` and
-  `--security-opt no-new-privileges`. Granting `development-sudo` removes
-  these restrictions inside the container. Granting a rootful host Docker
+  `--security-opt no-new-privileges`. On a rootless Docker daemon the capsule
+  adds two capabilities so that its session does not run as root; see
+  [Rootless Docker](../platforms/linux.md#rootless-docker). Granting
+  `development-sudo` removes these restrictions inside the container. Granting a rootful host Docker
   socket can give capsule processes root-level control of the host.
 
 ## What you can grant

@@ -24,6 +24,7 @@ from typing import Callable, Mapping, Sequence
 
 from ...docker_arguments import inline_environment_names, redact_environment
 from ...platforms import HostOs, Platform
+from ...container_runtime.identity import MAXIMUM_KERNEL_ID, NESTED_USER_ENV
 from ...container_runtime.contract import (
     CONTAINED_DISPLAY_TRANSPORT,
     INFRASTRUCTURE_FAILURE_EXIT_CODE,
@@ -94,6 +95,44 @@ from ...runtime import (
     resolve_existing_or_create,
     SharedRuntimeOptions,
 )
+
+__all__ = [
+    "AttachedResult",
+    "DEV_WEBCONSOLE_ENV",
+    "DockerMode",
+    "HostUser",
+    "IdeConfigMode",
+    "LOCAL_BASE_GUIDE_URL",
+    "PycharmRunConfig",
+    "PycharmRunError",
+    "PycharmRunOptions",
+    "SUDOERS_POLICY",
+    "SUDOERS_POLICY_PATH",
+    "TempRuntimeFiles",
+    "begin_session_logs",
+    "build_docker_args",
+    "build_run_config",
+    "channel_watcher",
+    "cleanup_temp_runtime_files",
+    "console_development_source",
+    "console_disclosure",
+    "current_host_user",
+    "declared_shared_memory_size",
+    "describe_run_command",
+    "display_disclosure",
+    "ensure_sudoers_policy_ownership",
+    "host_backed_runtime_environment",
+    "launches_unsandboxed_renderers",
+    "prepare_home_mount_points",
+    "prepare_temp_runtime_files",
+    "print_storage_summary",
+    "reject_launcher_owned_docker_options",
+    "remove_abandoned_sudoers_volumes",
+    "run_pycharm",
+    "translate_for_external_daemon",
+    "web_console_notice",
+    "write_user_files",
+]
 
 
 class PycharmRunError(Exception):
@@ -226,9 +265,10 @@ class PycharmRunOptions:
     runtime_plan: RuntimePlan | None = None
     launch_configuration: LaunchConfiguration | None = None
     use_image_process: bool = False
-    # When non-empty, the interactive surface's state comes from these
-    # runtime-plan-declared slot mounts and the named PyCharm state fields
-    # (ide_config, plugins, ide_system, ide_log, tool_cache) stay unused.
+    # Runtime-plan-declared slot mounts for the interactive surface. When
+    # non-empty, or when the plan's component is not ``pycharm``, the named
+    # PyCharm state fields (ide_config, plugins, ide_system, ide_log,
+    # tool_cache) stay unused.
     interactive_state_mounts: dict[str, tuple[Path, str]] = field(default_factory=dict)
     additional_state_mounts: dict[str, tuple[Path, str]] = field(default_factory=dict)
     additional_environment: dict[str, str] = field(default_factory=dict)
@@ -253,6 +293,11 @@ class PycharmRunOptions:
     web_console: WebConsoleAvailability = WebConsoleAvailability(True, None)
     # True only when the host Docker daemon reports rootless mode.
     rootless_docker: bool = False
+    # True when the session runs under the host user's IDs in a nested user
+    # namespace; the caller decides it with identity.runs_as_nested_user.
+    nested_user: bool = False
+    # The invoking host user, read once by the entry layer when available.
+    host_user: HostUser | None = None
 
 
 @dataclass
@@ -263,7 +308,8 @@ class PycharmRunConfig:
     global_settings: Path
     persistent_home: Path
     project_state: Path
-    # None exactly when interactive_state_mounts drives the surface's state.
+    # None exactly when the runtime plan drives the surface's state (a
+    # non-PyCharm plan, with or without slots, or explicit slot mounts).
     ide_system: Path | None
     ide_log: Path | None
     tool_cache: Path | None
@@ -325,6 +371,8 @@ class PycharmRunConfig:
     mesa_loader_driver_override: str = "llvmpipe"
     libgl_dri3_disable: str = "1"
     rootless_docker: bool = False
+    nested_user: bool = False
+    host_user: HostUser | None = None
 
 
 HOST_NETWORK_UNAVAILABLE_ON_MACOS = (
@@ -823,7 +871,7 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
     base_data_dir = (homes.data / "pycharm-docker" if homes.chosen_by == "DEVCAPSULE_CONFIG_HOME"
                      else homes.data.parent / "pycharm-docker")
     profile = options.profile or env.get("DOCKER4IDES_PYCHARM_PROFILE", "")
-    host_user = current_host_user()
+    host_user = options.host_user if options.host_user is not None else current_host_user()
 
     docker_mode = options.docker_mode.value if options.docker_mode is not None else initial_docker_mode(env)
 
@@ -845,6 +893,15 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
         options.enable_sudo if options.enable_sudo is not None
         else parse_bool_env(env.get("PYCHARM_ENABLE_SUDO", "0"), "PYCHARM_ENABLE_SUDO")
     )
+    if options.nested_user and (
+        not options.rootless_docker
+        or enable_sudo
+        or not (0 < host_user.uid <= MAXIMUM_KERNEL_ID)
+        or not (0 <= host_user.gid <= MAXIMUM_KERNEL_ID)
+    ):
+        raise PycharmRunError(
+            "A nested user namespace requires a non-root host user on a rootless Docker daemon without development sudo."
+        )
 
     ide_sudo_gid_text = options.ide_sudo_gid or env.get("PYCHARM_IDE_SUDO_GID", "44000")
     if not ide_sudo_gid_text.isdigit():
@@ -936,9 +993,14 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
         or (global_settings / "home" if legacy_global_settings else data_namespace / "home")
     )
 
-    plan_driven_surface = bool(options.interactive_state_mounts)
-    if plan_driven_surface and options.runtime_plan is None:
+    if options.interactive_state_mounts and options.runtime_plan is None:
         raise PycharmRunError("Interactive state mounts require an external runtime plan.")
+    # A surface other than PyCharm takes its state from the plan's slots even
+    # when it declares none, as the terminal does: it must neither mount
+    # PyCharm's directories nor answer to PyCharm's configuration lock.
+    plan_driven_surface = bool(options.interactive_state_mounts) or (
+        options.runtime_plan is not None and options.runtime_plan.component.id != "pycharm"
+    )
 
     ide_config: Path | None
     plugins: Path | None
@@ -1250,6 +1312,8 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
         ),
         libgl_dri3_disable=env.get("PYCHARM_LIBGL_DRI3_DISABLE", env.get("LIBGL_DRI3_DISABLE", "1")),
         rootless_docker=options.rootless_docker,
+        nested_user=options.nested_user,
+        host_user=host_user,
     )
 
 
@@ -1311,6 +1375,9 @@ def _surface_state_mount_args(config: PycharmRunConfig) -> list[str]:
         for _logical_name, source, destination in config.interactive_state_mounts:
             args.extend(["--mount", f"type=bind,src={source},dst={destination}"])
         return args
+    if config.ide_config is None:
+        # A plan-driven surface that declares no state slots mounts none.
+        return []
     return [
         "--mount",
         f"type=bind,src={config.ide_config},dst=/ide-config",
@@ -1355,6 +1422,11 @@ def _validated_state_mounts(
     return validated
 
 
+def _config_host_user(config: PycharmRunConfig) -> HostUser:
+    configured: HostUser | None = getattr(config, "host_user", None)
+    return configured if configured is not None else current_host_user()
+
+
 def build_docker_args(
     config: PycharmRunConfig,
     files: TempRuntimeFiles,
@@ -1364,14 +1436,19 @@ def build_docker_args(
     # removes the container when it exits. A launch that must outlive its
     # launcher is not a case this product has; the recursive dogfood holds
     # its successor's launcher open exactly as a developer holds `project run`.
-    host_user = current_host_user()
+    host_user = _config_host_user(config)
     rootless = bool(getattr(config, "rootless_docker", False))
+    # The session's identity. A nested-user launch plans the session for the
+    # host user although the container itself starts as 0:0.
     container_uid, container_gid, container_user = (
-        (0, 0, "root") if rootless else (host_user.uid, host_user.gid, host_user.name)
+        (0, 0, "root")
+        if rootless and not _nested_user(config)
+        else (host_user.uid, host_user.gid, host_user.name)
     )
     args = [
         "--rm",
         "-i",
+        *_nested_user_args(config, host_user),
         *config.capsule_platform.docker_platform_args(config.daemon_architecture),
         "--name",
         config.name,
@@ -1635,6 +1712,37 @@ def _display_mount_args(config: PycharmRunConfig, files: TempRuntimeFiles) -> li
     ]
 
 
+def _nested_user(config: PycharmRunConfig) -> bool:
+    """Whether the session runs under the host user's IDs in a nested user namespace."""
+
+    return bool(getattr(config, "nested_user", False))
+
+
+def _nested_user_args(config: PycharmRunConfig, host_user: HostUser) -> list[str]:
+    """What the container needs for its entrypoint to enter the nested user namespace.
+
+    The container still starts as ``0:0``, which under rootless Docker is the
+    host user. ``SYS_ADMIN`` makes Docker's default seccomp profile permit
+    creating a user namespace, and ``SETFCAP`` is what the kernel asks for
+    before a map may name the parent namespace's user 0. Under rootless
+    Docker both are confined to the daemon's own user namespace. The
+    entrypoint holds them only until it enters the nested namespace; no
+    process of the session holds either. The seccomp allowance stays, so a
+    session process may create further namespaces of its own.
+    """
+
+    if not _nested_user(config):
+        return []
+    return [
+        "--cap-add",
+        "SETFCAP",
+        "--cap-add",
+        "SYS_ADMIN",
+        "--env",
+        f"{NESTED_USER_ENV}={host_user.uid}:{host_user.gid}",
+    ]
+
+
 def append_docker_mode_args(args: list[str], config: PycharmRunConfig, host_user: HostUser) -> None:
     rootless = bool(getattr(config, "rootless_docker", False))
     container_uid, container_gid = (
@@ -1890,7 +1998,7 @@ def write_xauthority(xauth_file: Path, env: Mapping[str, str]) -> None:
 
 
 def write_user_files(config: PycharmRunConfig, files: TempRuntimeFiles) -> None:
-    if bool(getattr(config, "rootless_docker", False)):
+    if bool(getattr(config, "rootless_docker", False)) and not _nested_user(config):
         files.passwd_file.write_text(
             "root:x:0:0:PyCharm Docker User:/home/devcapsule:/bin/bash\n"
         )
@@ -1907,7 +2015,7 @@ def write_user_files(config: PycharmRunConfig, files: TempRuntimeFiles) -> None:
             files.shadow_file.chmod(0o600)
         files.group_file.write_text("\n".join([*group_lines, ""]))
     else:
-        host_user = current_host_user()
+        host_user = _config_host_user(config)
         files.passwd_file.write_text(
             "\n".join(
                 [
@@ -1917,10 +2025,9 @@ def write_user_files(config: PycharmRunConfig, files: TempRuntimeFiles) -> None:
                 ]
             )
         )
-        group_lines = [
-            "root:x:0:",
-            f"{host_user.group_name}:x:{host_user.gid}:",
-        ]
+        group_lines = ["root:x:0:"]
+        if not _nested_user(config) or host_user.gid != 0:
+            group_lines.append(f"{host_user.group_name}:x:{host_user.gid}:")
         if config.host_docker_gid not in (None, 0, host_user.gid):
             group_lines.append(f"host-docker:x:{config.host_docker_gid}:")
         if config.enable_sudo:
@@ -2340,7 +2447,7 @@ GitHub SSH integration:
   Host-authenticated Git fetch/push proxy (all repositories your host identity
   can access); private keys stay on the host."""
     host_browser_disclosure += display_disclosure(config) + console_disclosure(config)
-    if config.interactive_state_mounts:
+    if config.interactive_state_mounts or config.ide_config is None:
         component_id = (
             config.runtime_plan.component.id if config.runtime_plan is not None else "surface"
         )
@@ -2352,14 +2459,14 @@ Renderer security:
   Chromium renderers run unsandboxed (--no-sandbox) and inherit the capsule
   user's project, state, network, and any separately authorized Docker
   access. Docker's outer isolation is unchanged."""
-        slot_lines = "\n".join(
-            f"  {logical_name}: {source}"
+        slot_lines = "".join(
+            f"  {logical_name}: {source}\n"
             for logical_name, source, _destination in config.interactive_state_mounts
         )
         print(
             f"""{component_id} storage:
   Persistent home:       {config.persistent_home}
-{slot_lines}
+{slot_lines}\
   Session logs:           {config.session_log_directory} (budget {logs.format_size(config.log_budget_bytes)})
   Container project path: {config.project_mount}{browser_disclosure}{sandbox_disclosure}{host_browser_disclosure}""",
             file=sys.stderr,

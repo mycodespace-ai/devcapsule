@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-03 on `release-0.3.1`; PR #84 merged at `12ed099c`, RC6 preflight integration passed (`644 passed, 26 skipped`), and `4PR-9-release-0.3.1` is prepared for owner merge into `main` before tagging `v0.3.1-rc6` on `12ed099c`.
+State: active 2026-12-08 on `release-0.3.1`; PR #89 merged at `702dc6a2`, RC7 preflight integration passed (`644 passed, 26 skipped`), `4PR-10-release-0.3.1` awaits the owner's merge into `main` before the tag `v0.3.1-rc7`; `v0.3.1-rc6` (`12ed099c`, SHA-256 `792e87bf…`) is the published candidate.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -14,10 +14,55 @@ Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix
 
 
 
-Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-9-release-0.3.1` for RC6 main propagation; `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-10-release-0.3.1` for RC7 main propagation; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC7 preflight — 2026-12-08
+
+At the owner's direction, "a new release candidate, with this fix", after the owner merged [PR #89](https://github.com/mycodespace-ai/devcapsule/pull/89) into `release-0.3.1` at `702dc6a2`.
+
+- `nox -s integration` on `702dc6a2`: `644 passed, 26 skipped in 208.62s`, recorded in [test-runs.json](../../releases/v0.3.1/test-runs.json).
+- `4PR-10-release-0.3.1` created at the release tip for the merge into `main`; `git merge-tree` against `origin/main` (`93a05cbe`) reports no conflict.
+- **Awaiting the human:** the merge of that pull request.
+- Planned next step: after the merge, run `scripts/release-protocol.py v0.3.1-rc7`, tag `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73` as `v0.3.1-rc7`, push the tag, watch the candidate workflow, download and verify the executable, and record the hosted run with the checksum.
+- Unverified: a launch of the merged code on a rootless host, PyCharm included. The owner tests it on the downloaded RC7.
+
+## Files-page video bug closed — 2026-12-07
+
+On `release-0.3.1` at `bdbff294`, after the owner merged [PR #88](https://github.com/mycodespace-ai/devcapsule/pull/88) (the records of 2026-12-05).
+
+- Closed [the Files-page video bug](../../bugs/devcapsule/2026-11-10-console-video-opened-from-files-does-not-play.md) at the owner's direction: the owner verified with the published `v0.3.1-rc6` executable that a video file opened from the Files page plays. The record says which close criteria the report did not itemize.
+- [The bug table](../../releases/v0.3.1/bugs.md) and [the release overview](../../releases/v0.3.1/README.md) now count nine closed and four unresolved of thirteen.
+- Mailed `project-management` the item `2026-12-07-maintenance-files-page-renders-html.md` (coordination `81a386ba`) at the owner's direction: a proposed backlog entry, priority `wanted`, that the Files page lets the user view an HTML file rendered. Today the raw route serves HTML as plain text by design, which the owner met on `website/_site/docs/index.html` with `v0.3.1-rc6`. It is a backlog entry and not a bug: the documentation's Files bullet does not promise HTML.
+- Filed [Under rootless Docker the capsule runs as root, and the seeded Claude Code default then stops Claude Code from starting](../../bugs/devcapsule/2026-12-07-rootless-docker-capsule-root-breaks-claude-code-default.md) on the owner's report from this capsule: owner `maintenance`, no release target, severity unrated. The launcher restores a deleted seed key at every launch, as documented, and Claude Code refuses the seeded bypass mode for root. The refusal itself was not reproduced by the agent.
+- Filed and fixed: [A terminal launch mounts PyCharm's state directories and is refused by PyCharm's configuration lock](../../bugs/devcapsule/2026-12-07-terminal-surface-uses-pycharm-state-and-lock.md). The owner met it launching the terminal beside this capsule's PyCharm.
+- Fixed the rootless bug above on `ws-maintenance/rootless-nested-user`, from `release-0.3.1` at `bdbff294`: on a rootless daemon without development sudo, the capsule's entrypoint enters a nested user namespace, so the session runs under the host user's IDs and not as root. It began as a spike behind a host variable; the owner launched the spike's executable on the host with the terminal surface and reported that everything tried worked, Claude Code in its seeded mode included. The delivered change has no variable. The bug record carries the design, the experiments, what is unverified and the known limits.
+- Judgments taken, for the owner: both new bugs are targeted at `0.3.1` because the fix is offered to the release branch; development sudo and the recursive successor keep the root session; the capsule gains `SETFCAP` and `SYS_ADMIN` on a rootless daemon, where a custom seccomp profile would be narrower; no decision record was written for the change of the capsule's identity on rootless daemons.
+- Pair Review of the branch is the owner's direction: review partner Antigravity, Gemini 4 Carbon at high effort. Rounds and outcome are recorded below when they settle.
+- Planned next step: finish the Pair Review and hand the pull request to the owner; then release acceptance on the downloaded `v0.3.1-rc6` executable.
+
+## Release records reconciled — 2026-12-05
+
+At the owner's direction, on `release-0.3.1` at `67121fef`, records only.
+
+- Filed [`workflow brief` cannot select the workstream on a release branch](../../bugs/devcapsule/2026-12-05-workflow-brief-fails-on-release-branch.md): owner `workflow-improvements`, target `0.3.1` by the owner's ruling, severity unrated. Sessions on this branch run `workflow brief --workstream maintenance` until it is fixed. Inside the dogfood capsule the command is `devcapsule0`.
+- Filed [The workflow says nothing about gitlinks, and no tooling keeps one consistent](../../bugs/devcapsule/2026-12-05-workflow-is-silent-on-gitlinks.md): owner `workflow-improvements`, no release target, severity unrated. The standing `website` diff in this checkout is a stale local checkout at `3de4a110`, five commits behind the pin `eb253238`; the pin is the same on `release-0.3.1` and `origin/main` and is the tip of the website repository's `main`.
+- Closed [the recursive Docker group zero bug](../../bugs/devcapsule/2026-11-18-recursive-dry-run-rejects-docker-group-zero.md): `origin/main` (`93a05cbe`) contains the fix `e9d6301a`, and the 12 integration cases in `tests/integration/test_recursive_orchestrator.py` passed on this tip.
+- Reconciled [the bug table](../../releases/v0.3.1/bugs.md) to thirteen records, eight closed and five unresolved, and gave [the release overview](../../releases/v0.3.1/README.md) a current remaining-work list that replaces the table of 2026-11-17.
+- Corrected *Planned Next Step* below, which still named the RC4 download.
+- Not done, and why: the `workflow brief` fix belongs to `workflow-improvements`; the blocking project configuration refresh is a host-only write; the Files-page video check needs Chrome on a shipped executable; the two rulings are the owner's.
+- Planned next step: unchanged, release acceptance on the downloaded `v0.3.1-rc6` executable.
+
+## RC6 published — 2026-12-03
+
+[PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87) (`4PR-9-release-0.3.1`) merged into `main` at `93a05cbe`. Maintenance verified `origin/main` ancestry and `release-protocol.py` (`0` unintegrated commits, `main` preserved at `0.3.2.dev0`), tagged `12ed099cc02d45fcd895252ef28b24d523d5917f` as `v0.3.1-rc6`, and pushed the tag.
+
+- [Publication run 47110839042](https://github.com/mycodespace-ai/devcapsule/actions/runs/47110839042) succeeded in `8m7s` (`3,562` hosted unit passes; `652 passed, 17 skipped, 1 deselected` hosted packaging integration passes) and published [prerelease `v0.3.1-rc6`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc6).
+- Downloaded public `devcapsule.pex` (`SHA-256: 792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`), verified checksum, manifest, and `version --json` (`0.3.1rc6` / `v0.3.1-rc6`).
+- With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded `v0.3.1-rc6` executable verified `project config --help`, `config show --choices network`, `config add graphviz --offered`, `config set memory 6G --recommended`, and `config forget memory --recommended`.
+- Planned next step: continue release acceptance on the downloaded `v0.3.1-rc6` executable (`SHA-256: 792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`) and resolve the remaining `0.3.1` items in [the release overview](../../releases/v0.3.1/README.md).
 
 ## RC6 preflight and main propagation — 2026-12-03
 
@@ -5295,7 +5340,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Continue release acceptance on the exact RC4 download. The release overview lists the remaining validation, documentation and owner decisions before final promotion. Earlier plans below are historical.
+Continue release acceptance on the downloaded `v0.3.1-rc6` executable (`SHA-256: 792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`). [The release overview](../../releases/v0.3.1/README.md) lists the remaining validation, documentation and owner decisions under *Remaining before final 0.3.1 — 2026-12-05*. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits

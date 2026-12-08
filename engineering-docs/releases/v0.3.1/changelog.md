@@ -6,7 +6,9 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
-RC6 source at `12ed099c` replaces the 22 alphabetical `project config` subcommands with 11 purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) and adds the rendered `project-config-syntax.svg` syntax diagram while keeping the earlier spellings accepted under `--help --advanced`.
+RC7 source at `702dc6a2`: on a rootless Docker daemon the capsule's session runs under the host user's IDs, not as root, so Claude Code accepts its seeded permission mode; and a launch with `--ide xfce4-terminal` no longer uses PyCharm's directories or stops on PyCharm's lock.
+
+RC6 was published on 2026-12-03 at `12ed099c`. It replaces the 22 alphabetical `project config` subcommands with 11 purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) and adds the rendered `project-config-syntax.svg` syntax diagram while keeping the earlier spellings accepted under `--help --advanced` (verified on the downloaded executable).
 
 RC5 was published on 2026-12-02 at `b0eeb374`. It adds `project init --profile static-web` and slot value queries (`help`, `list`, `?`), refreshes Antigravity CLI to `1.5.20` (`embedded-37`), and sends an explicit `User-Agent` header during artifact acquisition so Ubuntu archive `.deb` packages download again on clean caches (verified on the downloaded executable).
 
@@ -117,6 +119,10 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
   retaining all prior pins so existing locks remain valid.
 
 ## Fixed
+
+- **A capsule on rootless Docker no longer runs your session as root.** On a rootless daemon the capsule's session now has your own user and group IDs, through a nested user namespace, so Claude Code starts with its seeded permission mode and no repair of `~/.claude/settings.json` is needed after a restart. The capsule starts with the `SETFCAP` and `SYS_ADMIN` capabilities to do this; a capsule with `development-sudo` keeps the root session. See [Rootless Docker](../../../docs/platforms/linux.md#rootless-docker). Not in a candidate yet.
+
+- **A terminal capsule starts beside a running PyCharm.** `project run --ide xfce4-terminal` was refused with PyCharm's configuration lock when PyCharm ran in another capsule of the same checkout, and otherwise mounted PyCharm's state directories into the terminal's capsule. It now does neither. Not in a candidate yet.
 
 - **Ubuntu archive `.deb` downloads on clean caches.** `acquire_artifact` now
   sends `User-Agent: DevCapsule-artifact-acquisition` instead of Python's

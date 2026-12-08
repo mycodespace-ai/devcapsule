@@ -1,7 +1,7 @@
 ---
 description: What DevCapsule needs from a Linux computer, and which distributions and Docker setups are supported.
 weight: 1
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 # Linux
 
@@ -26,6 +26,34 @@ Buildx setup are expected to work without special flags; if yours hits a
 platform-specific failure, please [open an issue](https://github.com/mycodespace-ai/devcapsule/issues/new)
 with your distribution, Docker version, and error output (omitting private
 session URLs and tokens).
+
+## Rootless Docker
+
+DevCapsule runs on a Docker daemon in
+[rootless mode](https://docs.docker.com/engine/security/rootless/). On such a
+daemon your own account is the container's root user, so a capsule has to
+start as root to own your project and its saved state.
+
+The capsule does not leave your programs running as root. Before it starts
+the IDE, the terminal or a coding agent, it moves the whole session into a
+nested user namespace where the session has your own user and group IDs.
+`id` in a capsule terminal shows your IDs, and the files you create belong to
+you on the host as before. Tools that refuse to run as root, such as Claude
+Code with its seeded permission mode, work without a change.
+
+Two things differ from a capsule on an ordinary Docker daemon:
+
+- To make that move, the capsule starts with two capabilities, `SETFCAP` and
+  `SYS_ADMIN`, added to its otherwise empty set. On a rootless daemon they
+  reach no further than the daemon's own user namespace, and the session's
+  programs hold neither. Programs in the session may create user and other
+  namespaces of their own.
+- Inside the session, every file that belongs to the container's root shows
+  as yours, and every other owner shows as the unmapped ID `65534`.
+
+A capsule you grant `development-sudo` keeps the earlier arrangement on a
+rootless daemon and runs its session as root, because `sudo` cannot work in
+the nested namespace.
 
 ## Docker installed as a snap
 
