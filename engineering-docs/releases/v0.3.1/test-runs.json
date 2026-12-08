@@ -167,6 +167,16 @@
       "date": "2026-12-03",
       "result": "passed: 652 passed, 17 skipped, 1 deselected in 257.86s (hosted); downloaded project config CLI smoke passed locally",
       "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/47110839042 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc6. Source unit tests on the hosted runner passed 3,562 passed, 694 deselected, 1 xfailed, 1 xpassed in 117.72s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json; with an empty DEVCAPSULE_CONFIG_HOME, it verified project config --help, show --choices network, add graphviz --offered, set memory 6G --recommended, and forget memory --recommended."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "702dc6a2d0eef6e7f91c3cb4c47a616182e68a73",
+      "tests": "nox -s integration: pytest --no-cov -m integration tests/integration, the tests marked docker included",
+      "environment": "Maintenance development capsule on Linux x86-64, Python 3.12.3, Docker server 29.9.3 (rootless daemon on the host), executable built from the clean release merge",
+      "operator": "Claude Code, Claude Fable 5.2, for maintenance",
+      "date": "2026-12-08",
+      "result": "passed: 644 passed, 26 skipped in 208.62s",
+      "evidence": "Pre-rc7 integration run on release-0.3.1 after the owner merged PR #89 (702dc6a2: the session of a capsule on a rootless daemon runs under the host user's IDs; a surface without state slots no longer uses PyCharm's directories and lock; reviewed in PR #90). No integration test enters the nested user namespace: the capsule that ran them is user 0 and cannot create one. The gate-built executable's runtime was checked separately in a container on the rootless daemon on 2026-12-07 (job and PID 1 as 1000:1000 without capabilities)."
     }
   ]
 }
