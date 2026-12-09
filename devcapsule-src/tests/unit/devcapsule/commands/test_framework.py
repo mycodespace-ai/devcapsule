@@ -1,4 +1,5 @@
-"""Unit tests of ``devcapsule/commands/framework.py``: a group's help, and the ``--platform`` value.
+"""Unit tests of ``devcapsule/commands/framework.py``: a group's help, a command whose command line is a
+grammar, and the ``--platform`` value.
 
 The help tests declare their own group, whose commands do nothing, and read
 what the group prints. The suite's host is amd64 Linux, which runs
@@ -7,13 +8,14 @@ linux-amd64 only.
 from __future__ import annotations
 
 import argparse
-from typing import Mapping
+from typing import Mapping, NoReturn
 
 import pytest
 
+from devcapsule.cli_grammar import Arg, CommandSyntax, Flag, Grammar, Many1, Match, Opt, Scoped, Section, Seq, Track
 from devcapsule.commands.framework import (
-    ADVANCED_HELP_NOTICE, Command, Group, HelpSection, UsageError, asks_advanced, capsule_platform_argument,
-    render_help_sections,
+    ADVANCED_HELP_NOTICE, Command, GrammarCommand, Group, HelpSection, UsageError, asks_advanced,
+    capsule_platform_argument, grammar_help_sections, render_help_sections,
 )
 from devcapsule.platforms import Platform
 
@@ -196,3 +198,137 @@ def test_help_spellings_after_the_separator_remain_operands(capsys: pytest.Captu
 
     assert Echo.invoke("echo", ["--", "--advanced", "--help"]) == 0
     assert capsys.readouterr().out == "--advanced --help\n"
+
+
+LAMPS = Grammar("tool lamps", (Section("Light", (
+    CommandSyntax("dim", (
+        Track(Seq((Arg("lamp", ("NAME",)), Opt(Flag("--slowly", "slowly", "Take a minute.")))), "Dim one lamp."),
+        Track(Seq((Arg("lamp", ("hall", "porch"), "NAME"), Scoped(Flag("--house", "house"), rows=("The house's lamps.",))))),
+    )),
+    CommandSyntax("switch", (
+        Track(Seq((Many1(Arg("lamps", ("hall", "porch"), "NAME")),)), "Switch lamps."),
+    )),
+)),), project_title="For the house")
+
+
+class Dim(GrammarCommand):
+    """``dim`` records the namespace ``run`` received in the list passed as ``context``."""
+
+    name = "dim"
+    help = "Dim a lamp."
+    grammar = LAMPS
+
+    @classmethod
+    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        if isinstance(context, list):
+            context.append(arguments)
+        return 7
+
+
+class Switch(GrammarCommand):
+    """``switch`` records the namespace ``run`` received in the list passed as ``context``."""
+
+    name = "switch"
+    help = "Switch lamps."
+    grammar = LAMPS
+
+    @classmethod
+    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        if isinstance(context, list):
+            context.append(arguments)
+        return 9
+
+
+def test_a_grammar_command_runs_with_every_destination_and_the_scope_of_the_use() -> None:
+    """``invoke`` parses with the grammar and passes ``run`` each destination, absent parts included, and
+    whether the use is the project's; the status is ``run``'s."""
+    seen: list[argparse.Namespace] = []
+
+    status = Dim.invoke("tool lamps dim", ["--slowly", "desk"], seen)
+
+    assert status == 7
+    assert [vars(item) for item in seen] == [{"project_scope": False, "lamp": "desk", "slowly": True, "house": False}]
+
+
+def test_a_grammar_command_passes_repeated_words_to_run_as_a_list() -> None:
+    """A ``Many1`` destination arrives on ``arguments`` as a list in the order given."""
+    seen: list[argparse.Namespace] = []
+
+    status = Switch.invoke("tool lamps switch", ["hall", "porch"], seen)
+
+    assert status == 9
+    assert [vars(item) for item in seen] == [{"project_scope": False, "lamps": ["hall", "porch"]}]
+
+
+def test_a_grammar_command_prints_its_help_from_the_grammar_and_does_not_run(capsys: pytest.CaptureFixture[str]) -> None:
+    """``--help`` among the options prints the usage, the description and the forms, and returns 0."""
+    seen: list[argparse.Namespace] = []
+
+    status = Dim.invoke("tool lamps dim", ["desk", "--help"], seen)
+
+    text = capsys.readouterr().out
+    assert status == 0 and not seen
+    assert text.startswith("usage: tool lamps dim [-h] [--slowly] [--house] NAME\n\nDim a lamp.\n\nforms:\n  dim NAME [--slowly]\n")
+
+
+def test_a_grammar_command_keeps_a_help_word_after_the_terminator_as_an_operand() -> None:
+    """``--help`` after ``--`` is a word for ``run``, not a request for help."""
+    seen: list[argparse.Namespace] = []
+
+    status = Dim.invoke("tool lamps dim", ["--", "--help"], seen)
+
+    assert status == 7
+    assert [item.lamp for item in seen] == ["--help"]
+
+
+def test_a_grammar_command_reports_a_line_without_a_derivation_as_a_usage_error_with_the_usage() -> None:
+    """The grammar's sentence is followed by the usage line, and ``run`` is not called."""
+    seen: list[argparse.Namespace] = []
+
+    with pytest.raises(UsageError) as refused:
+        Dim.invoke("tool lamps dim", ["desk", "--bogus"], seen)
+
+    assert str(refused.value) == "unrecognized arguments: --bogus\nusage: tool lamps dim [-h] [--slowly] [--house] NAME"
+    assert not seen
+
+
+def test_a_grammar_command_refuses_a_word_outside_its_position_with_the_words_it_takes() -> None:
+    """A command that does not say what the word is refuses it with the domain of the position."""
+    with pytest.raises(UsageError, match="^'desk' is not one of hall, porch\\.$"):
+        Dim.invoke("tool lamps dim", ["desk", "--house"])
+
+
+def test_a_grammar_command_refuses_the_offending_word_of_a_repeated_closed_position() -> None:
+    """When one word of a repeated closed position is outside its domain, ``outside`` names that word."""
+    with pytest.raises(UsageError, match="^'desk' is not one of hall, porch\\.$"):
+        Switch.invoke("tool lamps switch", ["hall", "desk"])
+
+
+def test_a_grammar_command_delegates_an_outside_word_to_its_own_outside_handler() -> None:
+    """A subclass that overrides ``outside`` supplies its own refusal before ``run`` is reached."""
+    class CustomDim(Dim):
+        @classmethod
+        def outside(cls, arguments: argparse.Namespace, match: Match, context: object | None) -> NoReturn:
+            raise UsageError(f"{arguments.lamp} belongs to {context} ({match.outside[0]})")
+
+    with pytest.raises(UsageError, match="^desk belongs to upstairs \\(lamp\\)$"):
+        CustomDim.invoke("tool lamps dim", ["desk", "--house"], "upstairs")
+
+
+def test_grammar_help_sections_list_the_summarized_uses_by_purpose_and_then_the_projects_scope() -> None:
+    """Each purpose lists its uses that have a summary, in their brief form; the last section names each
+    scope option with its commands."""
+    assert grammar_help_sections(LAMPS) == (
+        HelpSection("Light", (("dim NAME", "Dim one lamp."), ("switch NAME...", "Switch lamps."))),
+        HelpSection("For the house", (("dim --house", "The house's lamps."),)),
+    )
+
+
+def test_grammar_help_sections_omit_the_project_section_when_no_command_is_scoped() -> None:
+    """A grammar without a scoped use produces only its purpose sections."""
+    unscoped = Grammar("tool lamps", (Section("Light", (
+        CommandSyntax("switch", (Track(Seq((Arg("lamp", ("NAME",)),)), "Switch one lamp."),)),
+    )),), project_title="Unused")
+
+    assert grammar_help_sections(unscoped) == (HelpSection("Light", (("switch NAME", "Switch one lamp."),)),)
+
