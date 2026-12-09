@@ -65,6 +65,9 @@ import stat
 import tempfile
 from typing import Any, Mapping, Sequence
 
+from devcapsule.cli_grammar import scope_options, scoped_commands
+
+from .config_grammar import CONFIG
 from .file_formats import ProjectConfigurationError
 
 __all__ = ["CHANNEL_FORMAT", "DeferredRequest", "Disposition", "LISTING_FILE", "REQUEST_SUFFIX",
@@ -95,10 +98,10 @@ SECURE_AUTHORIZATIONS = {
 }
 READ_ONLY_VERBS = {"show", "check", "console"}
 READ_ONLY_SUBVERBS = {("env", "list"), ("trust", "list"), ("docker-args", "list")}
-PROJECT_SCOPE_OPTIONS = ("--required", "--offered", "--recommended")
-"""The options that turn a checkout command into an edit of the project's shared files."""
-PROJECT_SCOPE_VERBS = {"set", "forget", "ide", "add", "remove", "use", "authorize"}
-"""The verbs that take one of :data:`PROJECT_SCOPE_OPTIONS`."""
+PROJECT_SCOPE_OPTIONS = scope_options(CONFIG)
+"""The options that turn a checkout command into an edit of the project's shared files, read from the grammar."""
+PROJECT_SCOPE_VERBS = frozenset(scoped_commands(CONFIG))
+"""The verbs that take one of :data:`PROJECT_SCOPE_OPTIONS`, read from the grammar."""
 PROJECT_SUBVERBS = {("env", "add"), ("env", "remove")}
 SHARED_FILES_REFUSAL = "the request edits the project's shared files; run it on the host, in the project"
 

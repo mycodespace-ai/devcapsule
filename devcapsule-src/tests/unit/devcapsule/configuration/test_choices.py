@@ -9,16 +9,20 @@ and a secret input.
 """
 from __future__ import annotations
 
+import re
+import shlex
 import tomllib
 from typing import Any
 
 import pytest
 
+from devcapsule.cli_grammar import parse
 from devcapsule.configuration.capabilities import CapabilityPolicy
 from devcapsule.configuration.capability_selection import generate_lock
 from devcapsule.configuration.choices import (
     KINDS, Choice, collect_choices, find_choices, other_commands, render_choice, render_choices,
 )
+from devcapsule.configuration.config_grammar import CONFIG
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.platforms import Platform
 from devcapsule.resolution_matrix import MATRICES
@@ -297,3 +301,26 @@ def test_discovery_only_offers_deny_for_access_that_accepts_it() -> None:
     manifest = project()
     lock = tomllib.loads(AMD64.resolve(["node", "vscode-ide"]).render_lock())
     assert "deny vscode-download" not in choices_of(manifest, lock)["access", "vscode-download"].commands
+
+
+def test_every_command_a_choice_offers_is_a_line_of_the_grammar_in_the_scope_it_is_listed_under() -> None:
+    """Each command of a choice, with or without its bracketed options, is derived by the grammar of
+    ``project config``: a checkout command in the checkout's scope, a project command in the project's.
+    The ``env`` commands are outside that grammar and are not read here."""
+    manifest = project(
+        capabilities={"required": ["node"], "optional": ["frontend-ide"]},
+        configuration={"values": {"build.jobs": {"type": "integer", "description": "Parallel jobs."}}},
+    )
+    collected = collect_choices(manifest, checkout_lock(), AMD64, DESCRIPTIONS)
+
+    offered = [(command, shared) for choice in collected
+               for shared, commands in ((False, choice.commands), (True, choice.project_commands))
+               for command in commands if not command.startswith("env ")]
+    assert {command.split()[0] for command, _shared in offered} >= {"set", "forget", "ide", "add", "remove", "use",
+                                                                    "authorize", "deny", "bind"}
+    for command, shared in offered:
+        for text in (re.sub(r"\[[^\]]*\]", "", command), command.replace("[", "").replace("]", "")):
+            verb, *words = shlex.split(text)
+            match = parse(CONFIG, CONFIG.command(verb), words)
+            assert match.project is shared and not match.outside, command
+

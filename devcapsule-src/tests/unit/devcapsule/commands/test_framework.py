@@ -1,4 +1,5 @@
-"""Unit tests of ``devcapsule/commands/framework.py``: a group's help, and the ``--platform`` value.
+"""Unit tests of ``devcapsule/commands/framework.py``: a group's help, a command whose command line is a
+grammar, and the ``--platform`` value.
 
 The help tests declare their own group, whose commands do nothing, and read
 what the group prints. The suite's host is amd64 Linux, which runs
@@ -11,9 +12,10 @@ from typing import Mapping
 
 import pytest
 
+from devcapsule.cli_grammar import Arg, CommandSyntax, Flag, Grammar, Opt, Scoped, Section, Seq, Track
 from devcapsule.commands.framework import (
-    ADVANCED_HELP_NOTICE, Command, Group, HelpSection, UsageError, asks_advanced, capsule_platform_argument,
-    render_help_sections,
+    ADVANCED_HELP_NOTICE, Command, GrammarCommand, Group, HelpSection, UsageError, asks_advanced,
+    capsule_platform_argument, grammar_help_sections, render_help_sections,
 )
 from devcapsule.platforms import Platform
 
@@ -196,3 +198,72 @@ def test_help_spellings_after_the_separator_remain_operands(capsys: pytest.Captu
 
     assert Echo.invoke("echo", ["--", "--advanced", "--help"]) == 0
     assert capsys.readouterr().out == "--advanced --help\n"
+
+
+LAMPS = Grammar("tool lamps", (Section("Light", (CommandSyntax("dim", (
+    Track(Seq((Arg("lamp", ("NAME",)), Opt(Flag("--slowly", "slowly", "Take a minute.")))), "Dim one lamp."),
+    Track(Seq((Arg("lamp", ("hall", "porch"), "NAME"), Scoped(Flag("--house", "house"), rows=("The house's lamps.",))))),
+)),)),), project_title="For the house")
+
+
+class Dim(GrammarCommand):
+    """``dim``, which returns the namespace it was run with as its status would hide it: it keeps it."""
+
+    name = "dim"
+    help = "Dim a lamp."
+    grammar = LAMPS
+    seen: list[argparse.Namespace] = []
+
+    @classmethod
+    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        cls.seen.append(arguments)
+        return 7
+
+
+def test_a_grammar_command_runs_with_every_destination_and_the_scope_of_the_use() -> None:
+    """``invoke`` parses with the grammar and passes ``run`` each destination, absent parts included, and
+    whether the use is the project's; the status is ``run``'s."""
+    Dim.seen.clear()
+
+    status = Dim.invoke("tool lamps dim", ["--slowly", "desk"])
+
+    assert status == 7
+    assert vars(Dim.seen[0]) == {"project_scope": False, "lamp": "desk", "slowly": True, "house": False}
+
+
+def test_a_grammar_command_prints_its_help_from_the_grammar_and_does_not_run(capsys: pytest.CaptureFixture[str]) -> None:
+    """``--help`` among the options prints the usage, the description and the forms, and returns 0."""
+    Dim.seen.clear()
+
+    status = Dim.invoke("tool lamps dim", ["desk", "--help"])
+
+    text = capsys.readouterr().out
+    assert status == 0 and not Dim.seen
+    assert text.startswith("usage: tool lamps dim [-h] [--slowly] [--house] NAME\n\nDim a lamp.\n\nforms:\n  dim NAME [--slowly]\n")
+
+
+def test_a_grammar_command_reports_a_line_without_a_derivation_as_a_usage_error_with_the_usage() -> None:
+    """The grammar's sentence is followed by the usage line, and ``run`` is not called."""
+    Dim.seen.clear()
+
+    with pytest.raises(UsageError) as refused:
+        Dim.invoke("tool lamps dim", ["desk", "--bogus"])
+
+    assert str(refused.value) == "unrecognized arguments: --bogus\nusage: tool lamps dim [-h] [--slowly] [--house] NAME"
+    assert not Dim.seen
+
+
+def test_a_grammar_command_refuses_a_word_outside_its_position_with_the_words_it_takes() -> None:
+    """A command that does not say what the word is refuses it with the domain of the position."""
+    with pytest.raises(UsageError, match="'desk' is not one of hall, porch."):
+        Dim.invoke("tool lamps dim", ["desk", "--house"])
+
+
+def test_grammar_help_sections_list_the_summarized_uses_by_purpose_and_then_the_projects_scope() -> None:
+    """Each purpose lists its uses that have a summary, in their brief form; the last section names each
+    scope option with its commands."""
+    assert grammar_help_sections(LAMPS) == (
+        HelpSection("Light", (("dim NAME", "Dim one lamp."),)),
+        HelpSection("For the house", (("dim --house", "The house's lamps."),)),
+    )
+

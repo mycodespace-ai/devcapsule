@@ -1,6 +1,7 @@
 """Draw the ordinary ``devcapsule project config`` commands with Graphviz.
 
-SYNTAX groups synopses by purpose. Spaces separate words, brackets enclose
+SYNTAX is read from the launcher's grammar, ``devcapsule.configuration.config_grammar``,
+and groups its synopses by purpose. Spaces separate words, brackets enclose
 an optional group, and a vertical bar separates alternatives within a word.
 Uppercase words stand for arguments. An ellipsis repeats the preceding value.
 The reference tables give the valid names and values for each scope.
@@ -18,6 +19,9 @@ from html import escape
 from itertools import product
 from pathlib import Path
 
+from devcapsule.cli_grammar import scope_options, synopsis
+from devcapsule.configuration.config_grammar import CONFIG
+
 __all__ = [
     "DOT_NAME", "PROJECT_OPTIONS", "ROOT", "SVG_NAME", "SYNTAX", "Section",
     "command_lines", "diagram", "in_project_scope", "main", "stale",
@@ -33,42 +37,17 @@ class Section:
     caution: bool = False
 
 
-SYNTAX: tuple[Section, ...] = (
-    Section("See", (
-        "show [--json]",
-        "show --choices [NAME]",
-        "check [--json] [--manifest MANIFEST] [--lock LOCK]",
-    )),
-    Section("Settings", (
-        "set NAME VALUE",
-        "set memory|cpus VALUE --recommended [--because REASON] [--preview]",
-        "forget NAME",
-        "forget ide|memory|cpus|ACCESS --recommended [--preview]",
-    )),
-    Section("Software", (
-        "ide IDE [--unverified]",
-        "ide IDE --recommended [--because REASON] [--preview]",
-        "add CAPABILITY... [--unverified]",
-        "add CAPABILITY... --required|--offered [--because REASON] [--unverified] [--preview]",
-        "remove CAPABILITY... [--unverified]",
-        "remove CAPABILITY... --required|--offered [--unverified] [--preview]",
-        "use CAPABILITY COMPONENT|default [--unverified]",
-        "use CAPABILITY COMPONENT|default --recommended [--preview]",
-    )),
-    Section("Host access, with security implications", (
-        "authorize NAME VALUE",
-        "authorize ACCESS VALUE --recommended --because REASON [--preview]",
-        "authorize --all-recommended",
-        "deny NAME",
-        "bind NAME PROVIDER:VALUE",
-    ), caution=True),
+SYNTAX: tuple[Section, ...] = tuple(
+    Section(section.title, tuple(synopsis(command, track) for command in section.commands for track in command.tracks),
+            section.caution)
+    for section in CONFIG.sections
 )
-"""The eleven commands of the ordinary help, under its four purposes."""
+"""The eleven commands of the ordinary help, under its four purposes, as the launcher's grammar gives them."""
 
-PROJECT_OPTIONS = ("--required", "--offered", "--recommended")
+PROJECT_OPTIONS = scope_options(CONFIG)
 """These options select project scope. A preview in that scope writes nothing."""
 
-ROOT = "devcapsule project config"
+ROOT = CONFIG.root
 """The words every command line of the grammar begins with."""
 DOT_NAME = "project-config-syntax.dot"
 SVG_NAME = "project-config-syntax.svg"
