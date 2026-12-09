@@ -157,7 +157,8 @@ _AUTHORIZE = CommandSyntax("authorize", (
                     "Preview every recommendation and authorize all only after the y key is pressed."),))),
 ), refusals=(
     Refusal("A host access recommendation needs the reason the developer will read: "
-            "'config authorize {words} --recommended --because \"...\"'.",
+            "'config authorize {words} --recommended --because \"...\"'. "
+            "Remove a recommendation with 'config forget NAME --recommended'.",
             given=frozenset({"--recommended"}), absent=frozenset({"--because", "--all-recommended"}), words=2),
     Refusal("--recommended takes NAME VALUE and --because \"REASON\".", given=frozenset({"--recommended"})),
     Refusal("--all-recommended cannot be combined with an authorization NAME or VALUE.",

@@ -41,7 +41,8 @@ def test_every_drawn_line_of_a_command_is_derived_by_the_use_that_draws_it(comma
      "--unverified applies to a checkout selection. Leave it out with --recommended."),
     ("authorize", ["network", "host", "--recommended"],
      'A host access recommendation needs the reason the developer will read: '
-     '\'config authorize network host --recommended --because "..."\'.'),
+     '\'config authorize network host --recommended --because "..."\'. '
+     "Remove a recommendation with 'config forget NAME --recommended'."),
     ("authorize", ["network", "--recommended"], '--recommended takes NAME VALUE and --because "REASON".'),
     ("authorize", ["--all-recommended", "network"],
      "--all-recommended cannot be combined with an authorization NAME or VALUE."),
