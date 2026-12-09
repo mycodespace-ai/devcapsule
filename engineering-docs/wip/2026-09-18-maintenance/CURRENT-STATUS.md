@@ -19,6 +19,22 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Grammar of `project config` as data, slice 3 — 2026-12-09
+
+On `ws-maintenance/config-grammar-advanced`, from `ws-maintenance/config-grammar`. The owner's ruling of 2026-12-09: "let's finish project config, it should all be folded into ebnf". The owner merged [PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92), slices 1 and 2, into `release-0.3.1` at `3329b410` at 08:16 UTC, while this slice was in review; [PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96) now targets `release-0.3.1`.
+
+- **Added:** `config_grammar.ADVANCED`, a second grammar value with the root of `CONFIG`: 13 advanced commands (`env set`, `env unset`, `env list`, `env add`, `env remove`, `docker-args set`, `docker-args list`, `docker-args clear`, `approve`, `trust list`, `console list`, `console apply`, `console discard`), 7 earlier spellings (`omit`, `restore`, `unbind`, `require`, `offer`, `drop`, `recommend`) and the recovery command `capabilities`. The 21 command classes lose their `argparse` declarations. `config --help --advanced` is computed from it.
+- **Added to `cli_grammar`:** `Rest`, a standalone `--` and the tokens after it taken as they are, which `docker-args set` uses; `former_options`, the options that only a refusal names, read as flags so that a retired option gets its sentence. `GrammarCommand.syntax` names a command under a group.
+- **Unchanged:** `CONFIG`, the committed DOT and SVG, the console channel's constants.
+- **Behavior changes, for the owner:** (1) `config --help --advanced` lists the advanced commands one row per use, 16 rows, where it had six compact rows. (2) The `--help` page of each converted command is the grammar's page. (3) A repeated option is refused on these commands too. (4) Five run-time refusals are refusals of the grammar: the same sentence and exit status 2, followed by the usage line, given before the project is read. (5) `env add` without a NAME and without a scope gives the scope sentence. (6) `docker-args set WORD -- OPTIONS` says that the arguments fit no form. (7) From the review: `require`, `offer` and `drop` with `env NAME --unverified` are refused; the flag was accepted and ignored.
+- **Pair Review, PR96.1:** Antigravity with Gemini 4 Carbon (`gemini-4-carbon-high`) ran from 08:07 to 08:37 UTC and delivered [PR #97](https://github.com/mycodespace-ai/devcapsule/pull/97). Accepted at `1c0dd4ba` without a round, merged at `85b06045`. The reviewer compared the 21 removed `configure` methods with the grammar and found them equivalent beyond the listed changes. It fixed two defects of `Rest` under `Opt` (the usage line showed it as required; a bare `--` passed as an absent rest), one defect of the author's check in `make_context` (a companion option hid the retired option's sentence), and the ignored `--unverified`. Each of the eight mutations of the brief had a failing test.
+- **Evidence, merged branch:** `nox -s build` passed: 3,786 unit passes, 621 deselected, 1 xfailed, 1 xpassed; mypy 391 files and 9 web console files; 0 convention breaches; web console 511. `nox -s integration` with Graphviz 14.1.2 on `PATH`: 587 passed, 10 skipped in 177.21s.
+- **Proposals not implemented, from PR #97:** one `Grammar` value with a visibility on its sections in place of `CONFIG` and `ADVANCED`; repeatable options, carrier options of two or three tokens and suppressed help in `cli_grammar`, which `project run` needs; refurbish `tests/test_project.py` so that the test of the command tree can move to `tests/unit/devcapsule/commands/test_project.py`.
+- **Awaiting the human:** the merge of PR #96 into `release-0.3.1`; the ruling on the behavior changes above and on the two of slice 1; severity and target of the bug of 2026-12-09.
+- **Unresolved:** the retired commands are outside the grammar by design: they take any command line. Every command outside `project config` keeps `argparse`; `project run` needs the extensions named above. The test of the command tree stands in `test_config_grammar.py`.
+- Planned next step: after the owner's merge of PR #96, the next candidate, `v0.3.1-rc8`, by the procedure of RC7.
+
+
 ## Grammar of `project config` as data, slice 2 — 2026-12-09
 
 On `ws-maintenance/config-grammar-props`, from `ws-maintenance/config-grammar` after its review. The owner's ruling: once the new approach passes the earlier tests, a second pull request removes them, with its own review.
