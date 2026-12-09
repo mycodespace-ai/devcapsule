@@ -10,9 +10,10 @@ from typing import Iterator
 import pytest
 
 from devcapsule.cli_grammar import (
-    CommandSyntax, Mismatch, command_lines, parse, project_rows, scope_options, scoped_commands, synopsis,
+    CommandSyntax, Mismatch, command_lines, parse, project_rows, render_help, scope_options, scoped_commands,
+    synopsis,
 )
-from devcapsule.commands.framework import Command, GrammarCommand, Group
+from devcapsule.commands.framework import Command, GrammarCommand, Group, grammar_help_sections
 from devcapsule.commands.project import ConfigGroup
 from devcapsule.configuration.config_grammar import ADVANCED, CONFIG
 
@@ -35,6 +36,9 @@ def test_every_drawn_line_of_a_command_is_derived_by_the_use_that_draws_it(comma
     ("show", ["--choices", "--json"], "--choices prints text; --json belongs to the listing."),
     ("set", ["memory", "4g", "--because", "the index"],
      "--because describes a change to the project; give --recommended as well, or leave it out."),
+    ("set", ["memory", "4g", "--because="],
+     "--because describes a change to the project; give --recommended as well, or leave it out."),
+    ("forget", ["memory", "--preview", "--preview", "--recommended"], "argument --preview: given more than once"),
     ("forget", ["memory", "--preview"],
      "--preview describes a change to the project; give --recommended as well, or leave it out."),
     ("ide", ["python-ide", "--recommended", "--unverified"],
@@ -225,3 +229,16 @@ def test_the_two_grammars_write_every_config_command_that_takes_a_command_line()
         reached.add(name)
 
     assert reached == set(written)
+
+
+def test_the_group_prints_its_help_from_the_two_grammars() -> None:
+    """``config --help`` lists the sections of ``CONFIG``, and ``--advanced`` adds the sections of ``ADVANCED``."""
+    assert ConfigGroup.help_sections() == grammar_help_sections(CONFIG)
+    assert ConfigGroup.advanced_sections() == grammar_help_sections(ADVANCED)
+
+
+def test_the_help_of_env_add_says_who_supplies_the_value_under_each_scope() -> None:
+    """The help page distinguishes a variable each developer must supply from one a developer may supply."""
+    page = render_help("devcapsule project config env add", ADVANCED.command("env add"), "", ADVANCED.kinds)
+
+    assert "each developer must supply" in page and "each developer may supply" in page
