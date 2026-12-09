@@ -19,13 +19,45 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Grammar of `project config` as data, slice 2 — 2026-12-09
+
+On `ws-maintenance/config-grammar-props`, from `ws-maintenance/config-grammar` after its review. The owner's ruling: once the new approach passes the earlier tests, a second pull request removes them, with its own review.
+
+- **Removed:** from `tests/integration/test_config_syntax_diagram_script.py`, the five cross-checks of the drawing with the command line, among them the 78 program starts of `test_drawn_command_runs_with_the_indicated_file_effect`. Four tests of `test_project_config_cli.py` that started the program to read one refusal sentence became parameters of `test_an_option_outside_its_purpose_writes_nothing`.
+- **Moved:** the interactive confirmation test, to `test_project_config_cli.py`.
+- **Changed:** `scripts/config_syntax_diagram.py` draws from the grammar's values; its string synopses and their re-parsing are gone; 387 lines became 315. The DOT text is unchanged. Its unit tests are rewritten on grammar values, with five new tests of `diagram`.
+- **Evidence:** `nox -s build` passed: 3,717 unit passes, 608 deselected, 1 xfailed, 1 xpassed; mypy clean; 0 convention breaches; web console 511. `nox -s integration` with Graphviz 14.1.2 on `PATH`: 574 passed, 10 skipped in 165.52s. Before slice 2 the session ran 653 passed, 17 skipped in 211.28s without Graphviz.
+- **Pair Review, PR94.1:** Antigravity with Gemini 4 Carbon (`gemini-4-carbon-high`) ran from 01:07 to 01:44 UTC and delivered [PR #95](https://github.com/mycodespace-ai/devcapsule/pull/95). Accepted at `388e6894` without a round, merged at `6be27cb8`; [PR #94](https://github.com/mycodespace-ai/devcapsule/pull/94) then merged into `ws-maintenance/config-grammar` at `79ba77bb`. The reviewer applied seven mutations and named the failing test of each. Three had none after the removal: a command dropped from the group help, `forget` ignoring `--preview`, an unscoped `set` that also wrote the project's files. Each has a test now. The reviewer also made the script read the expression itself (`_steps`), so the project's color comes from `Scoped` and not from a flag's name; the DOT text is unchanged.
+- **Gate on the merged slice 1 branch, both slices:** `nox -s build` passed: 3,720 unit passes, 612 deselected, 1 xfailed, 1 xpassed; mypy 391 files and 9 web console files; 0 convention breaches; 250 contract pages; web console 511. `nox -s integration` with Graphviz 14.1.2 on `PATH`: 578 passed, 10 skipped in 169.28s.
+- **Proposals not implemented, from PR #95:** derive the expected alternative sets of the Graphviz test from `CONFIG`; read SVG text through `itertext()`.
+- **Awaiting the human:** the merge of [PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92) into `release-0.3.1`, which carries both slices; the ruling on the two behavior changes of slice 1; severity and target of the bug of 2026-12-09.
+- **Unresolved:** the advanced commands, the earlier spellings and the hidden commands keep `argparse`. The discovery templates of `choices.py`, the remedies of `listing.py` and the error hints of `project.py` and `owner_commands.py` are written by hand; only the first is parsed by a test. The web console keeps its own classifier, held by its contract tests. `_steps` in the script and `tokens` in `cli_grammar` both compute a token's text.
+- **Deliberately not preserved:** the scratch conda environment with Graphviz and the reviewers' event logs, in the session scratchpad. The review worktree `~/worktrees/maintenance-review` stays, on the merged branch `ws-maintenance/config-grammar-props-review`.
+- Planned next step: after the owner's merge of PR #92, the next candidate, `v0.3.1-rc8`, by the procedure of RC7.
+
+## Grammar of `project config` as data, slice 1 — 2026-12-09
+
+On `ws-maintenance/config-grammar`, from `release-0.3.1`. The owner's direction and rulings are in the section of 2026-12-08 below.
+
+- **Built:** `devcapsule/cli_grammar.py`, the typed grammar, its parser and its texts; `devcapsule/configuration/config_grammar.py`, the eleven ordinary commands; `GrammarCommand` in the framework. `show`, `check`, `set`, `forget`, `ide`, `add`, `remove`, `use`, `authorize`, `deny` and `bind` have no `argparse` declaration and no option guard in `run`. The group's help, the leaf help, the console channel's scope constants and the diagram's `SYNTAX` are read from the grammar.
+- **Evidence:** the committed DOT and SVG are unchanged, `config_syntax_diagram.py --check` passes. The earlier tests pass unchanged: 321 passed, 7 skipped in the five integration files of the command line and the diagram. `nox -s build`: 3,672 unit passes, 694 deselected, 1 xfailed, 1 xpassed; mypy 391 files; 0 convention breaches; 250 contract pages; web console 511. The gate ran with `DEVCAPSULE_NESTED_USER` removed, see the bug below.
+- **Not converted:** the advanced commands, the earlier spellings and the hidden commands keep `argparse`. The discovery templates of `choices.py` stay written by hand; a unit test parses each with the grammar. The web console keeps its classifier; its contract tests compare it with the launcher's.
+- **Behavior a user can meet:** in the changelog entry of this slice.
+- **Filed:** [the nested-user request stays in the session's environment](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md), met when the unit suite failed in the RC7 capsule. Not fixed in this slice. Severity and target are the owner's.
+- **Assumption:** the owner named "gpt-6 carbon" as the reviewer. Maintenance took Antigravity with Gemini 4 Carbon at high effort, the pair of PR #90 and the author of the design note's analysis.
+- **Pair Review, PR92.1:** Antigravity with Gemini 4 Carbon (`gemini-4-carbon-high`) ran from 00:17 to 00:46 UTC on 2026-12-09 and delivered [PR #93](https://github.com/mycodespace-ai/devcapsule/pull/93). Accepted at `a194e459` without a round, merged at `6b74de3f`. The reviewer made a repeated option a refusal, gave the word test one definition with `argparse`'s negative numbers, corrected two `authorize` refusals, made the default `outside` name the offending word of a repeated position, replaced class state in a test with a value, and brought the new modules to full statement coverage. It found one loss of function the implementor had missed: `authorize ACCESS none --recommended` cleared a recommendation at the base and is now refused. The implementor kept the refusal and added the pointer to `forget NAME --recommended` (`f-up` commit after the merge).
+- **Gate on the merged branch:** `nox -s build` passed: 3,721 unit passes, 694 deselected, 1 xfailed, 1 xpassed; mypy 391 files and 9 web console files; 0 convention breaches; 250 contract pages; web console 511. `nox -s integration` passed: 653 passed, 17 skipped. With Graphviz 14.1.2 from a scratch conda environment on `PATH`, `test_config_syntax_diagram_script.py` passed 102 with no skip.
+- **For the owner's ruling:** a repeated option is refused, where the base took it; `authorize ACCESS none --recommended` is refused, where the base cleared the recommendation.
+- Planned next step: slice 2 on `ws-maintenance/config-grammar-props`, from this branch: remove the tests the structure makes redundant, draw the diagram from the grammar's values, with its own review.
+
 ## Owner direction: the `project config` grammar becomes data, in 0.3.1 — 2026-12-08
 
-The owner confirmed `v0.3.1-rc7` from inside a capsule launched with it on the rootless host: the session is the host user and Claude Code accepts its seeded mode. Whether PyCharm was launched is not recorded, so the two bug records of 2026-12-07 stay `fixed`.
+The owner confirmed `v0.3.1-rc7` from inside a capsule launched with it on the rootless host: the session is the host user and Claude Code accepts its seeded mode. The owner then stated that the session runs in the terminal of PyCharm launched with RC7 and that the bugs are fixed; both bug records of 2026-12-07 are closed.
 
 - **Decision, the owner's:** 0.3.1 ships an experiment. The grammar of `devcapsule project config` is written once as typed data, and the parser, the help, the discovery templates, the scope classification and the syntax diagram are derived from it. Basis: [the design note](../../design-notes/devcapsule/2026-12-07-cli-grammar-as-data-and-test-synthesis.md), moved from the repository root at the owner's direction, with a verification note.
-- **Unresolved, for the owner:** whether the structure replaces `argparse` for these commands or generates its parsers; how the web console, which does not import `devcapsule`, receives the grammar; what measures the experiment.
-- Planned next step: the owner's answers, then a slice branch from `release-0.3.1`.
+- **Owner's rulings, same day:** implement the parsing from the grammar in full; the earlier tests stay as props until the new approach passes them all, then a second review removes them; Pair Review with the Carbon reviewer.
+- **Unresolved:** how the web console's classifier, which does not import `devcapsule`, receives the grammar.
+- Planned next step: slice branch `ws-maintenance/config-grammar` from `release-0.3.1`.
 
 ## RC7 published — 2026-12-08
 
