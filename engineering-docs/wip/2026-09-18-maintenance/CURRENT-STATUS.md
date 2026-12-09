@@ -19,6 +19,16 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Grammar of `project config` as data, slice 2 — 2026-12-09
+
+On `ws-maintenance/config-grammar-props`, from `ws-maintenance/config-grammar` after its review. The owner's ruling: once the new approach passes the earlier tests, a second pull request removes them, with its own review.
+
+- **Removed:** from `tests/integration/test_config_syntax_diagram_script.py`, the five cross-checks of the drawing with the command line, among them the 78 program starts of `test_drawn_command_runs_with_the_indicated_file_effect`. Four tests of `test_project_config_cli.py` that started the program to read one refusal sentence became parameters of `test_an_option_outside_its_purpose_writes_nothing`.
+- **Moved:** the interactive confirmation test, to `test_project_config_cli.py`.
+- **Changed:** `scripts/config_syntax_diagram.py` draws from the grammar's values; its string synopses and their re-parsing are gone; 387 lines became 315. The DOT text is unchanged. Its unit tests are rewritten on grammar values, with five new tests of `diagram`.
+- **Evidence:** `nox -s build` passed: 3,717 unit passes, 608 deselected, 1 xfailed, 1 xpassed; mypy clean; 0 convention breaches; web console 511. `nox -s integration` with Graphviz 14.1.2 on `PATH`: 574 passed, 10 skipped in 165.52s. Before slice 2 the session ran 653 passed, 17 skipped in 211.28s without Graphviz.
+- Planned next step: Pair Review of slice 2 against `ws-maintenance/config-grammar`; merge into it; gate; then PR #92 carries both slices to the owner.
+
 ## Grammar of `project config` as data, slice 1 — 2026-12-09
 
 On `ws-maintenance/config-grammar`, from `release-0.3.1`. The owner's direction and rulings are in the section of 2026-12-08 below.
