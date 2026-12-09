@@ -2,12 +2,11 @@
 
 The drawing is a function of the launcher's grammar,
 ``devcapsule.configuration.config_grammar.CONFIG``: one cluster per
-purpose, one track per use, one box per token of
-``devcapsule.cli_grammar.tokens``. In a token, spaces separate words,
-brackets enclose an optional group and a vertical bar separates
-alternatives. Uppercase words stand for arguments. An ellipsis repeats the
-preceding value. The reference tables give the valid names and values for
-each scope.
+purpose, one track per use, parallel boxes for alternatives, dashed
+brackets for an optional part and the project's color from ``Scoped``
+onward. Typed words stand in bold fixed-width text and argument kinds in
+italics; an ellipsis marks a repeated value. The reference tables give the
+valid names and values for each scope.
 """
 from __future__ import annotations
 
@@ -21,7 +20,9 @@ from html import escape
 from itertools import product
 from pathlib import Path
 
-from devcapsule.cli_grammar import Grammar, Section, is_kind, scope_options, tokens
+from devcapsule.cli_grammar import (
+    Alt, Arg, Expr, Flag, Grammar, Many1, Opt, Option, Scoped, Section, Seq, is_kind,
+)
 from devcapsule.configuration.config_grammar import CONFIG
 
 __all__ = ["DOT_NAME", "SVG_NAME", "diagram", "main", "stale"]
@@ -44,15 +45,61 @@ _CAUTION_LINE = "#b91c1c"
 _CAUTION_FILL = "#fef2f2"
 
 
-def _choices(token: str) -> list[str]:
-    """The boxes of one token: one per alternative, an optional group as a whole."""
-    choices = [" ".join(words) for words in product(*(word.split("|") for word in _words(token)))]
-    return [f"[{choice}]" for choice in choices] if token.startswith("[") else choices
+@dataclass(frozen=True)
+class _Box:
+    """One box on a track: its words in order, and whether the whole box is optional."""
+
+    words: tuple[str, ...]
+    optional: bool = False
+
+    @property
+    def text(self) -> str:
+        body = " ".join(self.words)
+        return f"[{body}]" if self.optional else body
 
 
-def _words(token: str) -> list[str]:
-    """The words of one part of a synopsis, without the brackets of an optional part."""
-    return (token[1:-1] if token.startswith("[") else token).split()
+@dataclass(frozen=True)
+class _Step:
+    """One position on a track: the parallel boxes drawn there, the token naming the step, and its scope."""
+
+    boxes: tuple[_Box, ...]
+    token: str
+    project: bool = False
+
+
+def _steps(expr: Expr, *, project: bool = False) -> tuple[_Step, ...]:
+    """The steps of ``expr`` in drawing order, read directly from its grammar values."""
+    match expr:
+        case Arg(forms=forms):
+            return (_Step(tuple(_Box((form,)) for form in forms), "|".join(forms), project),)
+        case Flag(name=name):
+            return (_Step((_Box((name,)),), name, project),)
+        case Option(name=name, metavar=metavar):
+            return (_Step((_Box((name, metavar)),), f"{name} {metavar}", project),)
+        case Many1(inner=inner):
+            boxes = tuple(_Box((f"{form}...",)) for form in inner.forms)
+            return (_Step(boxes, f"{'|'.join(inner.forms)}...", project),)
+        case Alt(branches=branches):
+            branch_steps = [_steps(branch, project=project) for branch in branches]
+            boxes = tuple(
+                _Box(tuple(word for box in pick for word in box.words),
+                     optional=bool(pick) and all(box.optional for box in pick))
+                for steps in branch_steps
+                for pick in product(*(step.boxes for step in steps))
+            )
+            token = "|".join(" ".join(step.token for step in steps) for steps in branch_steps)
+            return (_Step(boxes, token, project),)
+        case Opt(inner=inner):
+            inner_steps = _steps(inner, project=project)
+            boxes = tuple(
+                _Box(tuple(word for box in pick for word in box.words), optional=True)
+                for pick in product(*(step.boxes for step in inner_steps))
+            )
+            return (_Step(boxes, f"[{' '.join(step.token for step in inner_steps)}]", project),)
+        case Scoped(by=by, then=then):
+            return (*_steps(by, project=True), *_steps(then, project=True))
+        case Seq(items=items):
+            return tuple(step for item in items for step in _steps(item, project=project))
 
 
 def _html(text: str) -> str:
@@ -60,23 +107,23 @@ def _html(text: str) -> str:
     return escape(text).replace("\\", "\\\\")
 
 
-def _label(token: str) -> str:
-    """A part of a synopsis as an HTML-like label: typed words bold in a fixed-width face, values in italics."""
+def _label(box: _Box) -> str:
+    """One box as an HTML-like label: typed words bold in a fixed-width face, values in italics."""
     text = " ".join(
         f"<I>{_html(word)}</I>" if is_kind(word) else f'<FONT FACE="{_MONO}"><B>{_html(word)}</B></FONT>'
-        for word in _words(token)
+        for word in box.words
     )
-    return f"[ {text} ]" if token.startswith("[") else text
+    return f"[ {text} ]" if box.optional else text
 
 
-def _node_line(ident: str, token: str, *, project: bool, command: bool = False) -> str:
+def _node_line(ident: str, box: _Box, *, project: bool, command: bool = False) -> str:
     """Draw typed text in bold and supplied arguments in italics, even in a mixed box."""
     styles = ["filled"]
-    if not is_kind(_words(token)[0]):
+    if not is_kind(box.words[0]):
         styles.append("rounded")
-    if token.startswith("["):
+    if box.optional:
         styles.append("dashed")
-    attributes = [f"label=<{_label(token)}>", f'style="{",".join(styles)}"']
+    attributes = [f"label=<{_label(box)}>", f'style="{",".join(styles)}"']
     if project:
         attributes += [f'color="{_PROJECT_LINE}"', f'fillcolor="{_PROJECT_FILL}"', f'fontcolor="{_PROJECT_INK}"']
     elif command:
@@ -135,53 +182,51 @@ def _node_id(path: str, used: set[str]) -> str:
     return _quoted(name)
 
 
-def _track(start: str, path: str, synopses: Sequence[Sequence[str]], used: set[str],
-           scope: frozenset[str]) -> Iterator[str]:
-    """Draw each use from its command outward. Only a common prefix reuses a position.
+def _track(start: str, path: str, uses: Sequence[Sequence[_Step]], used: set[str]) -> Iterator[str]:
+    """Draw each use from its command outward. Only a common prefix of the same scope reuses a position.
 
-    The project's color begins at the box whose every alternative is an option of ``scope``.
+    The project's color begins at ``Scoped`` and continues to the end of the use.
     """
-    positions: dict[tuple[str, ...], tuple[str, bool]] = {(): (start, False)}
+    positions: dict[tuple[tuple[str, bool], ...], tuple[str, bool]] = {(): (start, False)}
     # Graphviz stacks siblings bottom-up. Put the first use and first alternative on top.
-    for use in reversed(synopses):
-        prefix: tuple[str, ...] = ()
+    for use in reversed(uses):
+        prefix: tuple[tuple[str, bool], ...] = ()
         source, project = positions[prefix]
-        for token in use:
-            parent_path = " ".join((path, *prefix))
-            prefix += (token,)
+        for step in use:
+            parent_path = " ".join((path, *(token for token, _ in prefix)))
+            next_project = project or step.project
+            prefix += ((step.token, next_project),)
             if prefix not in positions:
-                choices = _choices(token)
-                project = project or all(scope.intersection(_words(choice)) for choice in choices)
+                project = next_project
                 boxes = []
-                for choice in reversed(choices):
-                    box = _node_id(f"{parent_path} {choice}", used)
+                for choice in reversed(step.boxes):
+                    box = _node_id(f"{parent_path} {choice.text}", used)
                     yield _node_line(box, choice, project=project)
                     yield _edge(source, box, project)
                     boxes.append(box)
                 target = boxes[0]
                 if len(boxes) > 1:
-                    target = _node_id(f"{parent_path} {token} (join)", used)
+                    target = _node_id(f"{parent_path} {step.token} (join)", used)
                     yield _mark(target, project, join=True)
                     for box in boxes:
                         yield _edge(box, target, project, join=True)
                 positions[prefix] = target, project
             source, project = positions[prefix]
-        end = _node_id(" ".join((path, *prefix, "(end)")), used)
+        end = _node_id(" ".join((path, *(token for token, _ in prefix), "(end)")), used)
         yield _mark(end, project)
         yield _edge(source, end, project)
 
 
-def _uses(section: Section) -> dict[str, list[tuple[str, ...]]]:
-    """The uses under one purpose, by the name of their command, each as its drawing tokens."""
-    uses: dict[str, list[tuple[str, ...]]] = {}
+def _uses(section: Section) -> dict[str, list[tuple[_Step, ...]]]:
+    """The uses under one purpose, by the name of their command, each as its drawing steps."""
+    uses: dict[str, list[tuple[_Step, ...]]] = {}
     for command in section.commands:
-        uses.setdefault(command.name, []).extend(tokens(track.expr) for track in command.tracks)
+        uses.setdefault(command.name, []).extend(_steps(track.expr) for track in command.tracks)
     return uses
 
 
 def _body(grammar: Grammar) -> Iterator[str]:
     """Keep the tracks of each command together within their purpose."""
-    scope = frozenset(scope_options(grammar))
     root = "<BR/>".join(grammar.root.split())
     yield (f'  {_quoted(grammar.root)} [label=<<FONT FACE="{_MONO}"><B>{root}</B></FONT>>, style="rounded,filled", '
            f'fillcolor="{_INK}", color="{_INK}", fontcolor="white"];')
@@ -197,15 +242,15 @@ def _body(grammar: Grammar) -> Iterator[str]:
 
         # A cluster per command keeps its branches together. Graphviz stacks these
         # tracks from the bottom up, so declare the last command first.
-        for number, (command, synopses) in enumerate(reversed(_uses(section).items())):
+        for number, (command, uses) in enumerate(reversed(_uses(section).items())):
             path = f"{section.title}: {command}"
             start = _node_id(path, used)
             starts.append(start)
             yield ""
             yield f"    subgraph cluster_s{index}_c{number} {{"
             yield '      label=""; style=invis; margin=2;'
-            yield "  " + _node_line(start, command, command=True, project=False)
-            for statement in _track(start, path, synopses, used, scope):
+            yield "  " + _node_line(start, _Box((command,)), command=True, project=False)
+            for statement in _track(start, path, uses, used):
                 yield "  " + statement
             yield "    }"
         yield "  }"
