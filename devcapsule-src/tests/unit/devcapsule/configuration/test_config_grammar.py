@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-from devcapsule.cli_grammar import CommandSyntax, Mismatch, command_lines, parse, scope_options
+from devcapsule.cli_grammar import (
+    CommandSyntax, Mismatch, command_lines, parse, project_rows, scope_options, scoped_commands,
+)
 from devcapsule.configuration.config_grammar import CONFIG
 
 COMMANDS = [command for section in CONFIG.sections for command in section.commands]
@@ -83,3 +85,21 @@ def test_a_name_the_project_cannot_recommend_is_read_as_outside_its_position(com
     """In the project's scope ``set`` takes memory or cpus, ``forget`` those, the IDE or a host access, and
     ``authorize`` a host access a project can recommend. Another name is reported, not derived."""
     assert parse(CONFIG, CONFIG.command(command), argv).outside == ("node_name",)
+
+
+def test_every_command_has_a_summarized_use_under_its_purpose_in_order() -> None:
+    """The four purposes stand in help order, every command has a summary row under its purpose, and every
+    scoped command appears in the project rows."""
+    assert [section.title for section in CONFIG.sections] == [
+        "See", "Settings", "Software", "Host access, with security implications",
+    ]
+    for section in CONFIG.sections:
+        summarized = list(dict.fromkeys(
+            command.name for command in section.commands for track in command.tracks if track.summary
+        ))
+        assert summarized == [command.name for command in section.commands]
+    listed_scoped = {
+        name for flags, _summary in project_rows(CONFIG)
+        for name in flags.split() if not name.startswith("--") and name != "|"
+    }
+    assert listed_scoped == set(scoped_commands(CONFIG))

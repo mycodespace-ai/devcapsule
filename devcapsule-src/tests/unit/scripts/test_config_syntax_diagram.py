@@ -10,7 +10,9 @@ from html import escape
 from importlib import import_module
 import re
 
-from devcapsule.cli_grammar import Alt, Arg, CommandSyntax, Flag, Grammar, Opt, Option, Scoped, Section, Seq, Track
+from devcapsule.cli_grammar import (
+    Alt, Arg, CommandSyntax, Flag, Grammar, Many1, Opt, Option, Scoped, Section, Seq, Track,
+)
 
 syntax = import_module("scripts.config_syntax_diagram")
 
@@ -68,6 +70,30 @@ def test_diagram_colors_a_use_as_the_projects_from_its_scope_option_onward() -> 
                        "Work: paint NAME --team|--all [--why REASON] (end)"}
     assert '"Work: paint NAME" -> "Work: paint NAME --team" [color="%s"];' % project.group(1) in lines
     assert '"Work: paint" -> "Work: paint NAME";' in lines
+
+
+def test_diagram_colors_only_a_scoped_use_when_another_use_shares_its_flag_name() -> None:
+    """Project color comes from ``Scoped`` on the use itself, not from a flag spelling shared with another use."""
+    grammar = Grammar("tool", (Section("Work", (
+        CommandSyntax("paint", (Track(Seq((Scoped(Flag("--team", "team")),))),)),
+        CommandSyntax("sketch", (Track(Seq((Flag("--team", "team"),))),)),
+    )),))
+
+    boxes = {line.split('" [')[0].removeprefix('"'): line for line in _statements(grammar) if "->" not in line}
+
+    assert 'color="' in boxes["Work: paint --team"]
+    assert 'color="' not in boxes["Work: sketch --team"]
+
+
+def test_diagram_repeats_every_alternative_of_a_repeated_position() -> None:
+    """A repeated position with two forms marks every alternative box with an ellipsis."""
+    grammar = Grammar("tool", (Section("Work", (CommandSyntax("coat", (
+        Track(Seq((Many1(Arg("layers", ("primer", "top"))),))),
+    )),)),))
+
+    boxes = {line.split('" [')[0].removeprefix('"') for line in _statements(grammar) if "->" not in line}
+
+    assert {"Work: coat primer...", "Work: coat top..."} <= boxes
 
 
 def test_diagram_keeps_one_command_in_two_purposes_and_a_literal_end_word_apart() -> None:

@@ -18,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import pty
+import re
 import subprocess
 import sys
 import termios
@@ -26,6 +27,7 @@ from typing import Any
 
 import pytest
 
+from devcapsule.configuration.config_grammar import CONFIG
 from devcapsule.configuration.file_formats import render_toml
 from devcapsule.configuration.storage import load_toml
 
@@ -73,6 +75,10 @@ class Project:
         """Every file of the project and of the home, with its bytes: what a command may have written."""
         return {path: path.read_bytes() for base in (self.root, self.home) for path in base.rglob("*") if path.is_file()}
 
+    def project_files(self) -> dict[Path, bytes]:
+        """Every file of the project, with its bytes: what an unscoped command must leave untouched."""
+        return {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
+
 
 @pytest.fixture
 def project(tmp_path: Path) -> Project:
@@ -98,10 +104,15 @@ def test_the_help_groups_the_commands_by_purpose(project: Project) -> None:
     """``config --help`` prints the commands under what they are for, in the order see, settings, software,
     host access, project. It leaves out the advanced commands and the earlier spellings, and says more exists."""
     result = project.config("--help")
-    headings = ["See:", "Settings:", "Software:", "Host access, with security implications:",
-                "For everyone on the project, written to its shared files:"]
     assert result.returncode == 0
-    assert [line for line in result.stdout.splitlines() if line in headings] == headings
+    blocks = [(title, list(dict.fromkeys(row.split()[0] for row in rows.splitlines())))
+              for title, rows in re.findall(r"^([^ \n][^\n]*):\n((?:  [^\n]+\n)+)", result.stdout, re.MULTILINE)
+              if title != "options"]
+    assert [title for title, _commands in blocks] == [
+        *(section.title for section in CONFIG.sections), CONFIG.project_title,
+    ]
+    assert blocks[:-1] == [(section.title, [command.name for command in section.commands])
+                           for section in CONFIG.sections]
     assert "docker-args" not in result.stdout and "  omit" not in result.stdout
     assert result.stdout.rstrip().endswith("Additional commands or options are available with --help --advanced.")
 
@@ -142,32 +153,41 @@ def test_authorize_given_a_setting_is_refused_with_the_commands_that_change_it(p
 
 
 def test_forget_returns_a_setting_to_its_default(project: Project) -> None:
-    """``forget`` removes the checkout's answer for a value; the record no longer holds it."""
+    """``forget`` removes the checkout's answer for a value; the record no longer holds it and the project's
+    files are untouched."""
+    shared = project.project_files()
     project.given("set", "memory", "6g")
     assert project.checkout()["configuration"]["values"] == {"memory": "6GiB"}
     result = project.config("forget", "memory")
     assert result.returncode == 0 and result.stdout.startswith("Forgot memory for this checkout")
     assert "memory" not in project.checkout().get("configuration", {}).get("values", {})
+    assert project.project_files() == shared
 
 
 def test_forget_removes_the_answer_for_a_host_access(project: Project) -> None:
-    """``forget`` removes a recorded grant; the access returns to its secure default."""
+    """``forget`` removes a recorded grant; the access returns to its secure default and the project's files
+    are untouched."""
+    shared = project.project_files()
     project.given("authorize", "network", "host")
     assert project.checkout()["authorization"]["network"]["value"] == "host"
     result = project.config("forget", "network")
     assert result.returncode == 0 and result.stdout.startswith("Forgot network for this checkout.")
     assert "network" not in project.checkout()["authorization"]
+    assert project.project_files() == shared
 
 
 def test_forget_returns_a_bound_host_directory_to_the_managed_default(project: Project, tmp_path: Path) -> None:
-    """``forget`` removes a host directory bound to a state slot, as the earlier ``unbind`` did."""
+    """``forget`` removes a host directory bound to a state slot, as the earlier ``unbind`` did, leaving the
+    project's files untouched."""
     state = tmp_path / "state"
     state.mkdir()
+    shared = project.project_files()
     project.given("bind", "home", f"host-directory:{state}")
     assert project.checkout()["configuration"]["bindings"]["host-directory"] == {"home": str(state)}
     result = project.config("forget", "home")
     assert result.returncode == 0 and result.stdout.startswith("Unbound home for this checkout; the managed default applies.")
     assert project.checkout().get("configuration", {}).get("bindings", {}).get("host-directory", {}) == {}
+    assert project.project_files() == shared
 
 
 def test_forget_of_a_name_without_an_answer_is_refused_and_writes_nothing(project: Project) -> None:
@@ -667,16 +687,58 @@ def test_choices_ignores_an_offer_absent_from_this_catalog(project: Project) -> 
 @pytest.mark.parametrize("arguments", [
     ("use", "frontend-ide", "vscode", "--recommended"),
     ("ide", "frontend-ide", "--recommended"), ("set", "cpus", "4", "--recommended"),
+    ("forget", "memory", "--recommended"),
     ("authorize", "network", "host", "--recommended", "--because", "local service"),
     ("env", "add", "VARIABLE", "--offered"), ("remove", "node", "--required"),
     ("add", "graphviz", "--offered"), ("add", "graphviz", "--required", "--because", "architecture diagrams"),
 ])
 def test_preview_preserves_the_project_and_home(project: Project, arguments: tuple[str, ...]) -> None:
     """Each shared command passes preview through to its writer and leaves all files intact."""
+    if arguments[0] == "forget":
+        project.given("set", "memory", "2g", "--recommended")
     before = project.files()
     result = project.config(*arguments, "--preview")
     assert result.returncode == 0 and "Preview" in result.stdout, result.stderr
     assert project.files() == before
+
+
+def test_check_validates_a_candidate_manifest_and_lock_without_writing(project: Project) -> None:
+    """``check --json --manifest --lock`` validates the candidate pair, reports that context, and writes nothing."""
+    config = project.root / ".devcapsule"
+    (lock,) = config.glob("*.lock")
+    before = project.files()
+
+    result = project.config("check", "--json", "--manifest", str(config / "devcapsule.toml"), "--lock", str(lock))
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["context"] == "candidate contract"
+    assert project.files() == before
+
+
+def test_use_default_returns_a_checkouts_provider_to_the_default_without_editing_the_project(project: Project) -> None:
+    """``use CAPABILITY default`` clears the checkout's provider choice and leaves the project's files untouched."""
+    shared = project.project_files()
+    project.given("ide", "frontend-ide")
+    project.given("use", "frontend-ide", "vscode")
+    assert project.checkout()["capabilities"]["providers"] == {"frontend-ide": "vscode"}
+
+    result = project.config("use", "frontend-ide", "default")
+
+    assert result.returncode == 0, result.stderr
+    assert "providers" not in project.checkout()["capabilities"]
+    assert project.project_files() == shared
+
+
+def test_deny_records_a_checkouts_refusal_without_editing_the_project(project: Project) -> None:
+    """``deny`` records the refusal on the checkout and leaves the project's files untouched."""
+    shared = project.project_files()
+
+    result = project.config("deny", "network")
+
+    assert result.returncode == 0, result.stderr
+    assert project.checkout()["authorization"]["network"]["value"] == "bridge"
+    assert project.project_files() == shared
+
 
 def test_environment_scope_help_says_who_supplies_the_value(project: Project) -> None:
     """The help distinguishes a required variable from one a developer may supply."""
