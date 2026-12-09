@@ -118,6 +118,8 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
   `2.1.321` (up from `2.1.314`) on both `linux-amd64` and `linux-arm64`,
   retaining all prior pins so existing locks remain valid.
 
+- After RC7, on `ws-maintenance/config-grammar`: the eleven ordinary `project config` commands are parsed from one grammar, which also gives their help and the syntax diagram. What a user can meet: `config COMMAND --help` now lists each form of the command under `forms:`; a command line that fits no form is answered with the forms; `show --choices=NAME` is no longer taken, write `show --choices NAME`; `show NAME --choices` is taken. Options are still accepted before, between and after the words.
+
 ## Fixed
 
 - **A capsule on rootless Docker no longer runs your session as root.** On a rootless daemon the capsule's session now has your own user and group IDs, through a nested user namespace, so Claude Code starts with its seeded permission mode and no repair of `~/.claude/settings.json` is needed after a restart. The capsule starts with the `SETFCAP` and `SYS_ADMIN` capabilities to do this; a capsule with `development-sudo` keeps the root session. See [Rootless Docker](../../../docs/platforms/linux.md#rootless-docker). Not in a candidate yet.

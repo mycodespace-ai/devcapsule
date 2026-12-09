@@ -19,6 +19,18 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Grammar of `project config` as data, slice 1 — 2026-12-09
+
+On `ws-maintenance/config-grammar`, from `release-0.3.1`. The owner's direction and rulings are in the section of 2026-12-08 below.
+
+- **Built:** `devcapsule/cli_grammar.py`, the typed grammar, its parser and its texts; `devcapsule/configuration/config_grammar.py`, the eleven ordinary commands; `GrammarCommand` in the framework. `show`, `check`, `set`, `forget`, `ide`, `add`, `remove`, `use`, `authorize`, `deny` and `bind` have no `argparse` declaration and no option guard in `run`. The group's help, the leaf help, the console channel's scope constants and the diagram's `SYNTAX` are read from the grammar.
+- **Evidence:** the committed DOT and SVG are unchanged, `config_syntax_diagram.py --check` passes. The earlier tests pass unchanged: 321 passed, 7 skipped in the five integration files of the command line and the diagram. `nox -s build`: 3,672 unit passes, 694 deselected, 1 xfailed, 1 xpassed; mypy 391 files; 0 convention breaches; 250 contract pages; web console 511. The gate ran with `DEVCAPSULE_NESTED_USER` removed, see the bug below.
+- **Not converted:** the advanced commands, the earlier spellings and the hidden commands keep `argparse`. The discovery templates of `choices.py` stay written by hand; a unit test parses each with the grammar. The web console keeps its classifier; its contract tests compare it with the launcher's.
+- **Behavior a user can meet:** in the changelog entry of this slice.
+- **Filed:** [the nested-user request stays in the session's environment](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md), met when the unit suite failed in the RC7 capsule. Not fixed in this slice. Severity and target are the owner's.
+- **Assumption:** the owner named "gpt-6 carbon" as the reviewer. Maintenance took Antigravity with Gemini 4 Carbon at high effort, the pair of PR #90 and the author of the design note's analysis.
+- Planned next step: Pair Review of slice 1; then slice 2, the removal of the redundant tests, with its own review.
+
 ## Owner direction: the `project config` grammar becomes data, in 0.3.1 — 2026-12-08
 
 The owner confirmed `v0.3.1-rc7` from inside a capsule launched with it on the rootless host: the session is the host user and Claude Code accepts its seeded mode. The owner then stated that the session runs in the terminal of PyCharm launched with RC7 and that the bugs are fixed; both bug records of 2026-12-07 are closed.
