@@ -1,8 +1,15 @@
-"""The grammar of ``devcapsule project config``: its ordinary commands, by purpose.
+"""The grammar of ``devcapsule project config``, by purpose.
 
 This is the one place where the command line of these commands is written.
-The launcher parses with it, prints its help from it and classifies a
-console request by it. ``scripts/config_syntax_diagram.py`` draws it.
+``CONFIG`` holds the ordinary commands: the launcher parses with it, prints
+its help from it and classifies a console request by it, and
+``scripts/config_syntax_diagram.py`` draws it. ``ADVANCED`` holds the rest,
+which ``config --help --advanced`` lists: the advanced commands, the
+earlier spellings that are still accepted, and the recovery command. A
+command under a group is named with the group: ``env set``.
+
+A command that was retired has no command line: whatever follows its name,
+it answers with its replacement. Those are not here.
 
 A use that edits the project's shared files is marked :class:`Scoped`: the
 option that selects the scope, then what may accompany it. Without such an
@@ -17,14 +24,15 @@ commands answer it when they run.
 from __future__ import annotations
 
 from devcapsule.cli_grammar import (
-    STABLE_JSON_HELP, Alt, Arg, CommandSyntax, Flag, Grammar, Many1, Opt, Option, Refusal, Scoped, Section, Seq, Track,
+    STABLE_JSON_HELP, Alt, Arg, CommandSyntax, Flag, Grammar, Many1, Opt, Option, Refusal, Rest, Scoped, Section, Seq,
+    Track,
 )
 
 from .authorization import CURATED_HOST_RECOMMENDATIONS
 from .manifest_document import RECOMMENDATION_NAMES
 from .values import LAUNCHER_VALUE_NAMES
 
-__all__ = ["CONFIG"]
+__all__ = ["ADVANCED", "CONFIG"]
 
 _JSON = Flag("--json", "as_json", STABLE_JSON_HELP)
 _UNVERIFIED = Flag("--unverified", "allow_unverified",
@@ -196,3 +204,154 @@ CONFIG = Grammar(
     project_title="For everyone on the project, written to its shared files",
 )
 """The eleven commands of the ordinary help, under its four purposes."""
+
+
+# The advanced commands.
+
+_VARIABLE = Arg("key", ("NAME",), help="An environment variable name such as POSTGRES_HOST.")
+_VARIABLES = Many1(Arg("names", ("NAME",), help="An environment variable name such as POSTGRES_HOST."))
+_PLAIN_PREVIEW = Flag("--preview", "preview", "Validate and show the result; write nothing.")
+
+_ENV_SET = CommandSyntax("env set", (
+    Track(Seq((_VARIABLE, Opt(Arg("value", ("VALUE",), help="The value; without it, a hidden prompt asks.")))),
+          "Save a variable for this checkout, privately; without VALUE, a hidden prompt."),
+    Track(Seq((_VARIABLE, Flag("--from-host", "from_host",
+                               "Save only the variable name; Docker reads its value from the host at each launch."))),
+          "Pass the host's variable through at each launch."),
+), refusals=(
+    Refusal("Give VALUE or --from-host, not both.", given=frozenset({"--from-host"}), words=2),
+))
+
+_ENV_UNSET = CommandSyntax("env unset", (
+    Track(Seq((_VARIABLE,)), "Remove a saved or passed-through variable from this checkout."),
+))
+
+_ENV_LIST = CommandSyntax("env list", (
+    Track(Seq((Opt(_JSON),)), "List this checkout's variables by name, never their values."),
+))
+
+_ENV_ADD = CommandSyntax("env add", (
+    Track(Seq((
+        _VARIABLES,
+        Scoped(_declared("Declare a variable each developer must supply.",
+                         "Declare a variable each developer may supply."),
+               Seq((Opt(_because("--required or --offered")), Opt(_preview("--required or --offered"))))),
+    )), "For everyone on the project: declare variables each developer supplies; names only."),
+), refusals=(
+    _BOTH_SCOPES,
+    Refusal("Give --required or --offered: 'env add' declares what the project asks of every "
+            "developer. Your own value is 'devcapsule project config env set NAME VALUE'.",
+            absent=frozenset({"--required", "--offered"})),
+))
+
+_ENV_REMOVE = CommandSyntax("env remove", (
+    Track(Seq((_VARIABLES, Opt(_PLAIN_PREVIEW))),
+          "For everyone on the project: remove the declaration of variables."),
+))
+
+_DOCKER_ARGS_SET = CommandSyntax("docker-args set", (
+    Track(Seq((Rest("docker_options", "DOCKER-RUN-OPTIONS"),)),
+          "Replace this checkout's saved 'docker run' options."),
+), refusals=(
+    Refusal("Give the Docker options after '--'; 'docker-args clear' removes the saved ones.", words=0),
+))
+
+_DOCKER_ARGS_LIST = CommandSyntax("docker-args list", (
+    Track(Seq((Opt(_JSON),)), "List the saved 'docker run' options, environment values masked."),
+))
+
+_DOCKER_ARGS_CLEAR = CommandSyntax("docker-args clear", (
+    Track(Seq(()), "Remove every saved 'docker run' option."),
+))
+
+_APPROVE = CommandSyntax("approve", (
+    Track(Seq(()), "List the new versions of vendor software that await your approval."),
+    Track(Seq((Many1(Arg("names", ("NAME",), help="An authorization name from the list.")),)),
+          "Approve the ones you name."),
+    Track(Seq((Flag("--all", "all", "Approve every pending software update."),)), "Approve all of them."),
+), refusals=(
+    Refusal("--all cannot be combined with NAME.", given=frozenset({"--all"})),
+))
+
+_TRUST_LIST = CommandSyntax("trust list", (
+    Track(Seq((Opt(_JSON),)), "Whether this home trusts the channels this project's software comes through."),
+))
+
+_REQUEST = Arg("request", ("ID",), help="As 'console list' names it.")
+
+_CONSOLE_LIST = CommandSyntax("console list", (
+    Track(Seq((Opt(_JSON),)), "Requests from the capsule's console that await your confirmation."),
+))
+_CONSOLE_APPLY = CommandSyntax("console apply", (
+    Track(Seq((_REQUEST,)), "Run a console request as its command and forget it."),
+))
+_CONSOLE_DISCARD = CommandSyntax("console discard", (
+    Track(Seq((_REQUEST,)), "Forget a console request without applying it."),
+))
+
+# The earlier spellings.
+
+_ONE_CAPABILITY = Seq((Arg("capability", ("CAPABILITY",)), Opt(Flag("--unverified", "allow_unverified"))))
+
+_OMIT = CommandSyntax("omit", (Track(_ONE_CAPABILITY, "Now 'remove CAPABILITY'."),))
+_RESTORE = CommandSyntax("restore", (Track(_ONE_CAPABILITY, "Now 'add CAPABILITY'."),))
+_UNBIND = CommandSyntax("unbind", (Track(Seq((Arg("node_name", ("NAME",)),)), "Now 'forget NAME'."),))
+
+
+def _owner(verb: str, summary: str, reason: bool) -> CommandSyntax:
+    """``require``, ``offer`` or ``drop``: environment variables after the word ``env``, else capabilities."""
+    options = (
+        *((Opt(Option("--because", "REASON", "because", "The reason a developer reads.")),) if reason else ()),
+        Opt(_PLAIN_PREVIEW),
+        Opt(Flag("--unverified", "allow_unverified")),
+    )
+    return CommandSyntax(verb, (
+        Track(Seq((Arg("family", ("env",)), _VARIABLES, *options))),
+        Track(Seq((Many1(Arg("names", ("CAPABILITY",))), *options)), summary),
+    ))
+
+
+_REQUIRE = _owner("require", "Now 'add CAPABILITY... --required'.", reason=True)
+_OFFER = _owner("offer", "Now 'add CAPABILITY... --offered'.", reason=True)
+_DROP = _owner("drop", "Now 'remove CAPABILITY... --required' or '--offered'.", reason=False)
+
+_RECOMMEND = CommandSyntax("recommend", (
+    Track(Seq((
+        Arg("recommendation", ("NAME",), help="A capability for a provider recommendation, or ide, memory, cpus, "
+                                              "network, docker-daemon, development-sudo, host-browser."),
+        Arg("value", ("VALUE",), help="The recommended value, or none."),
+        Opt(Option("--because", "REASON", "because", "The reason a developer reads; required for a host access.")),
+        Opt(_PLAIN_PREVIEW),
+    )), "Now 'set', 'ide', 'use' or 'authorize' with --recommended."),
+))
+
+# Recovery, which no help lists.
+
+_RECOVER = "devcapsule project config capabilities"
+_CAPABILITIES_COMMAND = CommandSyntax("capabilities", (
+    Track(Seq((Flag("--recover", "recover", "Finish or undo an interrupted shared configuration edit."),))),
+), refusals=(
+    *(Refusal(f"{_RECOVER} {flag} is retired; use 'devcapsule project {replacement}'.", given=frozenset({flag}))
+      for flag, replacement in (
+          ("--local", "config ide IDE or config add CAPABILITY"),
+          ("--without", "config omit CAPABILITY or config restore CAPABILITY"),
+          ("--required", "config require CAPABILITY"),
+          ("--optional", "config offer CAPABILITY"),
+          ("--sdk-major", "config require 'NAME>=VERSION'"))),
+    Refusal(f"Use '{_RECOVER} --recover' for recovery; use 'config show' to inspect.",
+            absent=frozenset({"--recover"})),
+))
+
+ADVANCED = Grammar(
+    root=CONFIG.root,
+    sections=(
+        Section("Advanced", (
+            _ENV_SET, _ENV_UNSET, _ENV_LIST, _ENV_ADD, _ENV_REMOVE,
+            _DOCKER_ARGS_SET, _DOCKER_ARGS_LIST, _DOCKER_ARGS_CLEAR,
+            _APPROVE, _TRUST_LIST, _CONSOLE_LIST, _CONSOLE_APPLY, _CONSOLE_DISCARD,
+        )),
+        Section("Earlier spellings, still accepted", (_OMIT, _RESTORE, _UNBIND, _REQUIRE, _OFFER, _DROP, _RECOMMEND)),
+        Section("Recovery", (_CAPABILITIES_COMMAND,)),
+    ),
+)
+"""What ``config --help --advanced`` adds, and the recovery command that no help lists."""

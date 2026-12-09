@@ -20,6 +20,8 @@ The notation is EBNF, with one convention of command lines made explicit:
 - ``Scoped`` marks the part of a use that edits the project's shared
   files: the option or options that select the scope, ``by``, and what
   may follow them, ``then``.
+- ``Rest`` is a standalone ``--`` and one or more tokens after it, which
+  belong to another program and are taken as they are.
 
 The grammar writes options after the words. A command line may give them
 anywhere: :func:`parse` separates the options from the words, keeps the
@@ -29,22 +31,24 @@ under moving an option among the words.
 
 A ``Refusal`` is a diagnosis, not a production. It adds nothing to the
 language. When a command line has no derivation, the first refusal whose
-conditions hold supplies the sentence the user reads.
+conditions hold supplies the sentence the user reads. A refusal may name
+an option that no use takes, one the command had earlier: the option is
+then read as a flag, so that its sentence can be given.
 
 This module is pure. It reads no file and no environment.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import product
 import re
 import textwrap
-from typing import Iterator, Mapping, Sequence
+from typing import Any, Iterator, Mapping, Sequence
 
 __all__ = [
     "Alt", "Arg", "CommandSyntax", "Expr", "Flag", "Grammar", "Many1", "Match", "Mismatch", "Opt", "Option",
-    "Refusal", "STABLE_JSON_HELP", "Scoped", "Section", "Seq", "Track", "brief", "command_lines", "destinations", "domain", "is_kind",
+    "Refusal", "Rest", "STABLE_JSON_HELP", "Scoped", "Section", "Seq", "Track", "brief", "command_lines", "destinations", "domain", "former_options", "is_kind",
     "options_of", "parse", "project_rows", "render_help", "scope_options", "scoped_commands", "selectors",
     "synopsis", "tokens", "usage",
 ]
@@ -129,7 +133,15 @@ class Scoped:
     rows: tuple[str, ...] = ()
 
 
-Expr = Arg | Flag | Option | Seq | Alt | Opt | Many1 | Scoped
+@dataclass(frozen=True)
+class Rest:
+    """A standalone ``--`` and the tokens after it, one or more, verbatim: the options of another program."""
+
+    dest: str
+    metavar: str
+
+
+Expr = Arg | Flag | Option | Seq | Alt | Opt | Many1 | Scoped | Rest
 
 
 @dataclass(frozen=True)
@@ -231,6 +243,8 @@ def tokens(expr: Expr) -> tuple[str, ...]:
             return (f"{expr.name} {expr.metavar}",)
         case Many1():
             return (f"{'|'.join(expr.inner.forms)}...",)
+        case Rest():
+            return (f"-- {expr.metavar}",)
         case Opt():
             return (f"[{' '.join(tokens(expr.inner))}]",)
         case Alt():
@@ -261,6 +275,8 @@ def brief(command: CommandSyntax, track: Track) -> str:
                 return ()
             case Seq():
                 return tuple(part for item in expr.items for part in parts(item))
+            case Scoped():
+                return (*tokens(expr.by), *parts(expr.then))
             case _:
                 return tokens(expr)
 
@@ -294,6 +310,13 @@ def options_of(command: CommandSyntax) -> dict[str, Flag | Option]:
             if isinstance(node, (Flag, Option)):
                 found.setdefault(node.name, node)
     return found
+
+
+def former_options(command: CommandSyntax) -> tuple[str, ...]:
+    """The options that a refusal of the command names and no use takes: those the command had earlier."""
+    known = options_of(command)
+    return tuple(dict.fromkeys(name for refusal in command.refusals for name in sorted(refusal.given)
+                               if name not in known))
 
 
 def selectors(command: CommandSyntax) -> tuple[str, ...]:
@@ -331,6 +354,8 @@ def destinations(command: CommandSyntax) -> dict[str, object]:
             match node:
                 case Many1():
                     found[node.inner.dest] = ()
+                case Rest():
+                    found[node.dest] = ()
                 case Flag():
                     found.setdefault(node.dest, False)
                 case Option() | Arg():
@@ -358,7 +383,7 @@ def _positions(expr: Expr) -> tuple[tuple[Arg, bool, bool], ...]:
 
 
 def usage(prog: str, command: CommandSyntax) -> str:
-    """The usage line: every option of the command, then its positions under their usage names.
+    """The usage line: every option of the command, its positions under their usage names, then what follows ``--``.
 
     A position that some use lacks is in brackets. The uses themselves, with
     the words and options that go together, are the ``forms`` of the help.
@@ -373,6 +398,10 @@ def usage(prog: str, command: CommandSyntax) -> str:
         text = f"{arg.name}..." if repeats else arg.name
         optional = len(present) < len(shapes) or any(optional for _arg, optional, _repeats in present)
         parts.append(f"[{text}]" if optional else text)
+    rests = [[node for node in _nodes(track.expr) if isinstance(node, Rest)] for track in command.tracks]
+    for rest in dict.fromkeys(node for found in rests for node in found):
+        text = f"-- {rest.metavar}"
+        parts.append(text if all(rest in found for found in rests) else f"[{text}]")
     return f"usage: {prog} {' '.join(parts)}"
 
 
@@ -443,6 +472,8 @@ def command_lines(command: CommandSyntax, track: Track) -> tuple[tuple[str, ...]
                 return [(expr.name, expr.metavar)]
             case Many1():
                 return [(form, form) for form in expr.inner.forms]
+            case Rest():
+                return [("--", expr.metavar)]
             case Opt():
                 return [(), *expand(expr.inner)]
             case Alt():
@@ -476,21 +507,36 @@ def _is_word(token: str) -> bool:
     return not token.startswith("-") or token == "-" or _NEGATIVE_NUMBER.fullmatch(token) is not None
 
 
-def _split(command: CommandSyntax, argv: Sequence[str]) -> tuple[list[str], dict[str, str | bool]]:
-    """Separate the options of a command line from its words; the words keep their order."""
+def _split(command: CommandSyntax,
+           argv: Sequence[str]) -> tuple[list[str], dict[str, str | bool], tuple[str, ...] | None]:
+    """Separate the options of a command line from its words; the words keep their order.
+
+    The tokens after a standalone ``--`` are words. On a command with a
+    :class:`Rest` they are returned apart instead, as they are; None says
+    that the command line has no such part.
+    """
     known = options_of(command)
+    former = former_options(command)
+    verbatim = any(isinstance(node, Rest) for track in command.tracks for node in _nodes(track.expr))
     words: list[str] = []
     given: dict[str, str | bool] = {}
+    rest: tuple[str, ...] | None = None
     arguments = list(argv)
     while arguments:
         token = arguments.pop(0)
         if token == "--":
-            words.extend(arguments)
+            if verbatim:
+                rest = tuple(arguments)
+            else:
+                words.extend(arguments)
             break
         if _is_word(token):
             words.append(token)
             continue
         name, equals, value = token.partition("=")
+        if name in former:
+            given[name] = True
+            continue
         option = known.get(name)
         if option is None:
             raise Mismatch(f"unrecognized arguments: {token}")
@@ -507,16 +553,31 @@ def _split(command: CommandSyntax, argv: Sequence[str]) -> tuple[list[str], dict
         if name in given:
             raise Mismatch(f"argument {name}: given more than once")
         given[name] = parsed
-    return words, given
+    return words, given, rest
+
+
+@dataclass(frozen=True)
+class _Line:
+    """A command line as :func:`_split` reads it, and the kinds that close a position."""
+
+    words: Sequence[str]
+    given: Mapping[str, str | bool]
+    rest: tuple[str, ...] | None
+    kinds: Mapping[str, tuple[str, ...]]
 
 
 @dataclass(frozen=True)
 class _State:
     position: int
     options: frozenset[str]
-    values: tuple[tuple[str, object], ...]
-    project: bool
-    outside: tuple[str, ...]
+    values: tuple[tuple[str, object], ...] = ()
+    project: bool = False
+    outside: tuple[str, ...] = ()
+    rest_taken: bool = False
+
+    def take(self, dest: str, value: object, **changes: Any) -> "_State":
+        """The state after ``dest`` received ``value``, with ``changes`` to its other fields."""
+        return replace(self, values=(*self.values, (dest, value)), **changes)
 
 
 def _takes(arg: Arg, word: str, kinds: Mapping[str, tuple[str, ...]]) -> bool:
@@ -524,46 +585,47 @@ def _takes(arg: Arg, word: str, kinds: Mapping[str, tuple[str, ...]]) -> bool:
     return any(word in kinds[form] if form in kinds else True if is_kind(form) else word == form for form in arg.forms)
 
 
-def _derive(expr: Expr, state: _State, words: Sequence[str], given: Mapping[str, str | bool],
-            kinds: Mapping[str, tuple[str, ...]], relaxed: bool) -> Iterator[_State]:
+def _derive(expr: Expr, state: _State, line: _Line, relaxed: bool) -> Iterator[_State]:
     """Every way ``expr`` derives a prefix of what ``state`` has left."""
+    words = line.words
     match expr:
         case Arg():
             if state.position < len(words):
                 word = words[state.position]
-                inside = _takes(expr, word, kinds)
+                inside = _takes(expr, word, line.kinds)
                 if inside or relaxed:
-                    yield _State(state.position + 1, state.options, (*state.values, (expr.dest, word)), state.project,
-                                 state.outside if inside else (*state.outside, expr.dest))
+                    yield state.take(expr.dest, word, position=state.position + 1,
+                                     outside=state.outside if inside else (*state.outside, expr.dest))
         case Many1():
             arg = expr.inner
             # The longest first: a repeated position takes all the words it can.
             for end in range(len(words), state.position, -1):
                 chosen = tuple(words[state.position:end])
-                inside = all(_takes(arg, word, kinds) for word in chosen)
+                inside = all(_takes(arg, word, line.kinds) for word in chosen)
                 if inside or relaxed:
-                    yield _State(end, state.options, (*state.values, (arg.dest, chosen)), state.project,
-                                 state.outside if inside else (*state.outside, arg.dest))
+                    yield state.take(arg.dest, chosen, position=end,
+                                     outside=state.outside if inside else (*state.outside, arg.dest))
+        case Rest():
+            if line.rest and not state.rest_taken:
+                yield state.take(expr.dest, line.rest, rest_taken=True)
         case Flag() | Option():
             if expr.name in state.options:
-                yield _State(state.position, state.options - {expr.name},
-                             (*state.values, (expr.dest, given[expr.name])), state.project, state.outside)
+                yield state.take(expr.dest, line.given[expr.name], options=state.options - {expr.name})
         case Opt():
-            yield from _derive(expr.inner, state, words, given, kinds, relaxed)
+            yield from _derive(expr.inner, state, line, relaxed)
             yield state
         case Alt():
             for branch in expr.branches:
-                yield from _derive(branch, state, words, given, kinds, relaxed)
+                yield from _derive(branch, state, line, relaxed)
         case Scoped():
-            for selected in _derive(expr.by, state, words, given, kinds, relaxed):
-                yield from _derive(expr.then, _State(selected.position, selected.options, selected.values, True,
-                                                     selected.outside), words, given, kinds, relaxed)
+            for selected in _derive(expr.by, state, line, relaxed):
+                yield from _derive(expr.then, replace(selected, project=True), line, relaxed)
         case Seq():
             if not expr.items:
                 yield state
                 return
-            for first in _derive(expr.items[0], state, words, given, kinds, relaxed):
-                yield from _derive(Seq(expr.items[1:]), first, words, given, kinds, relaxed)
+            for first in _derive(expr.items[0], state, line, relaxed):
+                yield from _derive(Seq(expr.items[1:]), first, line, relaxed)
 
 
 def _scoped_only(command: CommandSyntax) -> tuple[str, ...]:
@@ -603,12 +665,13 @@ def parse(grammar: Grammar, command: CommandSyntax, argv: Sequence[str]) -> Matc
     When the only obstacle is a word outside the closed domain of its
     position, the reading is returned with ``outside`` naming the position.
     """
-    words, given = _split(command, argv)
-    start = _State(0, frozenset(given), (), False, ())
+    words, given, rest = _split(command, argv)
+    line = _Line(words, given, rest, grammar.kinds)
+    start = _State(0, frozenset(given))
     defaults = destinations(command)
     for relaxed in (False, True):
         for track in command.tracks:
-            for end in _derive(track.expr, start, words, given, grammar.kinds, relaxed):
-                if end.position == len(words) and not end.options:
+            for end in _derive(track.expr, start, line, relaxed):
+                if end.position == len(words) and not end.options and (end.rest_taken or not rest):
                     return Match(track, {**defaults, **dict(end.values)}, end.project, end.outside)
     raise Mismatch(_diagnose(grammar, command, words, given))

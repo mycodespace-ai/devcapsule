@@ -27,7 +27,8 @@ from typing import Any
 
 import pytest
 
-from devcapsule.configuration.config_grammar import CONFIG
+from devcapsule.cli_grammar import brief
+from devcapsule.configuration.config_grammar import ADVANCED, CONFIG
 from devcapsule.configuration.file_formats import render_toml
 from devcapsule.configuration.storage import load_toml
 
@@ -122,7 +123,11 @@ def test_advanced_help_adds_the_advanced_commands_and_each_earlier_spelling_with
     commands, and the earlier spellings that are still accepted, each with the command that replaced it."""
     result = project.config("--help", "--advanced")
     assert result.returncode == 0
-    assert "\nAdvanced:\n  env set | unset | list" in result.stdout
+    assert "\nAdvanced:\n  env set NAME [VALUE] " in result.stdout
+    advanced = result.stdout.split("\nAdvanced:\n")[1].split("\n\n")[0].splitlines()
+    assert [line.split("  ")[1] for line in advanced] == [
+        brief(command, track) for command in ADVANCED.sections[0].commands for track in command.tracks]
+    assert "capabilities" not in result.stdout
     assert "\nEarlier spellings, still accepted:\n  omit CAPABILITY        Now 'remove CAPABILITY'.\n" in result.stdout
     assert "Additional commands or options" not in result.stdout
 
@@ -465,6 +470,32 @@ def test_env_remove_removes_the_declaration(project: Project) -> None:
     result = project.config("env", "remove", "POSTGRES_HOST")
     assert result.returncode == 0
     assert "environment" not in project.manifest()
+
+
+
+def test_docker_args_set_saves_the_tokens_after_the_terminator_as_they_are(project: Project) -> None:
+    """``docker-args set -- OPTIONS`` saves Docker's options unread, an option the launcher also has among
+    them, and ``docker-args list --json`` gives them back in order."""
+    options = ["--label", "team=maintenance", "--publish", "127.0.0.1:8080:80", "--label", "--json"]
+    result = project.config("docker-args", "set", "--", *options)
+    assert result.returncode == 0, result.stderr
+    listed = project.config("docker-args", "list", "--json")
+    assert json.loads(listed.stdout)["arguments"] == options
+
+
+@pytest.mark.parametrize(("arguments", "sentence"), [
+    (("docker-args", "set"), "Give the Docker options after '--'; 'docker-args clear' removes the saved ones."),
+    (("docker-args", "set", "--publish", "127.0.0.1:8080:80"), "unrecognized arguments: --publish"),
+    (("env", "set", "TOKEN", "secret", "--from-host"), "Give VALUE or --from-host, not both."),
+])
+def test_an_advanced_command_refuses_a_line_outside_its_grammar_and_writes_nothing(
+        project: Project, arguments: tuple[str, ...], sentence: str) -> None:
+    """A line that the grammar of an advanced command does not derive exits 2 with the grammar's sentence
+    and the usage line, and no file of the project or of the home changes."""
+    before = project.files()
+    result = project.config(*arguments)
+    assert result.returncode == 2 and sentence in result.stderr and "usage: devcapsule project config" in result.stderr
+    assert project.files() == before
 
 
 # What can be chosen: show --choices.

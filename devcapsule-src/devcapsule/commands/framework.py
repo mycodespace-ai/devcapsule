@@ -143,7 +143,7 @@ class Command:
 
 
 class GrammarCommand(Command):
-    """One leaf command whose command line is written in ``grammar``, under the command's name.
+    """One leaf command whose command line is written in ``grammar``, under the command's name or ``syntax``.
 
     ``run`` receives a namespace that holds every destination of the
     command: False for an absent flag, None for an absent option or word,
@@ -152,6 +152,8 @@ class GrammarCommand(Command):
     """
 
     grammar: ClassVar[Grammar]
+    syntax: ClassVar[str] = ""
+    """The command's name in ``grammar`` when it differs from ``name``: ``env set`` for ``set`` under ``env``."""
 
     @classmethod
     def outside(cls, arguments: argparse.Namespace, match: Match, context: object | None) -> NoReturn:
@@ -165,7 +167,7 @@ class GrammarCommand(Command):
     @classmethod
     def invoke(cls, prog: str, argv: Sequence[str], context: object | None = None) -> int:
         tokens = list(argv)
-        syntax = cls.grammar.command(cls.name)
+        syntax = cls.grammar.command(cls.syntax or cls.name)
         options = tokens[:tokens.index("--")] if "--" in tokens else tokens
         if any(token in ("-h", "--help") for token in options):
             print(render_help(prog, syntax, cls.help, cls.grammar.kinds), end="")
@@ -184,13 +186,17 @@ class GrammarCommand(Command):
 
 
 def grammar_help_sections(grammar: Grammar) -> tuple[HelpSection, ...]:
-    """A group's help from its grammar: per purpose, the uses that have a summary; then the project's scope."""
+    """A group's help from its grammar: per purpose, the uses that have a summary; then the project's scope.
+
+    A purpose none of whose uses has a summary is left out.
+    """
     sections = [
         HelpSection(section.title, tuple(
             (brief(command, track), track.summary)
             for command in section.commands for track in command.tracks if track.summary))
         for section in grammar.sections
     ]
+    sections = [section for section in sections if section.rows]
     rows = project_rows(grammar)
     if rows:
         sections.append(HelpSection(grammar.project_title, rows))

@@ -11,7 +11,7 @@ from importlib import import_module
 import re
 
 from devcapsule.cli_grammar import (
-    Alt, Arg, CommandSyntax, Flag, Grammar, Many1, Opt, Option, Scoped, Section, Seq, Track,
+    Alt, Arg, CommandSyntax, Flag, Grammar, Many1, Opt, Option, Rest, Scoped, Section, Seq, Track,
 )
 
 syntax = import_module("scripts.config_syntax_diagram")
@@ -94,6 +94,18 @@ def test_diagram_repeats_every_alternative_of_a_repeated_position() -> None:
     boxes = {line.split('" [')[0].removeprefix('"') for line in _statements(grammar) if "->" not in line}
 
     assert {"Work: coat primer...", "Work: coat top..."} <= boxes
+
+
+def test_diagram_draws_a_rest_as_one_box_with_its_terminator() -> None:
+    """What follows ``--`` for another program is one box after the words, holding ``--`` and the name of
+    what follows it."""
+    grammar = Grammar("tool", (Section("Work", (CommandSyntax("spray", (
+        Track(Seq((Arg("target", ("NAME",)), Rest("nozzle_options", "NOZZLE-OPTIONS")))),
+    )),)),))
+
+    boxes = {line.split('" [')[0].removeprefix('"') for line in _statements(grammar) if "->" not in line}
+
+    assert "Work: spray NAME -- NOZZLE-OPTIONS" in boxes
 
 
 def test_diagram_keeps_one_command_in_two_purposes_and_a_literal_end_word_apart() -> None:
