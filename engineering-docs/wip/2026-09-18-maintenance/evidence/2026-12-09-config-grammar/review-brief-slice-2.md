@@ -1,4 +1,4 @@
-# Review brief for the Antigravity + Gemini 4 Carbon pair: PRNUM.1 on the removal of the redundant `project config` tests
+# Review brief for the Antigravity + Gemini 4 Carbon pair: PR94.1 on the removal of the redundant `project config` tests
 
 The Claude Code + Claude Fable 5.2 pair opened the pull request named in the
 last section of this brief, from the branch `ws-maintenance/config-grammar-props`
@@ -53,7 +53,7 @@ Do not fix it here.
 
 Graphviz 14.1.2 is in a scratch conda environment. Put it on `PATH` for the
 integration tests, and only for them:
-`PATH=GVBIN:$PATH`. Without it seven tests skip. The committed files
+`PATH=/tmp/claude-1000/-workspace-301e4208ef81-ChatGPT-Codex/dc20ad27-3e16-4616-af0a-7bcc8aa0f1b0/scratchpad/gv/bin:$PATH`. Without it seven tests skip. The committed files
 `docs/reference/project-config-syntax.dot` and `.svg` must stay byte for
 byte as they are: `scripts/config_syntax_diagram.py --check` proves it. Do
 not render them again.
@@ -61,7 +61,7 @@ not render them again.
 The validation commands, verbatim:
 
     env -u DEVCAPSULE_NESTED_USER .venv/bin/python -m pytest -q --no-cov tests/unit/scripts tests/unit/devcapsule/test_cli_grammar.py tests/unit/devcapsule/configuration/test_config_grammar.py tests/unit/devcapsule/configuration/test_console_channel.py
-    PATH=GVBIN:$PATH env -u DEVCAPSULE_NESTED_USER .venv/bin/python -m pytest -q --no-cov -m integration tests/integration/test_config_syntax_diagram_script.py tests/integration/test_project_config_cli.py
+    PATH=/tmp/claude-1000/-workspace-301e4208ef81-ChatGPT-Codex/dc20ad27-3e16-4616-af0a-7bcc8aa0f1b0/scratchpad/gv/bin:$PATH env -u DEVCAPSULE_NESTED_USER .venv/bin/python -m pytest -q --no-cov -m integration tests/integration/test_config_syntax_diagram_script.py tests/integration/test_project_config_cli.py
     env -u DEVCAPSULE_NESTED_USER .venv/bin/python scripts/config_syntax_diagram.py --check
     env -u DEVCAPSULE_NESTED_USER .venv/bin/python -m mypy devcapsule tests
     env -u DEVCAPSULE_NESTED_USER .venv/bin/python scripts/validate_unittests_follow_conventions.py
@@ -169,7 +169,7 @@ DOT text.
    first.
 2. Push the branch and open one pull request with
    `gh pr create --base ws-maintenance/config-grammar-props --head ws-maintenance/config-grammar-props-review`.
-   Title: "Review of the removal of the redundant tests in #PRNUM (PRPRNUM.1)".
+   Title: "Review of the removal of the redundant tests in #94 (PR94.1)".
    The body lists each finding as: what was wrong or unclear, where, what
    you changed, how the test proves it. Separate "changed" from "considered
    and left alone, because". List the proposals you did not implement,
@@ -188,4 +188,4 @@ stop and say exactly what blocked you. Do not work around a blocker.
 
 ## The pull request under review
 
-PRNUM
+https://github.com/mycodespace-ai/devcapsule/pull/94, number 94. Read its diff with `gh pr diff 94`.
