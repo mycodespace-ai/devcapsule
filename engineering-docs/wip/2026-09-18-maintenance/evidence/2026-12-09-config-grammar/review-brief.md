@@ -1,4 +1,4 @@
-# Review brief for the Antigravity + Gemini 4 Carbon pair: PRn.1 on the grammar of `project config` as data
+# Review brief for the Antigravity + Gemini 4 Carbon pair: PR92.1 on the grammar of `project config` as data
 
 The Claude Code + Claude Fable 5.2 pair opened the pull request named in the
 last section of this brief, from the branch `ws-maintenance/config-grammar`
@@ -203,7 +203,7 @@ PR body and keep your change minimal.
    first.
 2. Push the branch and open one pull request with
    `gh pr create --base ws-maintenance/config-grammar --head ws-maintenance/config-grammar-review`.
-   Title: "Correctness, clarity and coverage review of #PRNUMBER (PRPRNUMBER.1)".
+   Title: "Correctness, clarity and coverage review of #92 (PR92.1)".
    The body lists each finding as: what was wrong or unclear, where, what
    you changed, how the test proves it. Separate "changed" from "considered
    and left alone, because". List the proposals you did not implement,
@@ -223,4 +223,4 @@ stop and say exactly what blocked you. Do not work around a blocker.
 
 ## The pull request under review
 
-PRNUMBER
+https://github.com/mycodespace-ai/devcapsule/pull/92, number 92. Read its diff with `gh pr diff 92`.
