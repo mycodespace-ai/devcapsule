@@ -21,7 +21,7 @@ from itertools import product
 from pathlib import Path
 
 from devcapsule.cli_grammar import (
-    Alt, Arg, Expr, Flag, Grammar, Many1, Opt, Option, Scoped, Section, Seq, is_kind,
+    Alt, Arg, Expr, Flag, Grammar, Many1, Opt, Option, Rest, Scoped, Section, Seq, is_kind,
 )
 from devcapsule.configuration.config_grammar import CONFIG
 
@@ -79,6 +79,8 @@ def _steps(expr: Expr, *, project: bool = False) -> tuple[_Step, ...]:
         case Many1(inner=inner):
             boxes = tuple(_Box((f"{form}...",)) for form in inner.forms)
             return (_Step(boxes, f"{'|'.join(inner.forms)}...", project),)
+        case Rest(metavar=metavar):
+            return (_Step((_Box(("--", metavar)),), f"-- {metavar}", project),)
         case Alt(branches=branches):
             branch_steps = [_steps(branch, project=project) for branch in branches]
             boxes = tuple(

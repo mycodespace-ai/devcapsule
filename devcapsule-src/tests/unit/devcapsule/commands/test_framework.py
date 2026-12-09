@@ -332,3 +332,39 @@ def test_grammar_help_sections_omit_the_project_section_when_no_command_is_scope
 
     assert grammar_help_sections(unscoped) == (HelpSection("Light", (("switch NAME", "Switch one lamp."),)),)
 
+
+
+def test_a_grammar_command_under_a_group_parses_with_the_syntax_it_names() -> None:
+    """A command whose name in the grammar carries its group, ``lamps switch``, sets ``syntax``; ``invoke``
+    parses with that command of the grammar and not with one under the command's own name."""
+    grammar = Grammar("tool", (Section("Light", (
+        CommandSyntax("switch", (Track(Seq((Arg("room", ("ROOM",)),))),)),
+        CommandSyntax("lamps switch", (Track(Seq((Many1(Arg("lamps", ("NAME",))),))),)),
+    )),))
+
+    class LampsSwitch(GrammarCommand):
+        name = "switch"
+        syntax = "lamps switch"
+
+        @classmethod
+        def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+            assert isinstance(context, list)
+            context.append(vars(arguments))
+            return 0
+
+    LampsSwitch.grammar = grammar
+    seen: list[dict[str, object]] = []
+
+    assert LampsSwitch.invoke("tool lamps switch", ["hall", "porch"], seen) == 0
+    assert seen == [{"project_scope": False, "lamps": ["hall", "porch"]}]
+
+
+def test_grammar_help_leaves_out_a_purpose_none_of_whose_uses_has_a_summary() -> None:
+    """A section whose commands have no summary, such as a recovery command that no help lists, gives no
+    block: the help has no title without rows."""
+    grammar = Grammar("tool", (
+        Section("Light", (CommandSyntax("dim", (Track(Seq(()), "Dim the lamps."),)),)),
+        Section("Recovery", (CommandSyntax("mend", (Track(Seq(())),)),)),
+    ))
+
+    assert grammar_help_sections(grammar) == (HelpSection("Light", (("dim", "Dim the lamps."),)),)

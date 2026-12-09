@@ -5,6 +5,11 @@ setting; the same for a host access, with its security implications; and
 the same for software, for this checkout, as the project's requirement,
 and as the project's offer. ``show --choices`` names what can be chosen.
 
+The sentences of the command line's grammar, the help pages it prints and
+the lines it refuses are tested with the grammar, in
+``tests/unit/devcapsule/configuration/test_config_grammar.py``. A test here
+is about what a command reads or writes.
+
 Every test starts the real program, ``sys.executable -m devcapsule``, in an
 environment it builds: a project made by ``project init`` under the test's
 directory and a named home beside it. The project requires Node and offers
@@ -18,7 +23,6 @@ import json
 import os
 from pathlib import Path
 import pty
-import re
 import subprocess
 import sys
 import termios
@@ -27,7 +31,6 @@ from typing import Any
 
 import pytest
 
-from devcapsule.configuration.config_grammar import CONFIG
 from devcapsule.configuration.file_formats import render_toml
 from devcapsule.configuration.storage import load_toml
 
@@ -95,36 +98,6 @@ def project(tmp_path: Path) -> Project:
     )
     assert created.returncode == 0, created.stderr
     return project
-
-
-# The help: the commands by purpose.
-
-
-def test_the_help_groups_the_commands_by_purpose(project: Project) -> None:
-    """``config --help`` prints the commands under what they are for, in the order see, settings, software,
-    host access, project. It leaves out the advanced commands and the earlier spellings, and says more exists."""
-    result = project.config("--help")
-    assert result.returncode == 0
-    blocks = [(title, list(dict.fromkeys(row.split()[0] for row in rows.splitlines())))
-              for title, rows in re.findall(r"^([^ \n][^\n]*):\n((?:  [^\n]+\n)+)", result.stdout, re.MULTILINE)
-              if title != "options"]
-    assert [title for title, _commands in blocks] == [
-        *(section.title for section in CONFIG.sections), CONFIG.project_title,
-    ]
-    assert blocks[:-1] == [(section.title, [command.name for command in section.commands])
-                           for section in CONFIG.sections]
-    assert "docker-args" not in result.stdout and "  omit" not in result.stdout
-    assert result.stdout.rstrip().endswith("Additional commands or options are available with --help --advanced.")
-
-
-def test_advanced_help_adds_the_advanced_commands_and_each_earlier_spelling_with_its_replacement(project: Project) -> None:
-    """``config --help --advanced`` lists the environment, Docker-argument, approval, trust and console
-    commands, and the earlier spellings that are still accepted, each with the command that replaced it."""
-    result = project.config("--help", "--advanced")
-    assert result.returncode == 0
-    assert "\nAdvanced:\n  env set | unset | list" in result.stdout
-    assert "\nEarlier spellings, still accepted:\n  omit CAPABILITY        Now 'remove CAPABILITY'.\n" in result.stdout
-    assert "Additional commands or options" not in result.stdout
 
 
 # Settings: set, forget.
@@ -451,20 +424,43 @@ def test_env_add_required_declares_a_variable_every_developer_supplies(project: 
     assert project.manifest()["environment"] == {"required": {"POSTGRES_HOST": {"reason": "the owner supplies the database"}}}
 
 
-def test_env_add_without_a_scope_names_the_command_for_a_developers_own_value(project: Project) -> None:
-    """``env add`` declares what the project asks; without a scope it is refused and points to ``env set``."""
-    before = project.files()
-    result = project.config("env", "add", "POSTGRES_HOST")
-    assert result.returncode == 2 and "'devcapsule project config env set NAME VALUE'" in result.stderr
-    assert project.files() == before
-
-
 def test_env_remove_removes_the_declaration(project: Project) -> None:
     """``env remove`` takes the variable out of the project's declarations."""
     project.given("env", "add", "POSTGRES_HOST", "--offered")
     result = project.config("env", "remove", "POSTGRES_HOST")
     assert result.returncode == 0
     assert "environment" not in project.manifest()
+
+
+
+def test_docker_args_set_saves_the_tokens_after_the_terminator_as_they_are(project: Project) -> None:
+    """``docker-args set -- OPTIONS`` saves Docker's options unread, help flags, a second ``--`` and an option
+    the launcher also has among them, and ``docker-args list --json`` gives them back in order."""
+    options = ["--label", "team=maintenance", "-h", "sandbox", "--publish", "127.0.0.1:8080:80",
+               "--label", "--json", "--", "--help"]
+    result = project.config("docker-args", "set", "--", *options)
+    assert result.returncode == 0, result.stderr
+    listed = project.config("docker-args", "list", "--json")
+    assert json.loads(listed.stdout)["arguments"] == options
+
+
+@pytest.mark.parametrize(("arguments", "sentence"), [
+    (("require", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config require env'."),
+    (("offer", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config offer env'."),
+    (("drop", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config drop env'."),
+    (("capabilities", "--local", "python-ide", "--preview"),
+     "devcapsule project config capabilities --local is retired; "
+     "use 'devcapsule project config ide IDE or config add CAPABILITY'."),
+    (("--advanced", "capabilities", "--local", "python-ide"), "--advanced belongs to group help. Give it with --help."),
+])
+def test_retired_and_owner_environment_refusals_name_the_cause_and_write_nothing(
+        project: Project, arguments: tuple[str, ...], sentence: str) -> None:
+    """``--unverified`` is refused on ``require|offer|drop env``, a retired ``capabilities`` flag names its
+    replacement even beside ``--preview``, and ``--advanced`` on the group is refused before leaf dispatch."""
+    before = project.files()
+    result = project.config(*arguments)
+    assert result.returncode == 2 and sentence in result.stderr
+    assert project.files() == before
 
 
 # What can be chosen: show --choices.
@@ -627,17 +623,13 @@ def test_forget_uses_the_retired_spelling_only_for_an_access(project: Project) -
 
 @pytest.mark.parametrize("arguments", [
     ("use", "memory", "6g", "--recommended"), ("use", "node", "node", "--recommended"),
-    ("ide", "frontend-ide", "--recommended", "--unverified"),
-    ("set", "memory", "6g", "--because="), ("set", "memory", "6g", "--because", "the index"),
     ("set", "memory", "none", "--recommended", "--because", "unused"),
-    ("add", "graphviz", "--required", "--offered"), ("authorize", "network", "host", "--recommended"),
-    ("show", "--choices", "--json"), ("forget", "memory", "--preview", "--preview", "--recommended"),
 ])
-def test_an_option_outside_its_purpose_writes_nothing(project: Project, arguments: tuple[str, ...]) -> None:
-    """Provider commands require provider choices. Each option must affect the requested operation: a
-    reason or a preview needs a project scope, the two scopes of software exclude one another, a host
-    recommendation needs its reason, ``--choices`` is not JSON, and an option is given once. The command
-    line's grammar refuses each; its sentences are tested with the grammar."""
+def test_a_line_the_grammar_derives_and_the_project_cannot_apply_writes_nothing(
+        project: Project, arguments: tuple[str, ...]) -> None:
+    """The grammar derives each line, and the command refuses it when it reads the project: ``use
+    --recommended`` names a setting or software that has no provider choice, and a reason is given for the
+    removal of a recommendation. A line that the grammar itself refuses is tested with the grammar."""
     project.given("set", "memory", "2g", "--recommended")
     before = project.files()
     result = project.config(*arguments)
@@ -738,11 +730,3 @@ def test_deny_records_a_checkouts_refusal_without_editing_the_project(project: P
     assert result.returncode == 0, result.stderr
     assert project.checkout()["authorization"]["network"]["value"] == "bridge"
     assert project.project_files() == shared
-
-
-def test_environment_scope_help_says_who_supplies_the_value(project: Project) -> None:
-    """The help distinguishes a required variable from one a developer may supply."""
-    result = project.config("env", "add", "--help")
-    assert result.returncode == 0
-    assert "each developer must supply" in result.stdout
-    assert "each developer may supply" in result.stdout

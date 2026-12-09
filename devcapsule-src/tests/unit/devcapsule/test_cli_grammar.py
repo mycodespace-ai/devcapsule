@@ -7,15 +7,17 @@ or ``door``, or a ``SURFACE``, a kind closed over ``floor`` and ``roof``.
 ``mix`` takes one or more colors, or ``--all-colors``. ``list`` takes an
 optional name, or ``--choices`` with an optional name. ``coat`` applies one
 or more closed layers followed by an optional finish, or two scoped uses
-under ``--team``.
+under ``--team``. ``spray`` hands what follows ``--`` to the nozzle, and
+once had an option ``--thick``.
 """
 from __future__ import annotations
 
 import pytest
 
 from devcapsule.cli_grammar import (
-    Alt, Arg, CommandSyntax, Expr, Flag, Grammar, Many1, Mismatch, Opt, Option, Refusal, Scoped, Section, Seq, Track,
-    brief, command_lines, destinations, domain, is_kind, options_of, parse, project_rows, render_help,
+    Alt, Arg, CommandSyntax, Expr, Flag, Grammar, Many1, Mismatch, Opt, Option, Refusal, Rest, Scoped, Section, Seq,
+    Track,
+    brief, command_lines, destinations, domain, former_options, is_kind, options_of, parse, project_rows, render_help,
     scope_options, scoped_commands, selectors, synopsis, tokens, usage,
 )
 
@@ -44,7 +46,14 @@ COAT = CommandSyntax("coat", (
     Track(Seq((Arg("target", ("wall",)), Scoped(Flag("--team", "team"), rows=("The team's paint.",))))),
     Track(Seq((Arg("target", ("door",)), Opt(WHY), Scoped(Flag("--team", "team"), rows=("The team's paint.",))))),
 ))
-TOOL = Grammar("tool", (Section("Work", (PAINT, MIX, COAT)), Section("See", (LIST,))),
+NOZZLE = Rest("nozzle_options", "NOZZLE-OPTIONS")
+SPRAY = CommandSyntax("spray", (
+    Track(Seq((Arg("target", ("NAME",)), Opt(QUIET), NOZZLE)), "Spray with the nozzle's own options."),
+), refusals=(
+    Refusal("--thick is gone; thin the paint instead.", given=frozenset({"--thick"})),
+    Refusal("Give the nozzle's options after '--'.", words=1),
+))
+TOOL = Grammar("tool", (Section("Work", (PAINT, MIX, COAT, SPRAY)), Section("See", (LIST,))),
                kinds={"SURFACE": ("floor", "roof")}, project_title="Shared")
 
 
@@ -84,9 +93,14 @@ def test_parse_gives_every_absent_part_its_empty_value() -> None:
         "colors": (), "quiet": False, "color": None, "all_colors": True}
 
 
-def test_destinations_give_every_part_its_absent_value() -> None:
-    """``destinations`` maps a flag to False, an option or single word to None, and a repeated word to ``()``."""
-    assert destinations(MIX) == {"colors": (), "quiet": False, "color": None, "all_colors": False}
+@pytest.mark.parametrize(("command", "expected"), [
+    (MIX, {"colors": (), "quiet": False, "color": None, "all_colors": False}),
+    (SPRAY, {"target": None, "quiet": False, "nozzle_options": ()}),
+])
+def test_destinations_give_every_part_its_absent_value(
+        command: CommandSyntax, expected: dict[str, object]) -> None:
+    """``destinations`` maps a flag to False, an option or single word to None, and repeated or rest tokens to ``()``."""
+    assert destinations(command) == expected
 
 
 def test_parse_marks_a_use_selected_by_a_scope_option_as_the_projects() -> None:
@@ -183,7 +197,7 @@ def test_parse_does_not_take_an_abbreviated_option() -> None:
         parse(TOOL, PAINT, ["fence", "--qui"])
 
 
-@pytest.mark.parametrize("command", [PAINT, MIX, LIST, COAT])
+@pytest.mark.parametrize("command", [PAINT, MIX, LIST, COAT, SPRAY])
 def test_every_example_line_of_a_track_is_derived_by_that_track(command: CommandSyntax) -> None:
     """``command_lines`` and ``parse`` read one grammar: each example of a track parses to the same track,
     in the project's scope exactly when the track has a scoped part."""
@@ -214,16 +228,22 @@ def test_command_lines_expand_every_choice_and_repeat_a_repeated_position_twice(
     (PAINT.tracks[0].expr, ("NAME", "[--quiet]", "[--color WHEN]")),
     (PAINT.tracks[1].expr, ("wall|door|SURFACE", "--team|--all", "[--why REASON]")),
     (MIX.tracks[0].expr, ("COLOR...", "[--quiet]", "[--color WHEN]")),
+    (NOZZLE, ("-- NOZZLE-OPTIONS",)),
 ])
 def test_tokens_are_the_boxes_of_the_diagram(expr: Expr, expected: tuple[str, ...]) -> None:
-    """A position is its forms, an option with a value is one token, an optional part is bracketed, and the
-    alternatives of a scope are one token."""
+    """A position is its forms, an option with a value is one token, an optional part is bracketed, a rest
+    begins with ``--``, and the alternatives of a scope are one token."""
     assert tokens(expr) == expected
 
 
-def test_synopsis_joins_the_command_and_its_tokens() -> None:
+@pytest.mark.parametrize(("command", "track", "expected"), [
+    (PAINT, PAINT.tracks[1], "paint wall|door|SURFACE --team|--all [--why REASON]"),
+    (SPRAY, SPRAY.tracks[0], "spray NAME [--quiet] -- NOZZLE-OPTIONS"),
+])
+def test_synopsis_joins_the_command_and_its_tokens(
+        command: CommandSyntax, track: Track, expected: str) -> None:
     """The synopsis is the command's name followed by every token of the track."""
-    assert synopsis(PAINT, PAINT.tracks[1]) == "paint wall|door|SURFACE --team|--all [--why REASON]"
+    assert synopsis(command, track) == expected
 
 
 @pytest.mark.parametrize(("command", "track", "expected"), [
@@ -231,10 +251,12 @@ def test_synopsis_joins_the_command_and_its_tokens() -> None:
     (MIX, MIX.tracks[0], "mix COLOR..."),
     (LIST, LIST.tracks[0], "list [NAME]"),
     (LIST, LIST.tracks[1], "list --choices [NAME]"),
+    (SPRAY, SPRAY.tracks[0], "spray NAME -- NOZZLE-OPTIONS"),
 ])
 def test_brief_keeps_the_positions_and_required_flags_and_drops_optional_options(
         command: CommandSyntax, track: Track, expected: str) -> None:
-    """The brief row keeps required flags and positions under their usage names and omits optional options."""
+    """The brief row keeps required flags, positions and required rests under their usage names and omits
+    optional options."""
     assert brief(command, track) == expected
 
 
@@ -242,11 +264,12 @@ def test_brief_keeps_the_positions_and_required_flags_and_drops_optional_options
     ("tool paint", PAINT, "usage: tool paint [-h] [--quiet] [--color WHEN] [--team] [--all] [--why REASON] NAME"),
     ("tool list", LIST, "usage: tool list [-h] [--choices] [NAME]"),
     ("tool mix", MIX, "usage: tool mix [-h] [--quiet] [--color WHEN] [--all-colors] [COLOR...]"),
+    ("tool spray", SPRAY, "usage: tool spray [-h] [--quiet] NAME -- NOZZLE-OPTIONS"),
 ])
 def test_usage_lists_every_option_once_and_each_position_under_its_usage_name(
         prog: str, command: CommandSyntax, expected: str) -> None:
-    """The usage line has the options of all uses and one name per position; a position some use lacks,
-    or may omit, is bracketed."""
+    """The usage line has the options of all uses, one name per position, and any required rest after ``--``;
+    a position some use lacks, or may omit, is bracketed."""
     assert usage(prog, command) == expected
 
 
@@ -310,3 +333,77 @@ def test_options_of_a_command_are_in_the_order_of_their_first_appearance() -> No
 def test_a_form_that_begins_in_upper_case_is_a_kind(form: str, kind: bool) -> None:
     """An upper-case form stands for a value; any other form is typed as shown."""
     assert is_kind(form) is kind
+
+
+def test_parse_hands_the_tokens_after_the_terminator_to_a_rest_as_they_are() -> None:
+    """On a command with a ``Rest``, what follows the first ``--`` is not read: an option of the command, an
+    unknown option and a second ``--`` all arrive in order, and the command's own option stays absent."""
+    match = parse(TOOL, SPRAY, ["wall", "--", "--quiet", "-x", "1", "--", "--help"])
+
+    assert match.values == {"target": "wall", "quiet": False, "nozzle_options": ("--quiet", "-x", "1", "--", "--help")}
+
+
+@pytest.mark.parametrize("argv", [["wall"], ["wall", "--"], ["wall", "--quiet"]])
+def test_parse_refuses_a_rest_without_a_token(argv: list[str]) -> None:
+    """A ``Rest`` is ``--`` and one or more tokens: without ``--``, or with nothing after it, the line has no
+    derivation and the command's refusal speaks."""
+    with pytest.raises(Mismatch) as refused:
+        parse(TOOL, SPRAY, argv)
+
+    assert str(refused.value) == "Give the nozzle's options after '--'."
+
+
+@pytest.mark.parametrize("argv", [["wall", "--thick", "--", "-x"], ["--thick=3", "wall", "--", "-x"], ["--thick"]])
+def test_parse_gives_the_sentence_of_an_option_the_command_had_earlier(argv: list[str]) -> None:
+    """An option that only a refusal names is read as a flag, with or without a value, and the line is refused
+    with that refusal's sentence instead of as an unrecognized argument."""
+    with pytest.raises(Mismatch) as refused:
+        parse(TOOL, SPRAY, argv)
+
+    assert str(refused.value) == "--thick is gone; thin the paint instead."
+
+
+@pytest.mark.parametrize("tracks", [
+    (Track(Seq(())), Track(Seq((NOZZLE,)))),
+    (Track(Seq((Opt(NOZZLE),))),),
+])
+def test_usage_brackets_a_rest_that_is_optional(tracks: tuple[Track, ...]) -> None:
+    """When a rest may be omitted, whether by another use or by ``Opt``, the usage line brackets it."""
+    command = CommandSyntax("run", tracks)
+
+    assert usage("tool run", command) == "usage: tool run [-h] [-- NOZZLE-OPTIONS]"
+
+
+@pytest.mark.parametrize(("argv", "nozzle_options"), [
+    (["wall"], ()),
+    (["wall", "--", "-x", "--quiet"], ("-x", "--quiet")),
+])
+def test_parse_accepts_an_optional_rest_when_omitted_or_given(
+        argv: list[str], nozzle_options: tuple[str, ...]) -> None:
+    """A command with ``Opt(Rest(...))`` derives a line with no ``--`` as empty and a line with ``--`` and
+    tokens with those tokens verbatim."""
+    command = CommandSyntax("run", (Track(Seq((Arg("target", ("NAME",)), Opt(NOZZLE)))),))
+
+    assert parse(TOOL, command, argv).values == {"target": "wall", "nozzle_options": nozzle_options}
+
+
+def test_parse_refuses_an_empty_terminator_when_the_rest_is_optional() -> None:
+    """A standalone ``--`` with no token after it is refused even when ``Rest`` stands inside ``Opt``."""
+    command = CommandSyntax("run", (Track(Seq((Arg("target", ("NAME",)), Opt(NOZZLE)))),))
+
+    with pytest.raises(Mismatch):
+        parse(TOOL, command, ["wall", "--"])
+
+
+def test_brief_of_a_scoped_use_keeps_the_selector_and_drops_its_optional_companions() -> None:
+    """The row of a use in the project's scope shows the choice of scope options and not ``--why``, which is
+    optional after them."""
+    assert brief(PAINT, PAINT.tracks[1]) == "paint NAME --team|--all"
+
+
+@pytest.mark.parametrize(("command", "expected"), [(SPRAY, ("--thick",)), (PAINT, ())])
+def test_former_options_are_those_a_refusal_names_and_no_use_takes(
+        command: CommandSyntax, expected: tuple[str, ...]) -> None:
+    """``--thick`` is named by a refusal of ``spray`` only; the options that the refusals of ``paint`` name
+    are options of its uses, so it has no former option."""
+    assert former_options(command) == expected
