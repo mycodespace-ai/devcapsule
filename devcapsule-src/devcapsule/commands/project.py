@@ -1980,6 +1980,8 @@ def _owner_group(verb: str, help_text: str) -> type[Command]:
                     print(declare(start, names, because=because, preview=arguments.preview))
                 return 0
             if names[0] == "env":
+                if arguments.allow_unverified:
+                    raise UsageError(f"--unverified applies to capabilities, not 'config {verb} env'.")
                 raise ProjectConfigurationError("env needs at least one environment variable name.")
             if names[0] == "tool":
                 raise ProjectConfigurationError(f"config {verb} tool is retired; use 'devcapsule project config {verb} CAPABILITY'.")
@@ -3028,11 +3030,13 @@ class ProjectCommand(Group):
                 flag = token.partition("=")[0]
                 if flag in retired:
                     retired[flag](parser, argparse.Namespace(), None, flag)
-        if leaf is ConfigCapabilitiesCommand:
+        if leaf is ConfigCapabilitiesCommand and tokens[:2] == ["config", leaf.name]:
             syntax = ADVANCED.command(leaf.name)
-            if any(token.partition("=")[0] in former_options(syntax) for token in parsed_tokens[2:]):
+            former = next((flag for token in parsed_tokens[2:]
+                           if (flag := token.partition("=")[0]) in former_options(syntax)), None)
+            if former is not None:
                 try:
-                    parse(ADVANCED, syntax, tokens[2:])
+                    parse(ADVANCED, syntax, [former])
                 except Mismatch as mismatch:
                     raise ProjectConfigurationError(str(mismatch)) from None
         if leaf in (ConfigRequireGroup, ConfigOfferGroup, ConfigDropGroup) and tokens[2:3] == ["tool"]:

@@ -10,7 +10,7 @@ from typing import Iterator
 import pytest
 
 from devcapsule.cli_grammar import (
-    CommandSyntax, Mismatch, command_lines, parse, project_rows, scope_options, scoped_commands,
+    CommandSyntax, Mismatch, command_lines, parse, project_rows, scope_options, scoped_commands, synopsis,
 )
 from devcapsule.commands.framework import Command, GrammarCommand, Group
 from devcapsule.commands.project import ConfigGroup
@@ -183,6 +183,19 @@ def test_require_reads_environment_variables_after_the_word_env_and_capabilities
     match = parse(ADVANCED, ADVANCED.command("require"), argv)
 
     assert (match.values["family"], match.values["names"]) == (family, names)
+
+
+@pytest.mark.parametrize(("verb", "expected"), [
+    ("require", "require env NAME... [--because REASON] [--preview]"),
+    ("offer", "offer env NAME... [--because REASON] [--preview]"),
+    ("drop", "drop env NAME... [--preview]"),
+])
+def test_owner_environment_tracks_omit_the_matrix_verification_flag(verb: str, expected: str) -> None:
+    """Environment variable declarations do not regenerate locks, so the ``env`` form of ``require``, ``offer``
+    and ``drop`` omits ``--unverified``."""
+    command = ADVANCED.command(verb)
+
+    assert synopsis(command, command.tracks[0]) == expected
 
 
 def _leaves(group: type[Group], path: tuple[str, ...] = ()) -> Iterator[tuple[tuple[str, ...], type[Command]]]:

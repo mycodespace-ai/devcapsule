@@ -303,11 +303,11 @@ def _owner(verb: str, summary: str, reason: bool) -> CommandSyntax:
     options = (
         *((Opt(Option("--because", "REASON", "because", "The reason a developer reads.")),) if reason else ()),
         Opt(_PLAIN_PREVIEW),
-        Opt(Flag("--unverified", "allow_unverified")),
     )
     return CommandSyntax(verb, (
         Track(Seq((Arg("family", ("env",)), _VARIABLES, *options))),
-        Track(Seq((Many1(Arg("names", ("CAPABILITY",))), *options)), summary),
+        Track(Seq((Many1(Arg("names", ("CAPABILITY",))), *options, Opt(Flag("--unverified", "allow_unverified")))),
+              summary),
     ))
 
 

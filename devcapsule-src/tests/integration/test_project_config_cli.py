@@ -474,9 +474,10 @@ def test_env_remove_removes_the_declaration(project: Project) -> None:
 
 
 def test_docker_args_set_saves_the_tokens_after_the_terminator_as_they_are(project: Project) -> None:
-    """``docker-args set -- OPTIONS`` saves Docker's options unread, an option the launcher also has among
-    them, and ``docker-args list --json`` gives them back in order."""
-    options = ["--label", "team=maintenance", "--publish", "127.0.0.1:8080:80", "--label", "--json"]
+    """``docker-args set -- OPTIONS`` saves Docker's options unread, help flags, a second ``--`` and an option
+    the launcher also has among them, and ``docker-args list --json`` gives them back in order."""
+    options = ["--label", "team=maintenance", "-h", "sandbox", "--publish", "127.0.0.1:8080:80",
+               "--label", "--json", "--", "--help"]
     result = project.config("docker-args", "set", "--", *options)
     assert result.returncode == 0, result.stderr
     listed = project.config("docker-args", "list", "--json")
@@ -495,6 +496,25 @@ def test_an_advanced_command_refuses_a_line_outside_its_grammar_and_writes_nothi
     before = project.files()
     result = project.config(*arguments)
     assert result.returncode == 2 and sentence in result.stderr and "usage: devcapsule project config" in result.stderr
+    assert project.files() == before
+
+
+@pytest.mark.parametrize(("arguments", "sentence"), [
+    (("require", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config require env'."),
+    (("offer", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config offer env'."),
+    (("drop", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config drop env'."),
+    (("capabilities", "--local", "python-ide", "--preview"),
+     "devcapsule project config capabilities --local is retired; "
+     "use 'devcapsule project config ide IDE or config add CAPABILITY'."),
+    (("--advanced", "capabilities", "--local", "python-ide"), "--advanced belongs to group help. Give it with --help."),
+])
+def test_retired_and_owner_environment_refusals_name_the_cause_and_write_nothing(
+        project: Project, arguments: tuple[str, ...], sentence: str) -> None:
+    """``--unverified`` is refused on ``require|offer|drop env``, a retired ``capabilities`` flag names its
+    replacement even beside ``--preview``, and ``--advanced`` on the group is refused before leaf dispatch."""
+    before = project.files()
+    result = project.config(*arguments)
+    assert result.returncode == 2 and sentence in result.stderr
     assert project.files() == before
 
 
