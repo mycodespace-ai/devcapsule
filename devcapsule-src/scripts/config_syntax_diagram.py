@@ -1,16 +1,18 @@
 """Draw the ordinary ``devcapsule project config`` commands with Graphviz.
 
-SYNTAX is read from the launcher's grammar, ``devcapsule.configuration.config_grammar``,
-and groups its synopses by purpose. Spaces separate words, brackets enclose
-an optional group, and a vertical bar separates alternatives within a word.
-Uppercase words stand for arguments. An ellipsis repeats the preceding value.
-The reference tables give the valid names and values for each scope.
+The drawing is a function of the launcher's grammar,
+``devcapsule.configuration.config_grammar.CONFIG``: one cluster per
+purpose, one track per use, one box per token of
+``devcapsule.cli_grammar.tokens``. In a token, spaces separate words,
+brackets enclose an optional group and a vertical bar separates
+alternatives. Uppercase words stand for arguments. An ellipsis repeats the
+preceding value. The reference tables give the valid names and values for
+each scope.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
-import re
 import subprocess
 import sys
 from collections.abc import Iterator, Sequence
@@ -19,36 +21,11 @@ from html import escape
 from itertools import product
 from pathlib import Path
 
-from devcapsule.cli_grammar import scope_options, synopsis
+from devcapsule.cli_grammar import Grammar, Section, is_kind, scope_options, tokens
 from devcapsule.configuration.config_grammar import CONFIG
 
-__all__ = [
-    "DOT_NAME", "PROJECT_OPTIONS", "ROOT", "SVG_NAME", "SYNTAX", "Section",
-    "command_lines", "diagram", "in_project_scope", "main", "stale",
-]
+__all__ = ["DOT_NAME", "SVG_NAME", "diagram", "main", "stale"]
 
-
-@dataclass(frozen=True)
-class Section:
-    """One purpose of the help and the synopses under it; ``caution`` marks the one with security implications."""
-
-    title: str
-    synopses: tuple[str, ...]
-    caution: bool = False
-
-
-SYNTAX: tuple[Section, ...] = tuple(
-    Section(section.title, tuple(synopsis(command, track) for command in section.commands for track in command.tracks),
-            section.caution)
-    for section in CONFIG.sections
-)
-"""The eleven commands of the ordinary help, under its four purposes, as the launcher's grammar gives them."""
-
-PROJECT_OPTIONS = scope_options(CONFIG)
-"""These options select project scope. A preview in that scope writes nothing."""
-
-ROOT = CONFIG.root
-"""The words every command line of the grammar begins with."""
 DOT_NAME = "project-config-syntax.dot"
 SVG_NAME = "project-config-syntax.svg"
 
@@ -67,47 +44,10 @@ _CAUTION_LINE = "#b91c1c"
 _CAUTION_FILL = "#fef2f2"
 
 
-def _tokens(synopsis: str) -> list[str]:
-    """Keep bracketed groups intact and pair a required option with its argument."""
-    tokens: list[str] = []
-    for word in re.findall(r"\[[^\]]+\]|\S+", synopsis):
-        if (tokens and _is_value(word) and " " not in tokens[-1]
-                and all(part.startswith("--") for part in tokens[-1].split("|"))):
-            tokens[-1] += " " + word
-        else:
-            tokens.append(word)
-    return tokens
-
-
-def _is_value(word: str) -> bool:
-    return word[:1].isupper()
-
-
-def _choices(token: str, *, drawing: bool) -> list[str]:
-    """Expand alternatives within each word. Omission applies to the whole group."""
-    optional = token.startswith("[")
+def _choices(token: str) -> list[str]:
+    """The boxes of one token: one per alternative, an optional group as a whole."""
     choices = [" ".join(words) for words in product(*(word.split("|") for word in _words(token)))]
-    if not optional:
-        return choices
-    if drawing:
-        return [f"[{choice}]" for choice in choices]
-    return ["", *choices]
-
-
-def command_lines(synopsis: str) -> tuple[tuple[str, ...], ...]:
-    """Give one example per combination, with repeated arguments represented twice."""
-    lines = []
-    for choices in product(*(_choices(token, drawing=False) for token in _tokens(synopsis))):
-        words = []
-        for word in " ".join(choices).split():
-            words.extend([word[:-3], word[:-3]] if word.endswith("...") else [word])
-        lines.append(tuple(words))
-    return tuple(lines)
-
-
-def in_project_scope(line: Sequence[str]) -> bool:
-    """Whether a command line in the diagram carries a project scope option."""
-    return any(word in PROJECT_OPTIONS for word in line)
+    return [f"[{choice}]" for choice in choices] if token.startswith("[") else choices
 
 
 def _words(token: str) -> list[str]:
@@ -123,7 +63,7 @@ def _html(text: str) -> str:
 def _label(token: str) -> str:
     """A part of a synopsis as an HTML-like label: typed words bold in a fixed-width face, values in italics."""
     text = " ".join(
-        f"<I>{_html(word)}</I>" if _is_value(word) else f'<FONT FACE="{_MONO}"><B>{_html(word)}</B></FONT>'
+        f"<I>{_html(word)}</I>" if is_kind(word) else f'<FONT FACE="{_MONO}"><B>{_html(word)}</B></FONT>'
         for word in _words(token)
     )
     return f"[ {text} ]" if token.startswith("[") else text
@@ -132,7 +72,7 @@ def _label(token: str) -> str:
 def _node_line(ident: str, token: str, *, project: bool, command: bool = False) -> str:
     """Draw typed text in bold and supplied arguments in italics, even in a mixed box."""
     styles = ["filled"]
-    if not _is_value(_words(token)[0]):
+    if not is_kind(_words(token)[0]):
         styles.append("rounded")
     if token.startswith("["):
         styles.append("dashed")
@@ -195,19 +135,23 @@ def _node_id(path: str, used: set[str]) -> str:
     return _quoted(name)
 
 
-def _track(start: str, path: str, synopses: list[list[str]], used: set[str]) -> Iterator[str]:
-    """Draw each use from its command outward. Only a common prefix reuses a position."""
+def _track(start: str, path: str, synopses: Sequence[Sequence[str]], used: set[str],
+           scope: frozenset[str]) -> Iterator[str]:
+    """Draw each use from its command outward. Only a common prefix reuses a position.
+
+    The project's color begins at the box whose every alternative is an option of ``scope``.
+    """
     positions: dict[tuple[str, ...], tuple[str, bool]] = {(): (start, False)}
     # Graphviz stacks siblings bottom-up. Put the first use and first alternative on top.
-    for tokens in reversed(synopses):
+    for use in reversed(synopses):
         prefix: tuple[str, ...] = ()
         source, project = positions[prefix]
-        for token in tokens:
+        for token in use:
             parent_path = " ".join((path, *prefix))
             prefix += (token,)
             if prefix not in positions:
-                choices = _choices(token, drawing=True)
-                project = project or all(in_project_scope(_words(choice)) for choice in choices)
+                choices = _choices(token)
+                project = project or all(scope.intersection(_words(choice)) for choice in choices)
                 boxes = []
                 for choice in reversed(choices):
                     box = _node_id(f"{parent_path} {choice}", used)
@@ -227,14 +171,23 @@ def _track(start: str, path: str, synopses: list[list[str]], used: set[str]) -> 
         yield _edge(source, end, project)
 
 
-def _body(sections: Sequence[Section]) -> Iterator[str]:
+def _uses(section: Section) -> dict[str, list[tuple[str, ...]]]:
+    """The uses under one purpose, by the name of their command, each as its drawing tokens."""
+    uses: dict[str, list[tuple[str, ...]]] = {}
+    for command in section.commands:
+        uses.setdefault(command.name, []).extend(tokens(track.expr) for track in command.tracks)
+    return uses
+
+
+def _body(grammar: Grammar) -> Iterator[str]:
     """Keep the tracks of each command together within their purpose."""
-    root = "<BR/>".join(ROOT.split())
-    yield (f'  {_quoted(ROOT)} [label=<<FONT FACE="{_MONO}"><B>{root}</B></FONT>>, style="rounded,filled", '
+    scope = frozenset(scope_options(grammar))
+    root = "<BR/>".join(grammar.root.split())
+    yield (f'  {_quoted(grammar.root)} [label=<<FONT FACE="{_MONO}"><B>{root}</B></FONT>>, style="rounded,filled", '
            f'fillcolor="{_INK}", color="{_INK}", fontcolor="white"];')
-    used = {ROOT}
+    used = {grammar.root}
     starts: list[str] = []
-    for index, section in enumerate(sections):
+    for index, section in enumerate(grammar.sections):
         line, fill, ink = (
             (_CAUTION_LINE, _CAUTION_FILL, _CAUTION_LINE) if section.caution else (_SECTION_LINE, _SECTION_FILL, _INK)
         )
@@ -244,11 +197,7 @@ def _body(sections: Sequence[Section]) -> Iterator[str]:
 
         # A cluster per command keeps its branches together. Graphviz stacks these
         # tracks from the bottom up, so declare the last command first.
-        tracks: dict[str, list[list[str]]] = {}
-        for synopsis in section.synopses:
-            command, *tokens = _tokens(synopsis)
-            tracks.setdefault(command, []).append(tokens)
-        for number, (command, synopses) in enumerate(reversed(tracks.items())):
+        for number, (command, synopses) in enumerate(reversed(_uses(section).items())):
             path = f"{section.title}: {command}"
             start = _node_id(path, used)
             starts.append(start)
@@ -256,16 +205,16 @@ def _body(sections: Sequence[Section]) -> Iterator[str]:
             yield f"    subgraph cluster_s{index}_c{number} {{"
             yield '      label=""; style=invis; margin=2;'
             yield "  " + _node_line(start, command, command=True, project=False)
-            for statement in _track(start, path, synopses, used):
+            for statement in _track(start, path, synopses, used, scope):
                 yield "  " + statement
             yield "    }"
         yield "  }"
     yield ""
     for target in starts:
-        yield f"  {_quoted(ROOT)} -> {target}:w;"
+        yield f"  {_quoted(grammar.root)} -> {target}:w;"
 
 
-def diagram(sections: Sequence[Section]) -> str:
+def diagram(grammar: Grammar) -> str:
     """Return the grammar as readable DOT, with one track for each use."""
     return "\n".join([
         "digraph project_config {",
@@ -274,7 +223,7 @@ def diagram(sections: Sequence[Section]) -> str:
         f'  node [shape=box, fontname="{_SANS}", fontsize=11, height=0.28, margin="0.1,0.04", '
         f'color="{_LINE}", fillcolor=white, fontcolor="{_INK}"];',
         f'  edge [color="{_LINE}", arrowsize=0.55];',
-        *_body(sections),
+        *_body(grammar),
         "}", "",
     ])
 
@@ -288,13 +237,13 @@ def _stamp_svg(dot: str, rendering: str) -> str:
     return f"{rendering}{_RENDER_MARKER}{digest} -->\n"
 
 
-def stale(sections: Sequence[Section], dot_text: str | None, svg_text: str | None) -> list[str]:
+def stale(grammar: Grammar, dot_text: str | None, svg_text: str | None) -> list[str]:
     """Name each missing or changed file. The generator stamps the SVG after rendering.
 
     Check the DOT against the grammar. Check the SVG checksum against its
     complete text and the expected DOT, even when the source file is missing.
     """
-    expected = diagram(sections)
+    expected = diagram(grammar)
     findings = []
     if dot_text != expected:
         findings.append(f"{DOT_NAME} differs from the grammar.")
@@ -318,7 +267,7 @@ def _check(options: _Options) -> int:
         except (FileNotFoundError, UnicodeDecodeError):
             return None
 
-    findings = stale(SYNTAX, read(options.dot), read(options.svg))
+    findings = stale(CONFIG, read(options.dot), read(options.svg))
     for message in _check_messages(findings):
         print(message, file=sys.stderr)
     return int(bool(findings))
@@ -332,7 +281,7 @@ def _check_messages(findings: list[str]) -> list[str]:
 
 
 def _render(options: _Options) -> int:
-    dot = diagram(SYNTAX)
+    dot = diagram(CONFIG)
     try:
         # Keep the new image in memory until Graphviz exits successfully.
         result = subprocess.run([options.renderer, "-Tsvg"], input=dot, encoding="utf-8",

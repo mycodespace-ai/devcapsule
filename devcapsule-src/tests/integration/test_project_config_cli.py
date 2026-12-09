@@ -17,8 +17,11 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import pty
 import subprocess
 import sys
+import termios
+import time
 from typing import Any
 
 import pytest
@@ -175,14 +178,28 @@ def test_forget_of_a_name_without_an_answer_is_refused_and_writes_nothing(projec
     assert project.files() == before
 
 
-def test_a_reason_without_a_project_scope_is_a_usage_error(project: Project) -> None:
-    """``--because`` describes a change to the project. On a command that changes this checkout it is
-    refused, and the setting is not recorded."""
-    before = project.files()
-    result = project.config("set", "memory", "6g", "--because", "the index")
-    assert result.returncode == 2
-    assert "--because describes a change to the project; give --recommended as well, or leave it out." in result.stderr
-    assert project.files() == before
+def test_interactive_track_applies_the_confirmed_recommendation(project: Project) -> None:
+    """The bulk authorization track accepts a real terminal confirmation and saves the checkout grant."""
+    project.given("authorize", "network", "host", "--recommended", "--because", "test project")
+    master, slave = pty.openpty()
+    with os.fdopen(master, "wb", buffering=0) as keyboard, os.fdopen(slave, "rb") as terminal:
+        with subprocess.Popen([sys.executable, "-m", "devcapsule", "project", "--path", str(project.root),
+                               "config", "authorize", "--all-recommended"], cwd=project.root, env=project.environment, stdin=terminal,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+            try:
+                # The command flushes pending input when it switches to single-key input.
+                deadline = time.monotonic() + 30
+                while process.poll() is None and termios.tcgetattr(terminal)[3] & termios.ICANON:
+                    if time.monotonic() >= deadline:
+                        pytest.fail("The command did not request a confirmation key.")
+                    time.sleep(0.02)
+                keyboard.write(b"y")
+                _, error = process.communicate(timeout=30)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+    assert process.returncode == 0, error
+    assert project.checkout()["authorization"]["network"]["value"] == "host"
 
 
 # Software for this checkout: add, remove.
@@ -296,14 +313,6 @@ def test_a_preview_of_a_project_change_writes_nothing(project: Project) -> None:
     assert project.files() == before
 
 
-def test_required_and_offered_together_are_a_usage_error(project: Project) -> None:
-    """A capability is required or offered, not both; the command says so and writes nothing."""
-    before = project.files()
-    result = project.config("add", "graphviz", "--required", "--offered")
-    assert result.returncode == 2 and "Give --required or --offered, not both." in result.stderr
-    assert project.files() == before
-
-
 def test_remove_required_removes_the_projects_requirement(project: Project) -> None:
     """``remove --required`` takes the capability out of the project's requirements."""
     project.given("add", "graphviz", "--required")
@@ -383,15 +392,6 @@ def test_authorize_recommended_records_a_recommendation_and_grants_nothing(proje
     assert project.manifest()["host"]["network"]["mode"]["recommended"] == {
         "value": "host", "justification": "host-bound services"}
     assert "network" not in project.checkout()["authorization"]
-
-
-def test_authorize_recommended_without_a_reason_is_refused(project: Project) -> None:
-    """A recommended host access needs the reason each developer reads; without it nothing is written."""
-    before = project.files()
-    result = project.config("authorize", "network", "host", "--recommended")
-    assert result.returncode == 2
-    assert "'config authorize network host --recommended --because \"...\"'" in result.stderr
-    assert project.files() == before
 
 
 def test_authorize_recommended_refuses_an_access_that_is_each_developers_alone(project: Project) -> None:
@@ -483,13 +483,6 @@ def test_show_choices_of_an_unknown_name_offers_the_nearest(project: Project) ->
     assert result.returncode == 2
     assert ("Nothing named 'docker' can be chosen on this project. Did you mean 'docker-cli' or 'docker-daemon'? "
             "List every name with 'devcapsule project config show --choices'.") in result.stderr
-
-
-def test_choices_and_json_together_are_a_usage_error(project: Project) -> None:
-    """``--choices`` prints text; with ``--json`` it is refused rather than printing a document that is not
-    the listing's contract."""
-    result = project.config("show", "--choices", "--json")
-    assert result.returncode == 2 and "--choices prints text; --json belongs to the listing." in result.stderr
 
 
 # The listing names the current commands.
@@ -615,11 +608,16 @@ def test_forget_uses_the_retired_spelling_only_for_an_access(project: Project) -
 @pytest.mark.parametrize("arguments", [
     ("use", "memory", "6g", "--recommended"), ("use", "node", "node", "--recommended"),
     ("ide", "frontend-ide", "--recommended", "--unverified"),
-    ("set", "memory", "6g", "--because="),
+    ("set", "memory", "6g", "--because="), ("set", "memory", "6g", "--because", "the index"),
     ("set", "memory", "none", "--recommended", "--because", "unused"),
+    ("add", "graphviz", "--required", "--offered"), ("authorize", "network", "host", "--recommended"),
+    ("show", "--choices", "--json"), ("forget", "memory", "--preview", "--preview", "--recommended"),
 ])
 def test_an_option_outside_its_purpose_writes_nothing(project: Project, arguments: tuple[str, ...]) -> None:
-    """Provider commands require provider choices. Each option must affect the requested operation."""
+    """Provider commands require provider choices. Each option must affect the requested operation: a
+    reason or a preview needs a project scope, the two scopes of software exclude one another, a host
+    recommendation needs its reason, ``--choices`` is not JSON, and an option is given once. The command
+    line's grammar refuses each; its sentences are tested with the grammar."""
     project.given("set", "memory", "2g", "--recommended")
     before = project.files()
     result = project.config(*arguments)
@@ -671,6 +669,7 @@ def test_choices_ignores_an_offer_absent_from_this_catalog(project: Project) -> 
     ("ide", "frontend-ide", "--recommended"), ("set", "cpus", "4", "--recommended"),
     ("authorize", "network", "host", "--recommended", "--because", "local service"),
     ("env", "add", "VARIABLE", "--offered"), ("remove", "node", "--required"),
+    ("add", "graphviz", "--offered"), ("add", "graphviz", "--required", "--because", "architecture diagrams"),
 ])
 def test_preview_preserves_the_project_and_home(project: Project, arguments: tuple[str, ...]) -> None:
     """Each shared command passes preview through to its writer and leaves all files intact."""
