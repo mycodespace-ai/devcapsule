@@ -5,6 +5,11 @@ setting; the same for a host access, with its security implications; and
 the same for software, for this checkout, as the project's requirement,
 and as the project's offer. ``show --choices`` names what can be chosen.
 
+The sentences of the command line's grammar, the help pages it prints and
+the lines it refuses are tested with the grammar, in
+``tests/unit/devcapsule/configuration/test_config_grammar.py``. A test here
+is about what a command reads or writes.
+
 Every test starts the real program, ``sys.executable -m devcapsule``, in an
 environment it builds: a project made by ``project init`` under the test's
 directory and a named home beside it. The project requires Node and offers
@@ -17,8 +22,11 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import pty
 import subprocess
 import sys
+import termios
+import time
 from typing import Any
 
 import pytest
@@ -70,6 +78,10 @@ class Project:
         """Every file of the project and of the home, with its bytes: what a command may have written."""
         return {path: path.read_bytes() for base in (self.root, self.home) for path in base.rglob("*") if path.is_file()}
 
+    def project_files(self) -> dict[Path, bytes]:
+        """Every file of the project, with its bytes: what an unscoped command must leave untouched."""
+        return {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
+
 
 @pytest.fixture
 def project(tmp_path: Path) -> Project:
@@ -86,31 +98,6 @@ def project(tmp_path: Path) -> Project:
     )
     assert created.returncode == 0, created.stderr
     return project
-
-
-# The help: the commands by purpose.
-
-
-def test_the_help_groups_the_commands_by_purpose(project: Project) -> None:
-    """``config --help`` prints the commands under what they are for, in the order see, settings, software,
-    host access, project. It leaves out the advanced commands and the earlier spellings, and says more exists."""
-    result = project.config("--help")
-    headings = ["See:", "Settings:", "Software:", "Host access, with security implications:",
-                "For everyone on the project, written to its shared files:"]
-    assert result.returncode == 0
-    assert [line for line in result.stdout.splitlines() if line in headings] == headings
-    assert "docker-args" not in result.stdout and "  omit" not in result.stdout
-    assert result.stdout.rstrip().endswith("Additional commands or options are available with --help --advanced.")
-
-
-def test_advanced_help_adds_the_advanced_commands_and_each_earlier_spelling_with_its_replacement(project: Project) -> None:
-    """``config --help --advanced`` lists the environment, Docker-argument, approval, trust and console
-    commands, and the earlier spellings that are still accepted, each with the command that replaced it."""
-    result = project.config("--help", "--advanced")
-    assert result.returncode == 0
-    assert "\nAdvanced:\n  env set | unset | list" in result.stdout
-    assert "\nEarlier spellings, still accepted:\n  omit CAPABILITY        Now 'remove CAPABILITY'.\n" in result.stdout
-    assert "Additional commands or options" not in result.stdout
 
 
 # Settings: set, forget.
@@ -139,32 +126,41 @@ def test_authorize_given_a_setting_is_refused_with_the_commands_that_change_it(p
 
 
 def test_forget_returns_a_setting_to_its_default(project: Project) -> None:
-    """``forget`` removes the checkout's answer for a value; the record no longer holds it."""
+    """``forget`` removes the checkout's answer for a value; the record no longer holds it and the project's
+    files are untouched."""
+    shared = project.project_files()
     project.given("set", "memory", "6g")
     assert project.checkout()["configuration"]["values"] == {"memory": "6GiB"}
     result = project.config("forget", "memory")
     assert result.returncode == 0 and result.stdout.startswith("Forgot memory for this checkout")
     assert "memory" not in project.checkout().get("configuration", {}).get("values", {})
+    assert project.project_files() == shared
 
 
 def test_forget_removes_the_answer_for_a_host_access(project: Project) -> None:
-    """``forget`` removes a recorded grant; the access returns to its secure default."""
+    """``forget`` removes a recorded grant; the access returns to its secure default and the project's files
+    are untouched."""
+    shared = project.project_files()
     project.given("authorize", "network", "host")
     assert project.checkout()["authorization"]["network"]["value"] == "host"
     result = project.config("forget", "network")
     assert result.returncode == 0 and result.stdout.startswith("Forgot network for this checkout.")
     assert "network" not in project.checkout()["authorization"]
+    assert project.project_files() == shared
 
 
 def test_forget_returns_a_bound_host_directory_to_the_managed_default(project: Project, tmp_path: Path) -> None:
-    """``forget`` removes a host directory bound to a state slot, as the earlier ``unbind`` did."""
+    """``forget`` removes a host directory bound to a state slot, as the earlier ``unbind`` did, leaving the
+    project's files untouched."""
     state = tmp_path / "state"
     state.mkdir()
+    shared = project.project_files()
     project.given("bind", "home", f"host-directory:{state}")
     assert project.checkout()["configuration"]["bindings"]["host-directory"] == {"home": str(state)}
     result = project.config("forget", "home")
     assert result.returncode == 0 and result.stdout.startswith("Unbound home for this checkout; the managed default applies.")
     assert project.checkout().get("configuration", {}).get("bindings", {}).get("host-directory", {}) == {}
+    assert project.project_files() == shared
 
 
 def test_forget_of_a_name_without_an_answer_is_refused_and_writes_nothing(project: Project) -> None:
@@ -175,14 +171,28 @@ def test_forget_of_a_name_without_an_answer_is_refused_and_writes_nothing(projec
     assert project.files() == before
 
 
-def test_a_reason_without_a_project_scope_is_a_usage_error(project: Project) -> None:
-    """``--because`` describes a change to the project. On a command that changes this checkout it is
-    refused, and the setting is not recorded."""
-    before = project.files()
-    result = project.config("set", "memory", "6g", "--because", "the index")
-    assert result.returncode == 2
-    assert "--because describes a change to the project; give --recommended as well, or leave it out." in result.stderr
-    assert project.files() == before
+def test_interactive_track_applies_the_confirmed_recommendation(project: Project) -> None:
+    """The bulk authorization track accepts a real terminal confirmation and saves the checkout grant."""
+    project.given("authorize", "network", "host", "--recommended", "--because", "test project")
+    master, slave = pty.openpty()
+    with os.fdopen(master, "wb", buffering=0) as keyboard, os.fdopen(slave, "rb") as terminal:
+        with subprocess.Popen([sys.executable, "-m", "devcapsule", "project", "--path", str(project.root),
+                               "config", "authorize", "--all-recommended"], cwd=project.root, env=project.environment, stdin=terminal,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+            try:
+                # The command flushes pending input when it switches to single-key input.
+                deadline = time.monotonic() + 30
+                while process.poll() is None and termios.tcgetattr(terminal)[3] & termios.ICANON:
+                    if time.monotonic() >= deadline:
+                        pytest.fail("The command did not request a confirmation key.")
+                    time.sleep(0.02)
+                keyboard.write(b"y")
+                _, error = process.communicate(timeout=30)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+    assert process.returncode == 0, error
+    assert project.checkout()["authorization"]["network"]["value"] == "host"
 
 
 # Software for this checkout: add, remove.
@@ -296,14 +306,6 @@ def test_a_preview_of_a_project_change_writes_nothing(project: Project) -> None:
     assert project.files() == before
 
 
-def test_required_and_offered_together_are_a_usage_error(project: Project) -> None:
-    """A capability is required or offered, not both; the command says so and writes nothing."""
-    before = project.files()
-    result = project.config("add", "graphviz", "--required", "--offered")
-    assert result.returncode == 2 and "Give --required or --offered, not both." in result.stderr
-    assert project.files() == before
-
-
 def test_remove_required_removes_the_projects_requirement(project: Project) -> None:
     """``remove --required`` takes the capability out of the project's requirements."""
     project.given("add", "graphviz", "--required")
@@ -385,15 +387,6 @@ def test_authorize_recommended_records_a_recommendation_and_grants_nothing(proje
     assert "network" not in project.checkout()["authorization"]
 
 
-def test_authorize_recommended_without_a_reason_is_refused(project: Project) -> None:
-    """A recommended host access needs the reason each developer reads; without it nothing is written."""
-    before = project.files()
-    result = project.config("authorize", "network", "host", "--recommended")
-    assert result.returncode == 2
-    assert "'config authorize network host --recommended --because \"...\"'" in result.stderr
-    assert project.files() == before
-
-
 def test_authorize_recommended_refuses_an_access_that_is_each_developers_alone(project: Project) -> None:
     """Host X11 is never a project recommendation; the refusal lists the accesses a project can recommend."""
     before = project.files()
@@ -431,20 +424,43 @@ def test_env_add_required_declares_a_variable_every_developer_supplies(project: 
     assert project.manifest()["environment"] == {"required": {"POSTGRES_HOST": {"reason": "the owner supplies the database"}}}
 
 
-def test_env_add_without_a_scope_names_the_command_for_a_developers_own_value(project: Project) -> None:
-    """``env add`` declares what the project asks; without a scope it is refused and points to ``env set``."""
-    before = project.files()
-    result = project.config("env", "add", "POSTGRES_HOST")
-    assert result.returncode == 2 and "'devcapsule project config env set NAME VALUE'" in result.stderr
-    assert project.files() == before
-
-
 def test_env_remove_removes_the_declaration(project: Project) -> None:
     """``env remove`` takes the variable out of the project's declarations."""
     project.given("env", "add", "POSTGRES_HOST", "--offered")
     result = project.config("env", "remove", "POSTGRES_HOST")
     assert result.returncode == 0
     assert "environment" not in project.manifest()
+
+
+
+def test_docker_args_set_saves_the_tokens_after_the_terminator_as_they_are(project: Project) -> None:
+    """``docker-args set -- OPTIONS`` saves Docker's options unread, help flags, a second ``--`` and an option
+    the launcher also has among them, and ``docker-args list --json`` gives them back in order."""
+    options = ["--label", "team=maintenance", "-h", "sandbox", "--publish", "127.0.0.1:8080:80",
+               "--label", "--json", "--", "--help"]
+    result = project.config("docker-args", "set", "--", *options)
+    assert result.returncode == 0, result.stderr
+    listed = project.config("docker-args", "list", "--json")
+    assert json.loads(listed.stdout)["arguments"] == options
+
+
+@pytest.mark.parametrize(("arguments", "sentence"), [
+    (("require", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config require env'."),
+    (("offer", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config offer env'."),
+    (("drop", "env", "TOKEN", "--unverified"), "--unverified applies to capabilities, not 'config drop env'."),
+    (("capabilities", "--local", "python-ide", "--preview"),
+     "devcapsule project config capabilities --local is retired; "
+     "use 'devcapsule project config ide IDE or config add CAPABILITY'."),
+    (("--advanced", "capabilities", "--local", "python-ide"), "--advanced belongs to group help. Give it with --help."),
+])
+def test_retired_and_owner_environment_refusals_name_the_cause_and_write_nothing(
+        project: Project, arguments: tuple[str, ...], sentence: str) -> None:
+    """``--unverified`` is refused on ``require|offer|drop env``, a retired ``capabilities`` flag names its
+    replacement even beside ``--preview``, and ``--advanced`` on the group is refused before leaf dispatch."""
+    before = project.files()
+    result = project.config(*arguments)
+    assert result.returncode == 2 and sentence in result.stderr
+    assert project.files() == before
 
 
 # What can be chosen: show --choices.
@@ -483,13 +499,6 @@ def test_show_choices_of_an_unknown_name_offers_the_nearest(project: Project) ->
     assert result.returncode == 2
     assert ("Nothing named 'docker' can be chosen on this project. Did you mean 'docker-cli' or 'docker-daemon'? "
             "List every name with 'devcapsule project config show --choices'.") in result.stderr
-
-
-def test_choices_and_json_together_are_a_usage_error(project: Project) -> None:
-    """``--choices`` prints text; with ``--json`` it is refused rather than printing a document that is not
-    the listing's contract."""
-    result = project.config("show", "--choices", "--json")
-    assert result.returncode == 2 and "--choices prints text; --json belongs to the listing." in result.stderr
 
 
 # The listing names the current commands.
@@ -614,12 +623,13 @@ def test_forget_uses_the_retired_spelling_only_for_an_access(project: Project) -
 
 @pytest.mark.parametrize("arguments", [
     ("use", "memory", "6g", "--recommended"), ("use", "node", "node", "--recommended"),
-    ("ide", "frontend-ide", "--recommended", "--unverified"),
-    ("set", "memory", "6g", "--because="),
     ("set", "memory", "none", "--recommended", "--because", "unused"),
 ])
-def test_an_option_outside_its_purpose_writes_nothing(project: Project, arguments: tuple[str, ...]) -> None:
-    """Provider commands require provider choices. Each option must affect the requested operation."""
+def test_a_line_the_grammar_derives_and_the_project_cannot_apply_writes_nothing(
+        project: Project, arguments: tuple[str, ...]) -> None:
+    """The grammar derives each line, and the command refuses it when it reads the project: ``use
+    --recommended`` names a setting or software that has no provider choice, and a reason is given for the
+    removal of a recommendation. A line that the grammar itself refuses is tested with the grammar."""
     project.given("set", "memory", "2g", "--recommended")
     before = project.files()
     result = project.config(*arguments)
@@ -669,19 +679,54 @@ def test_choices_ignores_an_offer_absent_from_this_catalog(project: Project) -> 
 @pytest.mark.parametrize("arguments", [
     ("use", "frontend-ide", "vscode", "--recommended"),
     ("ide", "frontend-ide", "--recommended"), ("set", "cpus", "4", "--recommended"),
+    ("forget", "memory", "--recommended"),
     ("authorize", "network", "host", "--recommended", "--because", "local service"),
     ("env", "add", "VARIABLE", "--offered"), ("remove", "node", "--required"),
+    ("add", "graphviz", "--offered"), ("add", "graphviz", "--required", "--because", "architecture diagrams"),
 ])
 def test_preview_preserves_the_project_and_home(project: Project, arguments: tuple[str, ...]) -> None:
     """Each shared command passes preview through to its writer and leaves all files intact."""
+    if arguments[0] == "forget":
+        project.given("set", "memory", "2g", "--recommended")
     before = project.files()
     result = project.config(*arguments, "--preview")
     assert result.returncode == 0 and "Preview" in result.stdout, result.stderr
     assert project.files() == before
 
-def test_environment_scope_help_says_who_supplies_the_value(project: Project) -> None:
-    """The help distinguishes a required variable from one a developer may supply."""
-    result = project.config("env", "add", "--help")
-    assert result.returncode == 0
-    assert "each developer must supply" in result.stdout
-    assert "each developer may supply" in result.stdout
+
+def test_check_validates_a_candidate_manifest_and_lock_without_writing(project: Project) -> None:
+    """``check --json --manifest --lock`` validates the candidate pair, reports that context, and writes nothing."""
+    config = project.root / ".devcapsule"
+    (lock,) = config.glob("*.lock")
+    before = project.files()
+
+    result = project.config("check", "--json", "--manifest", str(config / "devcapsule.toml"), "--lock", str(lock))
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["context"] == "candidate contract"
+    assert project.files() == before
+
+
+def test_use_default_returns_a_checkouts_provider_to_the_default_without_editing_the_project(project: Project) -> None:
+    """``use CAPABILITY default`` clears the checkout's provider choice and leaves the project's files untouched."""
+    shared = project.project_files()
+    project.given("ide", "frontend-ide")
+    project.given("use", "frontend-ide", "vscode")
+    assert project.checkout()["capabilities"]["providers"] == {"frontend-ide": "vscode"}
+
+    result = project.config("use", "frontend-ide", "default")
+
+    assert result.returncode == 0, result.stderr
+    assert "providers" not in project.checkout()["capabilities"]
+    assert project.project_files() == shared
+
+
+def test_deny_records_a_checkouts_refusal_without_editing_the_project(project: Project) -> None:
+    """``deny`` records the refusal on the checkout and leaves the project's files untouched."""
+    shared = project.project_files()
+
+    result = project.config("deny", "network")
+
+    assert result.returncode == 0, result.stderr
+    assert project.checkout()["authorization"]["network"]["value"] == "bridge"
+    assert project.project_files() == shared

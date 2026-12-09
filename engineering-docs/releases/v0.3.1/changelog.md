@@ -6,7 +6,7 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
-RC7 source at `702dc6a2`: on a rootless Docker daemon the capsule's session runs under the host user's IDs, not as root, so Claude Code accepts its seeded permission mode; and a launch with `--ide xfce4-terminal` no longer uses PyCharm's directories or stops on PyCharm's lock.
+RC7 was published on 2026-12-08 at `702dc6a2`: on a rootless Docker daemon the capsule's session runs under the host user's IDs, not as root, so Claude Code accepts its seeded permission mode; and a launch with `--ide xfce4-terminal` no longer uses PyCharm's directories or stops on PyCharm's lock.
 
 RC6 was published on 2026-12-03 at `12ed099c`. It replaces the 22 alphabetical `project config` subcommands with 11 purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) and adds the rendered `project-config-syntax.svg` syntax diagram while keeping the earlier spellings accepted under `--help --advanced` (verified on the downloaded executable).
 
@@ -117,6 +117,9 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
   upgrades select Codex `0.167.0` (up from `0.166.0`) and Claude Code
   `2.1.321` (up from `2.1.314`) on both `linux-amd64` and `linux-arm64`,
   retaining all prior pins so existing locks remain valid.
+
+- After RC7, on `ws-maintenance/config-grammar`: the eleven ordinary `project config` commands are parsed from one grammar, which also gives their help and the syntax diagram. What a user can meet: `config COMMAND --help` now lists each form of the command under `forms:`; a command line that fits no form is answered with the forms; `show --choices=NAME` is no longer taken, write `show --choices NAME`; `show NAME --choices` is taken. Options are still accepted before, between and after the words. An option given twice is refused. `authorize ACCESS none --recommended` no longer clears a host recommendation; `forget ACCESS --recommended` does, and the refusal says so.
+- After RC7, on `ws-maintenance/config-grammar-advanced` (PR #96, not merged yet): the advanced `project config` commands (`env`, `docker-args`, `approve`, `trust`, `console`), the earlier spellings (`omit`, `restore`, `unbind`, `require`, `offer`, `drop`, `recommend`) and `capabilities --recover` are parsed from a second grammar value. What a user can meet: `config --help --advanced` lists each use of an advanced command on its own row; `config COMMAND --help` of these commands lists the forms; a repeated option is refused; `env set NAME VALUE --from-host`, `env add NAME` without a scope, `docker-args set` without options and `approve --all NAME` are refused with the same sentences as before, now with the usage line; `require`, `offer` and `drop` refuse `--unverified` after `env`, where they ignored it.
 
 ## Fixed
 

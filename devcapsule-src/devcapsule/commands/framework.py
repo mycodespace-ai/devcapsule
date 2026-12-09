@@ -12,6 +12,9 @@ deliberate:
   ``project init`` and ``images build``.
 - :mod:`argparse` owns only *leaf* option parsing, declared per command in
   ``configure``.
+- A :class:`GrammarCommand` has no ``configure``. Its command line is a
+  value of :mod:`devcapsule.cli_grammar`, and the framework parses with
+  that value and prints the command's help from it.
 
 Keeping the tree in plain code rather than argparse subparsers is what lets
 group behavior stay inspectable: argparse subparsers cannot hide commands,
@@ -32,6 +35,9 @@ import argparse
 from dataclasses import dataclass
 from typing import Any, ClassVar, Mapping, NoReturn, Sequence
 
+from devcapsule.cli_grammar import (
+    STABLE_JSON_HELP, Grammar, Match, Mismatch, brief, domain, parse, project_rows, render_help, usage,
+)
 from devcapsule.compat import CliError
 from devcapsule.platforms import Platform, UnsupportedPlatformError
 
@@ -43,6 +49,7 @@ __all__ = [
     "STABLE_JSON_HELP",
     "CarrierAnswer",
     "Command",
+    "GrammarCommand",
     "Group",
     "HelpSection",
     "UsageError",
@@ -50,6 +57,7 @@ __all__ = [
     "asks_advanced",
     "capsule_platform_argument",
     "carrier_answers",
+    "grammar_help_sections",
     "render_command_listing",
     "render_help_sections",
 ]
@@ -71,12 +79,6 @@ class _LeafParser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
         raise UsageError(f"{message}\n{self.format_usage().rstrip()}")
 
-
-STABLE_JSON_HELP = (
-    "Emit stable machine-readable JSON instead of text: schema-version 1, "
-    "the contract the capsule web console reads."
-)
-"""Help text shared by the ``--json`` flags whose document shape is a contract."""
 
 ADVANCED_FLAG = "--advanced"
 ADVANCED_HELP_NOTICE = "Additional commands or options are available with --help --advanced."
@@ -138,6 +140,67 @@ class Command:
         if cls.passthrough_dest is not None:
             setattr(arguments, cls.passthrough_dest, passthrough)
         return cls.run(arguments, context)
+
+
+class GrammarCommand(Command):
+    """One leaf command whose command line is written in ``grammar``, under the command's name or ``syntax``.
+
+    ``run`` receives a namespace that holds every destination of the
+    command: False for an absent flag, None for an absent option or word,
+    an empty list for absent repeated words. ``project_scope`` says
+    whether the use edits the project's shared files.
+    """
+
+    grammar: ClassVar[Grammar]
+    syntax: ClassVar[str] = ""
+    """The command's name in ``grammar`` when it differs from ``name``: ``env set`` for ``set`` under ``env``."""
+
+    @classmethod
+    def outside(cls, arguments: argparse.Namespace, match: Match, context: object | None) -> NoReturn:
+        """Refuse a word that is outside the closed domain of its position; a command may say what the word is."""
+        dest = match.outside[0]
+        allowed = domain(cls.grammar, match.track, dest)
+        raw = getattr(arguments, dest)
+        word = next((item for item in raw if item not in allowed), raw) if isinstance(raw, list) else raw
+        raise UsageError(f"{word!r} is not one of {', '.join(allowed)}.")
+
+    @classmethod
+    def invoke(cls, prog: str, argv: Sequence[str], context: object | None = None) -> int:
+        tokens = list(argv)
+        syntax = cls.grammar.command(cls.syntax or cls.name)
+        options = tokens[:tokens.index("--")] if "--" in tokens else tokens
+        if any(token in ("-h", "--help") for token in options):
+            print(render_help(prog, syntax, cls.help, cls.grammar.kinds), end="")
+            return 0
+        try:
+            match = parse(cls.grammar, syntax, tokens)
+        except Mismatch as mismatch:
+            raise UsageError(f"{mismatch}\n{usage(prog, syntax)}") from None
+        arguments = argparse.Namespace(
+            project_scope=match.project,
+            **{dest: list(value) if isinstance(value, tuple) else value for dest, value in match.values.items()},
+        )
+        if match.outside:
+            cls.outside(arguments, match, context)
+        return cls.run(arguments, context)
+
+
+def grammar_help_sections(grammar: Grammar) -> tuple[HelpSection, ...]:
+    """A group's help from its grammar: per purpose, the uses that have a summary; then the project's scope.
+
+    A purpose none of whose uses has a summary is left out.
+    """
+    sections = [
+        HelpSection(section.title, tuple(
+            (brief(command, track), track.summary)
+            for command in section.commands for track in command.tracks if track.summary))
+        for section in grammar.sections
+    ]
+    sections = [section for section in sections if section.rows]
+    rows = project_rows(grammar)
+    if rows:
+        sections.append(HelpSection(grammar.project_title, rows))
+    return tuple(sections)
 
 
 class Group:

@@ -1,9 +1,10 @@
 ---
-status: fixed
+status: closed
 severity: untriaged
 target: 0.3.1
 owner: maintenance
 opened: 2026-12-07
+closed: 2026-12-08
 requirements: [R-PRODUCT-001]
 ---
 
@@ -280,3 +281,12 @@ Known limits:
 3. A user's own explicit value in `settings.json` still survives a launch.
 4. On a rootful daemon the seeded default is unchanged.
 5. An automated test covers the seed chosen for a root identity.
+
+## Closed, 2026-12-08
+
+Closed at the owner's direction. The owner launched this repository with the
+published `v0.3.1-rc7` executable (`702dc6a2`, SHA-256 `f029abab…`) on the
+rootless host, with PyCharm, and reported that bypass permission mode is on.
+The maintenance session that runs in that capsule's PyCharm terminal reads
+`uid=1000(costin) gid=1000(costin)` from `id`. The other close criteria
+above were not itemized in the owner's report. `severity` was never rated.
