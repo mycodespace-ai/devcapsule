@@ -93,9 +93,14 @@ def test_parse_gives_every_absent_part_its_empty_value() -> None:
         "colors": (), "quiet": False, "color": None, "all_colors": True}
 
 
-def test_destinations_give_every_part_its_absent_value() -> None:
-    """``destinations`` maps a flag to False, an option or single word to None, and a repeated word to ``()``."""
-    assert destinations(MIX) == {"colors": (), "quiet": False, "color": None, "all_colors": False}
+@pytest.mark.parametrize(("command", "expected"), [
+    (MIX, {"colors": (), "quiet": False, "color": None, "all_colors": False}),
+    (SPRAY, {"target": None, "quiet": False, "nozzle_options": ()}),
+])
+def test_destinations_give_every_part_its_absent_value(
+        command: CommandSyntax, expected: dict[str, object]) -> None:
+    """``destinations`` maps a flag to False, an option or single word to None, and repeated or rest tokens to ``()``."""
+    assert destinations(command) == expected
 
 
 def test_parse_marks_a_use_selected_by_a_scope_option_as_the_projects() -> None:
@@ -223,16 +228,22 @@ def test_command_lines_expand_every_choice_and_repeat_a_repeated_position_twice(
     (PAINT.tracks[0].expr, ("NAME", "[--quiet]", "[--color WHEN]")),
     (PAINT.tracks[1].expr, ("wall|door|SURFACE", "--team|--all", "[--why REASON]")),
     (MIX.tracks[0].expr, ("COLOR...", "[--quiet]", "[--color WHEN]")),
+    (NOZZLE, ("-- NOZZLE-OPTIONS",)),
 ])
 def test_tokens_are_the_boxes_of_the_diagram(expr: Expr, expected: tuple[str, ...]) -> None:
-    """A position is its forms, an option with a value is one token, an optional part is bracketed, and the
-    alternatives of a scope are one token."""
+    """A position is its forms, an option with a value is one token, an optional part is bracketed, a rest
+    begins with ``--``, and the alternatives of a scope are one token."""
     assert tokens(expr) == expected
 
 
-def test_synopsis_joins_the_command_and_its_tokens() -> None:
+@pytest.mark.parametrize(("command", "track", "expected"), [
+    (PAINT, PAINT.tracks[1], "paint wall|door|SURFACE --team|--all [--why REASON]"),
+    (SPRAY, SPRAY.tracks[0], "spray NAME [--quiet] -- NOZZLE-OPTIONS"),
+])
+def test_synopsis_joins_the_command_and_its_tokens(
+        command: CommandSyntax, track: Track, expected: str) -> None:
     """The synopsis is the command's name followed by every token of the track."""
-    assert synopsis(PAINT, PAINT.tracks[1]) == "paint wall|door|SURFACE --team|--all [--why REASON]"
+    assert synopsis(command, track) == expected
 
 
 @pytest.mark.parametrize(("command", "track", "expected"), [
@@ -240,10 +251,12 @@ def test_synopsis_joins_the_command_and_its_tokens() -> None:
     (MIX, MIX.tracks[0], "mix COLOR..."),
     (LIST, LIST.tracks[0], "list [NAME]"),
     (LIST, LIST.tracks[1], "list --choices [NAME]"),
+    (SPRAY, SPRAY.tracks[0], "spray NAME -- NOZZLE-OPTIONS"),
 ])
 def test_brief_keeps_the_positions_and_required_flags_and_drops_optional_options(
         command: CommandSyntax, track: Track, expected: str) -> None:
-    """The brief row keeps required flags and positions under their usage names and omits optional options."""
+    """The brief row keeps required flags, positions and required rests under their usage names and omits
+    optional options."""
     assert brief(command, track) == expected
 
 
@@ -251,11 +264,12 @@ def test_brief_keeps_the_positions_and_required_flags_and_drops_optional_options
     ("tool paint", PAINT, "usage: tool paint [-h] [--quiet] [--color WHEN] [--team] [--all] [--why REASON] NAME"),
     ("tool list", LIST, "usage: tool list [-h] [--choices] [NAME]"),
     ("tool mix", MIX, "usage: tool mix [-h] [--quiet] [--color WHEN] [--all-colors] [COLOR...]"),
+    ("tool spray", SPRAY, "usage: tool spray [-h] [--quiet] NAME -- NOZZLE-OPTIONS"),
 ])
 def test_usage_lists_every_option_once_and_each_position_under_its_usage_name(
         prog: str, command: CommandSyntax, expected: str) -> None:
-    """The usage line has the options of all uses and one name per position; a position some use lacks,
-    or may omit, is bracketed."""
+    """The usage line has the options of all uses, one name per position, and any required rest after ``--``;
+    a position some use lacks, or may omit, is bracketed."""
     assert usage(prog, command) == expected
 
 
@@ -349,21 +363,36 @@ def test_parse_gives_the_sentence_of_an_option_the_command_had_earlier(argv: lis
     assert str(refused.value) == "--thick is gone; thin the paint instead."
 
 
-def test_a_rest_is_drawn_and_listed_with_its_terminator() -> None:
-    """The token, the synopsis and the usage line show ``--`` before the name of what follows it, and the
-    destination of an absent rest is empty."""
-    assert tokens(NOZZLE) == ("-- NOZZLE-OPTIONS",)
-    assert synopsis(SPRAY, SPRAY.tracks[0]) == "spray NAME [--quiet] -- NOZZLE-OPTIONS"
-    assert brief(SPRAY, SPRAY.tracks[0]) == "spray NAME -- NOZZLE-OPTIONS"
-    assert usage("tool spray", SPRAY) == "usage: tool spray [-h] [--quiet] NAME -- NOZZLE-OPTIONS"
-    assert destinations(SPRAY)["nozzle_options"] == ()
-
-
-def test_usage_brackets_a_rest_that_some_use_lacks() -> None:
-    """When one use of a command takes a rest and another does not, the usage line shows the rest as optional."""
-    command = CommandSyntax("run", (Track(Seq(())), Track(Seq((NOZZLE,)))))
+@pytest.mark.parametrize("tracks", [
+    (Track(Seq(())), Track(Seq((NOZZLE,)))),
+    (Track(Seq((Opt(NOZZLE),))),),
+])
+def test_usage_brackets_a_rest_that_is_optional(tracks: tuple[Track, ...]) -> None:
+    """When a rest may be omitted, whether by another use or by ``Opt``, the usage line brackets it."""
+    command = CommandSyntax("run", tracks)
 
     assert usage("tool run", command) == "usage: tool run [-h] [-- NOZZLE-OPTIONS]"
+
+
+@pytest.mark.parametrize(("argv", "nozzle_options"), [
+    (["wall"], ()),
+    (["wall", "--", "-x", "--quiet"], ("-x", "--quiet")),
+])
+def test_parse_accepts_an_optional_rest_when_omitted_or_given(
+        argv: list[str], nozzle_options: tuple[str, ...]) -> None:
+    """A command with ``Opt(Rest(...))`` derives a line with no ``--`` as empty and a line with ``--`` and
+    tokens with those tokens verbatim."""
+    command = CommandSyntax("run", (Track(Seq((Arg("target", ("NAME",)), Opt(NOZZLE)))),))
+
+    assert parse(TOOL, command, argv).values == {"target": "wall", "nozzle_options": nozzle_options}
+
+
+def test_parse_refuses_an_empty_terminator_when_the_rest_is_optional() -> None:
+    """A standalone ``--`` with no token after it is refused even when ``Rest`` stands inside ``Opt``."""
+    command = CommandSyntax("run", (Track(Seq((Arg("target", ("NAME",)), Opt(NOZZLE)))),))
+
+    with pytest.raises(Mismatch):
+        parse(TOOL, command, ["wall", "--"])
 
 
 def test_brief_of_a_scoped_use_keeps_the_selector_and_drops_its_optional_companions() -> None:

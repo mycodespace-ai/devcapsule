@@ -382,6 +382,21 @@ def _positions(expr: Expr) -> tuple[tuple[Arg, bool, bool], ...]:
             return ()
 
 
+def _requires_rest(expr: Expr, target: Rest) -> bool:
+    """Whether ``expr`` cannot be derived without ``target``."""
+    match expr:
+        case Rest():
+            return expr == target
+        case Seq():
+            return any(_requires_rest(item, target) for item in expr.items)
+        case Alt():
+            return bool(expr.branches) and all(_requires_rest(branch, target) for branch in expr.branches)
+        case Scoped():
+            return _requires_rest(expr.then, target)
+        case _:
+            return False
+
+
 def usage(prog: str, command: CommandSyntax) -> str:
     """The usage line: every option of the command, its positions under their usage names, then what follows ``--``.
 
@@ -398,10 +413,10 @@ def usage(prog: str, command: CommandSyntax) -> str:
         text = f"{arg.name}..." if repeats else arg.name
         optional = len(present) < len(shapes) or any(optional for _arg, optional, _repeats in present)
         parts.append(f"[{text}]" if optional else text)
-    rests = [[node for node in _nodes(track.expr) if isinstance(node, Rest)] for track in command.tracks]
-    for rest in dict.fromkeys(node for found in rests for node in found):
+    rests = [node for track in command.tracks for node in _nodes(track.expr) if isinstance(node, Rest)]
+    for rest in dict.fromkeys(rests):
         text = f"-- {rest.metavar}"
-        parts.append(text if all(rest in found for found in rests) else f"[{text}]")
+        parts.append(text if all(_requires_rest(track.expr, rest) for track in command.tracks) else f"[{text}]")
     return f"usage: {prog} {' '.join(parts)}"
 
 
@@ -672,6 +687,6 @@ def parse(grammar: Grammar, command: CommandSyntax, argv: Sequence[str]) -> Matc
     for relaxed in (False, True):
         for track in command.tracks:
             for end in _derive(track.expr, start, line, relaxed):
-                if end.position == len(words) and not end.options and (end.rest_taken or not rest):
+                if end.position == len(words) and not end.options and (end.rest_taken or rest is None):
                     return Match(track, {**defaults, **dict(end.values)}, end.project, end.outside)
     raise Mismatch(_diagnose(grammar, command, words, given))
