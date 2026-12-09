@@ -38,6 +38,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from itertools import product
+import re
 import textwrap
 from typing import Iterator, Mapping, Sequence
 
@@ -467,6 +468,13 @@ def domain(grammar: Grammar, track: Track, dest: str) -> tuple[str, ...]:
 
 # The parser.
 
+_NEGATIVE_NUMBER = re.compile(r"-(?:[0-9]+|[0-9]*\.[0-9]+)")
+
+
+def _is_word(token: str) -> bool:
+    """Whether ``token`` before ``--`` is a word or an option's value rather than an option."""
+    return not token.startswith("-") or token == "-" or _NEGATIVE_NUMBER.fullmatch(token) is not None
+
 
 def _split(command: CommandSyntax, argv: Sequence[str]) -> tuple[list[str], dict[str, str | bool]]:
     """Separate the options of a command line from its words; the words keep their order."""
@@ -479,7 +487,7 @@ def _split(command: CommandSyntax, argv: Sequence[str]) -> tuple[list[str], dict
         if token == "--":
             words.extend(arguments)
             break
-        if not token.startswith("-") or token == "-" or token[1:2].isdigit():
+        if _is_word(token):
             words.append(token)
             continue
         name, equals, value = token.partition("=")
@@ -489,13 +497,16 @@ def _split(command: CommandSyntax, argv: Sequence[str]) -> tuple[list[str], dict
         if isinstance(option, Flag):
             if equals:
                 raise Mismatch(f"argument {name}: ignored explicit argument {value!r}")
-            given[name] = True
+            parsed: str | bool = True
         elif equals:
-            given[name] = value
-        elif arguments and not (arguments[0].startswith("-") and arguments[0] != "-" and not arguments[0][1:2].isdigit()):
-            given[name] = arguments.pop(0)
+            parsed = value
+        elif arguments and _is_word(arguments[0]):
+            parsed = arguments.pop(0)
         else:
             raise Mismatch(f"argument {name}: expected one argument")
+        if name in given:
+            raise Mismatch(f"argument {name}: given more than once")
+        given[name] = parsed
     return words, given
 
 

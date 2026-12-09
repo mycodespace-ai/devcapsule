@@ -16,10 +16,12 @@ from typing import Any
 
 import pytest
 
+from devcapsule.cli_grammar import command_lines, parse
+from devcapsule.configuration.config_grammar import CONFIG
 from devcapsule.configuration.console_channel import (
-    SHARED_FILES_REFUSAL, DeferredRequest, Disposition, classify, edits_the_project, listing_document,
-    parse_deferred, parse_listing, parse_request, read_document, render_deferred, request_id, result_document,
-    statement, write_complete,
+    PROJECT_SCOPE_OPTIONS, PROJECT_SCOPE_VERBS, SHARED_FILES_REFUSAL, DeferredRequest, Disposition, classify,
+    edits_the_project, listing_document, parse_deferred, parse_listing, parse_request, read_document,
+    render_deferred, request_id, result_document, statement, write_complete,
 )
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 
@@ -64,6 +66,27 @@ def test_a_request_that_changes_only_the_checkout_does_not_edit_the_project(argu
     """Without a scope option on a verb that takes one, a request is the checkout's own. A Docker option, an
     environment value or an argument of another verb that resembles a scope option is not one."""
     assert edits_the_project(arguments) is False
+
+
+def test_edits_the_project_matches_the_grammar_scope_on_every_drawn_line() -> None:
+    """Every drawn line of ``CONFIG`` is classified by ``edits_the_project`` identically to ``parse(...).project``."""
+    for section in CONFIG.sections:
+        for command in section.commands:
+            for track in command.tracks:
+                for line in command_lines(command, track):
+                    words = [CONFIG.kinds[word][0] if word in CONFIG.kinds else word for word in line[1:]]
+                    assert edits_the_project(line) is parse(CONFIG, command, words).project, line
+
+
+@pytest.mark.parametrize("verb", sorted(PROJECT_SCOPE_VERBS))
+def test_edits_the_project_refuses_every_abbreviation_and_inline_value_of_each_scope_option(verb: str) -> None:
+    """Every prefix from ``--r`` up to the full scope flag, with or without ``=value``, marks a scoped verb
+    as editing the project's shared files."""
+    for scope in PROJECT_SCOPE_OPTIONS:
+        for length in range(3, len(scope) + 1):
+            prefix = scope[:length]
+            assert edits_the_project([verb, "name", prefix]) is True
+            assert edits_the_project([verb, "name", f"{prefix}=value"]) is True
 
 
 @pytest.mark.parametrize("arguments", [
