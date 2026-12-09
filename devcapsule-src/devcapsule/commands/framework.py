@@ -157,8 +157,10 @@ class GrammarCommand(Command):
     def outside(cls, arguments: argparse.Namespace, match: Match, context: object | None) -> NoReturn:
         """Refuse a word that is outside the closed domain of its position; a command may say what the word is."""
         dest = match.outside[0]
-        raise UsageError(f"{getattr(arguments, dest)!r} is not one of "
-                         f"{', '.join(domain(cls.grammar, match.track, dest))}.")
+        allowed = domain(cls.grammar, match.track, dest)
+        raw = getattr(arguments, dest)
+        word = next((item for item in raw if item not in allowed), raw) if isinstance(raw, list) else raw
+        raise UsageError(f"{word!r} is not one of {', '.join(allowed)}.")
 
     @classmethod
     def invoke(cls, prog: str, argv: Sequence[str], context: object | None = None) -> int:

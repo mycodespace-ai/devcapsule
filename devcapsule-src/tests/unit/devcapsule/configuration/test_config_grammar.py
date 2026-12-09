@@ -25,26 +25,52 @@ def test_every_drawn_line_of_a_command_is_derived_by_the_use_that_draws_it(comma
             assert match.project == any(word in scope_options(CONFIG) for word in line), line
 
 
-@pytest.mark.parametrize(("command", "argv"), [
-    ("show", ["--choices", "--json"]),
-    ("set", ["memory", "4g", "--because", "the index"]),
-    ("forget", ["memory", "--preview"]),
-    ("ide", ["python-ide", "--recommended", "--unverified"]),
-    ("add", ["node", "--required", "--offered"]),
-    ("remove", ["node", "--because", "unused", "--required"]),
-    ("use", ["frontend-ide", "vscode", "--preview"]),
-    ("authorize", ["network", "host", "--recommended"]),
-    ("authorize", ["--all-recommended", "network"]),
-    ("authorize", ["network", "host", "the build needs it"]),
-    ("deny", []),
-    ("bind", ["home"]),
-    ("check", ["extra"]),
+@pytest.mark.parametrize(("command", "argv", "sentence"), [
+    ("show", ["--choices", "--json"], "--choices prints text; --json belongs to the listing."),
+    ("set", ["memory", "4g", "--because", "the index"],
+     "--because describes a change to the project; give --recommended as well, or leave it out."),
+    ("forget", ["memory", "--preview"],
+     "--preview describes a change to the project; give --recommended as well, or leave it out."),
+    ("ide", ["python-ide", "--recommended", "--unverified"],
+     "--unverified applies to a checkout selection. Leave it out with --recommended."),
+    ("add", ["node", "--required", "--offered"], "Give --required or --offered, not both."),
+    ("remove", ["node", "--because", "unused", "--required"], "unrecognized arguments: --because"),
+    ("use", ["frontend-ide", "vscode", "--preview"],
+     "--preview describes a change to the project; give --recommended as well, or leave it out."),
+    ("use", ["frontend-ide", "vscode", "--recommended", "--unverified"],
+     "--unverified applies to a checkout selection. Leave it out with --recommended."),
+    ("authorize", ["network", "host", "--recommended"],
+     'A host access recommendation needs the reason the developer will read: '
+     '\'config authorize network host --recommended --because "..."\'.'),
+    ("authorize", ["network", "--recommended"], '--recommended takes NAME VALUE and --because "REASON".'),
+    ("authorize", ["--all-recommended", "network"],
+     "--all-recommended cannot be combined with an authorization NAME or VALUE."),
+    ("authorize", ["network", "host", "the build needs it"],
+     "A justification is recorded when the project owner authors the recommendation "
+     "at 'devcapsule project init'; it does not apply to authorizing this checkout."),
+    ("authorize", ["network", "host", "extra", "--because", "why"],
+     "--because describes a change to the project; give --recommended as well, or leave it out."),
+    ("authorize", [], "Provide NAME VALUE, or use --all-recommended for interactive bulk authorization."),
+    ("authorize", ["network"], "Provide NAME VALUE, or use --all-recommended for interactive bulk authorization."),
+    ("authorize", ["network", "host", "extra", "fourth"],
+     "The arguments fit no form of 'devcapsule project config authorize'. Its forms:\n"
+     "  devcapsule project config authorize NAME VALUE\n"
+     "  devcapsule project config authorize ACCESS VALUE --recommended --because REASON [--preview]\n"
+     "  devcapsule project config authorize --all-recommended"),
+    ("deny", [], "The arguments fit no form of 'devcapsule project config deny'. Its forms:\n"
+                 "  devcapsule project config deny NAME"),
+    ("bind", ["home"], "The arguments fit no form of 'devcapsule project config bind'. Its forms:\n"
+                       "  devcapsule project config bind NAME PROVIDER:VALUE"),
+    ("check", ["extra"], "The arguments fit no form of 'devcapsule project config check'. Its forms:\n"
+                         "  devcapsule project config check [--json] [--manifest MANIFEST] [--lock LOCK]"),
 ])
-def test_a_line_that_no_use_draws_is_refused(command: str, argv: list[str]) -> None:
+def test_a_line_that_no_use_draws_is_refused(command: str, argv: list[str], sentence: str) -> None:
     """Options that belong to another scope or purpose, options that exclude one another, and too few or
-    too many words have no derivation."""
-    with pytest.raises(Mismatch):
+    too many words have no derivation and report their refusal sentence."""
+    with pytest.raises(Mismatch) as refused:
         parse(CONFIG, CONFIG.command(command), argv)
+
+    assert str(refused.value) == sentence
 
 
 @pytest.mark.parametrize(("command", "argv"), [

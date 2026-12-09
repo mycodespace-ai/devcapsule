@@ -163,9 +163,12 @@ _AUTHORIZE = CommandSyntax("authorize", (
     Refusal("--all-recommended cannot be combined with an authorization NAME or VALUE.",
             given=frozenset({"--all-recommended"}), absent=frozenset({"--because", "--preview"})),
     Refusal("A justification is recorded when the project owner authors the recommendation "
-            "at 'devcapsule project init'; it does not apply to authorizing this checkout.", words=3),
+            "at 'devcapsule project init'; it does not apply to authorizing this checkout.",
+            absent=frozenset({"--because", "--preview"}), words=3),
     Refusal("Provide NAME VALUE, or use --all-recommended for interactive bulk authorization.",
-            absent=frozenset({"--because", "--preview"})),
+            absent=frozenset({"--because", "--preview"}), words=0),
+    Refusal("Provide NAME VALUE, or use --all-recommended for interactive bulk authorization.",
+            absent=frozenset({"--because", "--preview"}), words=1),
 ))
 
 _DENY = CommandSyntax("deny", (
