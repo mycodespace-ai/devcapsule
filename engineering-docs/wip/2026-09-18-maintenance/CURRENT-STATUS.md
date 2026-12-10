@@ -19,6 +19,17 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Components: our promise to the developer, and what stands behind it — 2026-12-10
+
+On `ws-maintenance/compatibility-feed-note`. The draft of 2026-12-09 about the feed's hosting became [a decision in two parts](2026-12-09-decision-components-promise-and-published-information.md) in the session with the owner. Part 1 starts from what the user is promised. Its section 2 lists the owner's twelve rulings; the details around them were written by the author on the owner's instruction to finish the specification, and stand until the owner changes them.
+
+- **Owner, on components:** a component is software that helps a developer in their codebase, that DevCapsule knows how to install and that works in a capsule; it unpacks into a directory or is a single file, with no system package installer; each definition carries a minimal check command, run in our lab across the base and the components, with an agent-driven effort for IDEs and no regression suite for anything; users report problems through a command that prepares a GitHub report, a backend validates them and the validated ones are distributed; we distribute security advisories; a tool with no identifiable source of security data is not a public component, though a team may keep it privately; base images and images built on demand carry a standard bill of materials; upgrading an environment is trivial by 1.0; by 1.0 a team keeps its own information base on its components.
+- **Owner, on the address:** the feed's home is the organization's Pages site: the website repository becomes `mycodespace-ai/mycodespace-ai.github.io` and a repository `mycodespace-ai/status` serves the feed at the address the launchers already ask, so `FEED_URL` and the executable do not change; 0.3.1 ships without waiting for the live feed, and its notes say so; 0.3.0 keeps a `compatibility-v1.json` at the address it asks, so `ccozianu/devcapsule` is not archived; the website's promotion rule needs no exception.
+- **Checked, 2026-12-09:** the address still returns 404; the host can serve no redirect; the earlier repository's schedule still refreshes the feed 0.3.0 reads; this repository's feed branch is current but generated at irregular hours, with no commit on 2026-12-01, cause unknown.
+- **Open:** the signed published file that names software to fetch, which upgrading on the day of a security notice requires; whether our lab may run the tools with per-user terms; the standard for the bill of materials; an ARM machine for the lab; who validates reports; for the address, the owner's confirmation of the push with a deploy key and of the rename's order.
+- **Not done:** nothing is implemented. No workflow, test, requirement, user document or repository is changed. Nothing of Part 1 enters 0.3.1.
+- Planned next step: a decision record under `engineering-docs/decisions/product/` for Part 1 and its mail to `project-management`; the audit of the 14 components against the entry rules; for Part 2, the `component-status.yml` slice and the mail to `website` once the owner confirms the mechanism.
+
 ## Grammar of `project config` as data, slice 3 — 2026-12-09
 
 On `ws-maintenance/config-grammar-advanced`, from `ws-maintenance/config-grammar`. The owner's ruling of 2026-12-09: "let's finish project config, it should all be folded into ebnf". The owner merged [PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92), slices 1 and 2, into `release-0.3.1` at `3329b410` at 08:16 UTC, while this slice was in review; [PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96) now targets `release-0.3.1`.
@@ -6840,6 +6851,8 @@ Earlier open-thread history (read against the current scope above):
   release documents and bug records.
 
 ## Workstream Document Index
+
+- [Components: our promise to the developer, and what stands behind it](2026-12-09-decision-components-promise-and-published-information.md): decision of 2026-12-10 in two parts: what a component is and what we tell users about one; the address our feed is served from.
 
 - [The `project config` command line](2026-12-02-project-config-command-line.md): the grammar of 2026-12-02, its mapping, decisions and judgments; the [design consultation brief](evidence/2026-12-02-config-cli/design-consult-brief.md) and [report](evidence/2026-12-02-config-cli/design-consult-report.md). [PR84.1 Codex review brief](evidence/2026-12-02-config-cli/review-brief.md).
 
