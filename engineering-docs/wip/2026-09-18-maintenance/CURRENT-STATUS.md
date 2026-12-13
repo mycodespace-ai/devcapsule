@@ -19,6 +19,10 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Codex upgrade triage — 2026-12-13
+
+Triage severity and release target for the [confirmed Codex runtime mismatch](../../bugs/devcapsule/2026-12-13-codex-upgrade-starts-older-runtime.md). Verify the proposed cold-start repair against a populated checkout.
+
 ## Local build reliability and efficiency for 0.3.1 — 2026-12-13
 
 Project-management moved both parts into 0.3.1, superseding the earlier successor scheduling. During release acceptance, reproduce the ordinary full build failure in a fresh rootless nested-user session, reconcile the December 9 environment bug and the local criterion of the November 10 Markdown-only build bug, and compare full, unchanged and unrelated-input builds on the same host. Preserve the hosted input guard and coordinate validation-rule changes with workflow-improvements. The full assignment is in receipt `0420d950`.
