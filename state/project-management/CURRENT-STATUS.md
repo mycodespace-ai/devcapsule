@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: paused 2026-11-25; dispatched gh, gcloud, and component version-upgrades sweep to component-catalog (0.3.1); filed intake #1 as 0.3.1 maintenance bug; switching to component-catalog
+State: active 2026-12-13. Owner selected project-management. Four intake items await prioritization.
 
 Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@94a29cb6eedb
 
@@ -22,6 +22,22 @@ Own project-wide priorities, sequencing, dependencies and lifecycle decisions.
 This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
+
+### Resumed 2026-12-13
+
+Selected the registered branch in a separate clean checkout. The previous
+status matched the published handoff. No open bug is owned here. Received
+two maintenance messages at 25ade54e. The intake now holds the two November
+requests and two December requests. Receipt assigns no priority or release.
+The old rc3 handoff is historical. Maintenance reports rc7 in its December 8
+publication. Five ideas are visible on fetched main.
+
+Synchronization proposed under topic 9.2. The pushed branch is 196 commits
+behind origin/main at 74f17355. WORKFLOW-LOCAL.md changed the Graphviz
+smoke guidance and canonical remote rule. Merge preview reported conflicts
+only in CURRENT-STATUS.md and index.md. No synchronization executed during
+selection. Validation covers the records and whitespace under the existing
+planning exception.
 
 ### Dispatched `gh`, `gcloud`, and version-upgrades sweep to `component-catalog`, 2026-11-25
 
@@ -324,9 +340,10 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-On owner-directed resumption, follow the accepted backlog and its release
-triggers; no intake question remains. Current owner direction selects maintenance
-for rc3 preparation and a tally of remaining 0.3.1 work.
+Synchronize with current canonical main before substantive planning.
+Keep this workstream's row and preserve both sets of documentation links.
+Review the four pending requests against the accepted backlog and its
+release triggers when the owner selects the next planning task.
 
 ## Validation And Checkout State
 
@@ -427,6 +444,12 @@ The owner's saved edits remain outside project-management commits:
 
 ## Open Threads
 
+- Pending intake received December 13 — rendering HTML from the console
+  Files page and letting an agent request a recoverable configuration trial
+  and restart. Neither item has a priority or release assignment.
+- The November deferrals below still stand. The two newer ideas on main
+  cover Debian package distribution and CLI grammar diagrams.
+
 - **Awaiting triage later (owner deferred):** two remaining intake items (`2026-11-18-component-catalog-localize-ide-additions.md` and `2026-11-24-maintenance-optimize-no-change-builds.md`) and three `pile-of-ideas/` items (`2026-11-10-dogfood-machinery-out-of-the-adopter-executable.md`, `2026-11-10-tiling-desktop-with-the-ide-on-the-side.md`, `2026-11-13-advertise-the-processes-we-proved-as-reusable-assets.md`).
 - **Dispatched 2026-11-25 (`0.3.1`):** `component-catalog` tasks for `gh`, `gcloud`, and the all-component version-upgrades sweep (`4b79f034b446`, `f8937ecd8833`, `3967e9e0264c`), plus `maintenance`-owned bug `engineering-docs/bugs/devcapsule/2026-11-25-launcher-lacks-base-image-compatibility-contract-and-enforcement.md` (`68f79193`, heads-up `2f32027378be`).
 - **Integration pending:** `ws-project-management/coordination` holds the new bug record (`68f79193`) and intake #1 disposition (`f0ca35ac`) to integrate into `main` on next `project-management` PR.
@@ -470,7 +493,7 @@ The owner's saved edits remain outside project-management commits:
 - [0.2.14 bug triage](../../releases/v0.2.14/bugs.md): release dispositions and next actions; canonical bug records remain linked.
 
 - [Prior coordination status](2026-09-22-record-prior-coordination-status.md): full historical handoff, decisions, open-thread context and external-state claims; read when reconciling a specific prior topic.
-- [Intake decisions](intake-dispositions.md): append-only outcomes; `intake/` is empty as of November 17; receipt is not a disposition.
+- [Intake decisions](intake-dispositions.md): append-only outcomes; receipt is not a disposition.
 
 - [Diagnostic print-command and run-image retirement](2026-09-21-design-editable-project-launch.md): accepted simplified contract and maintenance implementation scope.
 - [Design issue: V1 completeness and the WOW experience](2026-09-19-v1-wow-functionality-areas.md)
