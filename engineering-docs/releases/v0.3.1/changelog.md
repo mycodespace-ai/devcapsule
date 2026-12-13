@@ -73,14 +73,19 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
   is published and pinned for `linux-arm64` capsules, the image the native
   IDE smokes ran on. Nothing changes for `linux-amd64`, which keeps the
   0.3.0 base.
-- **`project wrap`.** Run at the top of a Git repository, the wrapper, it
-  adds someone else's repository as a submodule with its Git directory
-  embedded in the tree, requires the capabilities you name, creates the
-  manifest and lock as `init` would or extends yours, declares the source
-  under `[sources."<path>"]` with its Java line and, when the origin is your
-  fork, its upstream, and writes `AGENTS.md` and `README.md` from the
-  manifest for an agent to read. It infers nothing from the foreign tree.
-  `config show` lists each source. The guide: *Someone else's repository*.
+- **`project wrap` and nested Git submodules.** Run at the top of a wrapper
+  Git repository, `project wrap` adds someone else's repository as a submodule
+  while keeping Git's native submodule layout (`D-0018`), including on reruns
+  after `git clone --recurse-submodules`. It requires the capabilities you
+  name, creates or extends the manifest and lock, declares the source under
+  `[sources."<path>"]` with its Java line and optional fork upstream, and
+  writes `AGENTS.md` and `README.md` from the manifest without inferring from
+  the foreign tree. Launching a capsule on an absorbed nested submodule mounts
+  both the submodule working tree and its verified writable Git directory so
+  Git works there and in initialized descendants. During interactive `project
+  run`, unregistered raw gitlinks offer repair in `.gitmodules`, checkout-local
+  or shared acknowledgment, or deferral. `config show` lists each source. See
+  [Someone else's repository](../../../docs/your-project/someone-elses-repository.md).
 - **The compatibility feed from the website.** `project versions check`
   reads `https://devcapsule.mycodespace.ai/status/compatibility-v1.json`;
   `DEVCAPSULE_STATUS_URL` overrides the address for every check and
@@ -118,14 +123,13 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
   `2.1.321` (up from `2.1.314`) on both `linux-amd64` and `linux-arm64`,
   retaining all prior pins so existing locks remain valid.
 
-- After RC7, on `ws-maintenance/config-grammar`: the eleven ordinary `project config` commands are parsed from one grammar, which also gives their help and the syntax diagram. What a user can meet: `config COMMAND --help` now lists each form of the command under `forms:`; a command line that fits no form is answered with the forms; `show --choices=NAME` is no longer taken, write `show --choices NAME`; `show NAME --choices` is taken. Options are still accepted before, between and after the words. An option given twice is refused. `authorize ACCESS none --recommended` no longer clears a host recommendation; `forget ACCESS --recommended` does, and the refusal says so.
-- After RC7, on `ws-maintenance/config-grammar-advanced` (PR #96, not merged yet): the advanced `project config` commands (`env`, `docker-args`, `approve`, `trust`, `console`), the earlier spellings (`omit`, `restore`, `unbind`, `require`, `offer`, `drop`, `recommend`) and `capabilities --recover` are parsed from a second grammar value. What a user can meet: `config --help --advanced` lists each use of an advanced command on its own row; `config COMMAND --help` of these commands lists the forms; a repeated option is refused; `env set NAME VALUE --from-host`, `env add NAME` without a scope, `docker-args set` without options and `approve --all NAME` are refused with the same sentences as before, now with the usage line; `require`, `offer` and `drop` refuse `--unverified` after `env`, where they ignored it.
+- **Typed `project config` grammar.** Both the eleven ordinary `project config` commands (`CONFIG`, PR #92) and the advanced commands, earlier spellings, and `capabilities --recover` (`ADVANCED`, PR #96) are parsed from typed grammar values, which also compute their help pages and the syntax diagram. What a user can meet: `config --help --advanced` lists each use of an advanced command on its own row; `config COMMAND --help` lists each form under `forms:`; a command line that fits no form is answered with the forms; `show --choices=NAME` is no longer taken (write `show --choices NAME` or `show NAME --choices`); repeated options are refused; `authorize ACCESS none --recommended` points to `forget ACCESS --recommended`; and `require`, `offer`, and `drop` refuse `--unverified` after `env`.
 
 ## Fixed
 
-- **A capsule on rootless Docker no longer runs your session as root.** On a rootless daemon the capsule's session now has your own user and group IDs, through a nested user namespace, so Claude Code starts with its seeded permission mode and no repair of `~/.claude/settings.json` is needed after a restart. The capsule starts with the `SETFCAP` and `SYS_ADMIN` capabilities to do this; a capsule with `development-sudo` keeps the root session. See [Rootless Docker](../../../docs/platforms/linux.md#rootless-docker). Not in a candidate yet.
+- **A capsule on rootless Docker no longer runs your session as root.** On a rootless daemon the capsule's session now has your own user and group IDs, through a nested user namespace, so Claude Code starts with its seeded permission mode and no repair of `~/.claude/settings.json` is needed after a restart. The capsule starts with the `SETFCAP` and `SYS_ADMIN` capabilities to do this; a capsule with `development-sudo` keeps the root session. See [Rootless Docker](../../../docs/platforms/linux.md#rootless-docker). Shipped in `v0.3.1-rc7` and verified on a rootless host.
 
-- **A terminal capsule starts beside a running PyCharm.** `project run --ide xfce4-terminal` was refused with PyCharm's configuration lock when PyCharm ran in another capsule of the same checkout, and otherwise mounted PyCharm's state directories into the terminal's capsule. It now does neither. Not in a candidate yet.
+- **A terminal capsule starts beside a running PyCharm.** `project run --ide xfce4-terminal` was refused with PyCharm's configuration lock when PyCharm ran in another capsule of the same checkout, and otherwise mounted PyCharm's state directories into the terminal's capsule. It now does neither. Shipped in `v0.3.1-rc7` and verified on a rootless host.
 
 - **Ubuntu archive `.deb` downloads on clean caches.** `acquire_artifact` now
   sends `User-Agent: DevCapsule-artifact-acquisition` instead of Python's

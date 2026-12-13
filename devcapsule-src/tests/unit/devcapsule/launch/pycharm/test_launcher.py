@@ -2260,3 +2260,44 @@ def test_rootless_sudoers_policy_ownership_accepts_host_user_file_without_chown(
         assert files.shadow_file.read_text(encoding="utf-8").startswith("root:*:")
     finally:
         cleanup_temp_runtime_files(files)
+
+
+@pytest.mark.parametrize("rootless", [False, True])
+def test_nested_project_binds_only_the_selected_git_directory(tmp_path: Path, rootless: bool) -> None:
+    """Docker receives the working leaf and its own metadata, with no superproject mount."""
+    from devcapsule.git_mounts import GitMount
+
+    project = tmp_path / "outer/L2/L3"
+    database = tmp_path / "outer/.git/modules/L2/modules/L3"
+    mount = GitMount("/workspace/code/L2/L3", database, "/workspace/code/.git/modules/L2/modules/L3")
+    config = replace(_planned_surface_config(tmp_path, rootless_docker=rootless, nested_user=rootless),
+                     project=project, git_mount=mount, project_mount=mount.workspace)
+    args = build_docker_args(config, _temp_files(tmp_path), {})
+    assert args[args.index("--workdir") + 1] == mount.workspace
+    assert f"PROJECT_PATH={mount.workspace}" in args
+    assert {arg for arg in args if f"src={tmp_path}/outer" in arg} == {
+        f"type=bind,src={project},dst={mount.workspace}",
+        f"type=bind,src={database},dst={mount.destination},bind-recursive=disabled",
+    }
+
+
+@pytest.mark.parametrize("extra_args", [
+    ["--mount", "type=bind,src=/host/other,dst=/workspace/code"],
+    ["--mount=type=bind,src=/host/other,dst=/workspace/code/L2"],
+    ["--mount", "type=bind,src=/host/other,dst=/workspace/code/.git"],
+    ["--mount", "type=bind,src=/host/other,dst=/workspace/code/.git/modules/L2/modules/L3/hooks"],
+    ["-v", "/host/other:/workspace/code"],
+    ["-v/host/other:/workspace/code/L2:ro"],
+    ["--volume=/host/other:/workspace/code/.git"],
+])
+def test_nested_project_refuses_colliding_extra_mounts(tmp_path: Path, extra_args: list[str]) -> None:
+    """Extra Docker mounts that cover the synthetic anchor, workspace parent or Git metadata are refused."""
+    from devcapsule.git_mounts import GitMount
+
+    project = tmp_path / "outer/L2/L3"
+    database = tmp_path / "outer/.git/modules/L2/modules/L3"
+    mount = GitMount("/workspace/code/L2/L3", database, "/workspace/code/.git/modules/L2/modules/L3")
+    config = replace(_planned_surface_config(tmp_path), project=project, git_mount=mount,
+                     project_mount=mount.workspace, extra_docker_args=extra_args)
+    with pytest.raises(PycharmRunError, match="conflicts with"):
+        build_docker_args(config, _temp_files(tmp_path), {})

@@ -189,6 +189,16 @@
       "date": "2026-12-08",
       "result": "passed: 652 passed, 17 skipped, 1 deselected in 369.73s (hosted)",
       "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/48046509197 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc7. Source unit tests on the hosted runner passed 3,604 passed, 694 deselected, 2 xfailed in 175.61s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json; version --json reports 0.3.1rc7, build v0.3.1-rc7, at 702dc6a2. No launch of the downloaded executable on a rootless host is recorded yet: the two fixes of PR #89 are not verified on these bytes."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "4a52d1b661d94034b0cd35539c0610d037c4737e",
+      "tests": "nox -s integration: pytest --no-cov -m integration tests/integration, including @pytest.mark.docker test_all_supported_components_instantiate_live_capsule, test_wrap.py (26), test_nested_git.py (38), test_ci_workflow.py (79), and test_project_config_cli.py (81)",
+      "environment": "Maintenance development capsule on Linux x86-64, Python 3.12.3, pytest 9.1.1, Docker server 29.9.3 (rootless daemon on the host; DEVCAPSULE_NESTED_USER unset for subprocess isolation), executable built from release-0.3.1",
+      "operator": "Antigravity, Gemini 4 Carbon, for maintenance",
+      "date": "2026-12-13",
+      "result": "passed: 638 passed, 18 skipped in 202.25s",
+      "evidence": "Pre-rc8 integration run on release-0.3.1 after merging PR #92 (3329b410, ordinary project config grammar as data, reviewed in #93 and #95), PR #96 (8c4b295c, advanced project config grammar, reviewed in #97), PR #98 (93ee6c1c, pile-of-ideas entry), and PRs #103/#104 (4a52d1b6, native Git submodule layout D-0018, nested Git container mounts, interactive raw-gitlink migration, and website .gitmodules mapping, reviewed in #105). Live Docker test_all_supported_components_instantiate_live_capsule passed alongside all 26 test_wrap and 38 test_nested_git cases. Real-life wrap and nested Git submodule verification runs on the downloaded v0.3.1-rc8 executable."
     }
   ]
 }
