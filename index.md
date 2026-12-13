@@ -153,6 +153,7 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Work Orders
 
+- [Nested Git submodules and raw gitlink migration — 0.3.1](engineering-docs/work-orders/2026-12-13-nested-git-submodules.md)
 - [Project initialization profiles (`--profile static-web`) and `project init` slot value queries — 0.3.1](engineering-docs/work-orders/2026-12-01-project-profiles.md)
 - [CLI syntax and help discovery — owner decisions and review](engineering-docs/work-orders/2026-11-17-cli-syntax-and-discovery.md)
 - [Wrapped projects: a foreign repository as a submodule, three commands](engineering-docs/work-orders/2026-11-02-wrapped-projects.md)

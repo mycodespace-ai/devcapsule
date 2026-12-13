@@ -14,7 +14,7 @@ Integration target: `release-0.3.1` for the two owner-directed slices, then rele
 
 Delivery method: Two pull requests with Pair Review. The human merges each release PR.
 
-Requirements: R-CONFIG-001, R-SCOPE-001; a new requirement for the wrapped-project shape is a deliverable
+Requirements: R-CONFIG-001, R-SCOPE-001, R-WRAP-001 and R-PRODUCT-002.
 
 Work order: [wrapped projects](../../work-orders/2026-11-02-wrapped-projects.md), issued 2026-11-02 by the owner and accepted as this workstream's goal
 
@@ -159,6 +159,7 @@ The live record supplied the missing November handoff in this checkout.
 
 ## Document Index
 
+- [Nested Git submodules and raw gitlink migration](../../work-orders/2026-12-13-nested-git-submodules.md), the 0.3.1 design and work order.
 - [the work order](../../work-orders/2026-11-02-wrapped-projects.md): read first.
 - [the wrapped-source design](2026-11-02-design-wrapped-source.md): the manifest shape, the JDK mechanism, the IDE rule, the detection rules; ruled 2026-11-02.
 - [evidence/2026-11-02-pr1-brief-codex.md](evidence/2026-11-02-pr1-brief-codex.md): the review brief of PR1; open when reading PR1.1.
