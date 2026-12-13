@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-13. Synchronized with main. All four requests routed for the first release after 0.3.1.
+State: active 2026-12-13. Maintenance owns reliable and efficient local Docker builds for 0.3.1. Three requests remain scheduled for its successor.
 
 Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -23,16 +23,31 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
 
-### Synchronized and scheduled four requests on 2026-12-13
+### December 13 correction after RC8
+
+The owner moved the local build work back into 0.3.1 and added reliable
+execution in Docker. Maintenance owns both outcomes. The
+[build assignment](coordination-backlog.md#reliable-and-efficient-local-docker-builds-for-031)
+records acceptance evidence to collect and the correction delivered to
+maintenance and workflow-improvements at `5450a8610303`. Preserve the
+earlier disposition log as the original decision. The other three items
+keep their successor timing.
+
+Merged the RC8 mainline update at 57b127ee in 90439526. Maintenance's
+published state at release tip 2a8378bb confirms RC8 publication and five
+nested Git journeys. The named candidate E2E suite and host configuration
+verification remain on its release checklist.
+
+### Initial routing on 2026-12-13
 
 Merged origin/main at 74f17355 in e7de398f with owner approval. Preserved
 the project-management row, main's other rows and both sets of index links.
 Read the local Graphviz smoke and canonical remote changes. No open bug is
 owned here. The November rc3 handoff is historical.
 
-The owner reserved the four requests for the first release after 0.3.1.
+The owner initially reserved the four requests for the first release after 0.3.1.
 The [December 13 backlog](coordination-backlog.md#first-release-after-031--december-13-decisions)
-records the original requests and delivery commits. The intake is empty.
+records the three remaining requests and delivery commits. The intake is empty.
 
 - Component-catalog leads the IDE refactor because the catalog should drive
   selection and help consistently.
@@ -343,9 +358,9 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-At successor scope selection, bind the four requests to the chosen version,
-check the owners' plans and preserve the existing upgrade commitment. During
-0.3.1 triage check maintenance's treatment of the local build criterion.
+Check maintenance's acknowledgment and the 0.3.1 evidence for reliable
+full builds and efficient reruns. At successor scoping bind the remaining
+three requests to its version and preserve the upgrade commitment.
 
 ## Validation And Checkout State
 
@@ -451,8 +466,9 @@ The owner's saved edits remain outside project-management commits:
 
 ## Open Threads
 
-- The successor version and ordering remain open. Maintenance still needs
-  to reconcile the local build criterion with the new schedule.
+- The successor version and ordering remain open. Check the 0.3.1 build
+  handoff against the maintenance records, including the currently untargeted
+  nested-user defect. The assignment leaves severity decisions open.
 - The five ideas in `engineering-docs/pile-of-ideas/` remain separate from
   this decision. No design choices for HTML preview or trial restart were made.
 - **Dispatched 2026-11-25 (`0.3.1`):** `component-catalog` tasks for `gh`, `gcloud`, and the all-component version-upgrades sweep (`4b79f034b446`, `f8937ecd8833`, `3967e9e0264c`), plus `maintenance`-owned bug `engineering-docs/bugs/devcapsule/2026-11-25-launcher-lacks-base-image-compatibility-contract-and-enforcement.md` (`68f79193`, heads-up `2f32027378be`).
