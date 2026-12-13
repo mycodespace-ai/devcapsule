@@ -4,17 +4,17 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: active; slice 1 integrated 2026-11-03 (#333 at b3f10b7d); the owner ruled the JDK is a component, not a base addition (amendment 8); slice 2 is the Temurin component and the showcase acceptance
+State: active 2026-12-13. The owner put nested Git support ahead of the Temurin showcase for 0.3.1.
 
-Definition read: WORKFLOW.md@d2ccbbe43dfa, WORKFLOW-LOCAL.md@65501b3407db
+Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-wrapped-projects/wrap`, forked from `origin/main` at 31d44fa473a8, merged into `main` at b3f10b7d through #333 and kept current with `main`; the next slice starts on a fresh `ws-wrapped-projects/<slice>` branch from `main`
+Branch association: `ws-wrapped-projects/nested-git-design` from `origin/release-0.3.1` at 93ee6c1c. The original wrap branch merged in #333.
 
-Integration target: `main`
+Integration target: `release-0.3.1` for the two owner-directed slices, then release propagation to `main` by maintenance.
 
-Delivery method: pull request, merge commit, under the Pair Review Loop with Codex as the review partner; PR1.1 (#334) merged 2026-11-02
+Delivery method: Two pull requests with Pair Review. The human merges each release PR.
 
-Requirements: R-CONFIG-001, R-SCOPE-001; a new requirement for the wrapped-project shape is a deliverable
+Requirements: R-CONFIG-001, R-SCOPE-001, R-WRAP-001 and R-PRODUCT-002.
 
 Work order: [wrapped projects](../../work-orders/2026-11-02-wrapped-projects.md), issued 2026-11-02 by the owner and accepted as this workstream's goal
 
@@ -112,6 +112,35 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
+Complete the Gemini 4 Carbon High Pair Review of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103). Implementation gets
+a separate Pair Review after design review. The previous next task follows
+the two release slices.
+
+## 2026-12-13 — Nested Git support
+
+Design at 1b18b1d6. GPT-6.3 Astra Codex opened #103 against release-0.3.1.
+The full gate passed with 3,790 unit passes, one expected failure, one
+unexpected pass, 250 content pages, PEX smoke and 511 web console passes.
+Clear inherited DEVCAPSULE_NESTED_USER, DEVCAPSULE_CONTAINER_NAME,
+DEVCAPSULE_RECURSIVE_E2E and DOCKER_HOST only for the test process.
+The first run inherited rootless launch state and had 233 failures.
+One remained when the home path for pytest matched a simulated bind.
+The brief gives the passing invocation. The measured scratch fit in /tmp.
+The usual /opt/devcapsule-gate directory is unavailable in this capsule.
+
+The owner selected wrapped-projects, native Git layout, the two mounts,
+website repair and a transitional interactive prompt without new CLI syntax.
+Preserve the wrapper CLI's recorded-E2E skill installation for both agent
+directories and existing customizations (presentations notice of 2026-11-17).
+
+Use the current release tip for these PRs. Main at 74f17355 carries
+development changes outside the release. The definition differs only by
+the version stamp. The release direction in topic 11.2 controls over routine
+main synchronization. No merging development changes into this release.
+The live record supplied the missing November handoff in this checkout.
+
+## Previous work and queued showcase
+
 1. Done: PR1 (#333) merged into `main` at b3f10b7d on 2026-11-03. The showcase wrapper is
    regenerated with the final `wrap` and pushed (58d9219).
 2. Done: the owner accepted PR1 as it stands on 2026-11-03 and ruled that the project-capabilities
@@ -131,7 +160,7 @@ Gradle and the terminal.
 
 ## Open Threads
 
-- The release target is the owner's to fix at the first stopping point.
+- The 0.3.1 decision covers nested Git. The Temurin and Gradle showcase keeps its separate scope.
 - `project-management` has four items waiting in its mailbox from 2026-10-31; this session
   left them untaken because the owner directed it to open this workstream instead.
 - The owner's checkout carries an uncommitted 0.3.0 migration of the dogfood manifest and lock
@@ -140,6 +169,9 @@ Gradle and the terminal.
 
 ## Document Index
 
+- [Design review brief for #103](evidence/2026-12-13-nested-git-design-review.md).
+
+- [Nested Git submodules and raw gitlink migration](../../work-orders/2026-12-13-nested-git-submodules.md), the 0.3.1 design and work order.
 - [the work order](../../work-orders/2026-11-02-wrapped-projects.md): read first.
 - [the wrapped-source design](2026-11-02-design-wrapped-source.md): the manifest shape, the JDK mechanism, the IDE rule, the detection rules; ruled 2026-11-02.
 - [evidence/2026-11-02-pr1-brief-codex.md](evidence/2026-11-02-pr1-brief-codex.md): the review brief of PR1; open when reading PR1.1.
