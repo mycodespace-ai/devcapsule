@@ -9,7 +9,7 @@ import subprocess
 
 from .configuration.file_formats import ProjectConfigurationError
 
-__all__ = ["Gitlink", "Mapping", "git", "gitlinks", "mappings", "config_values", "check_path"]
+__all__ = ["Gitlink", "Mapping", "git", "is_worktree_root", "gitlinks", "mappings", "config_values", "check_path"]
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,19 @@ def git(root: Path, *args: str, missing: bool = False) -> str:
     return os.fsdecode(result.stdout)
 
 
+def is_worktree_root(root: Path) -> bool:
+    marker = root / ".git"
+    if marker.is_symlink() or not marker.exists():
+        return False
+    try:
+        return git(root, "rev-parse", "--is-inside-work-tree", "--show-prefix") == "true\n\n"
+    except ProjectConfigurationError:
+        return False
+
+
 def gitlinks(root: Path, path: str | None = None) -> tuple[Gitlink, ...]:
+    if not is_worktree_root(root):
+        raise ProjectConfigurationError(f"Expected a Git working tree root at {root}.")
     args = ("--", path) if path is not None else ()
     entries = git(root, "ls-files", "--stage", "-z", *args)
     result = []
@@ -86,10 +98,12 @@ def mappings(root: Path) -> dict[str, Mapping]:
         if not key.startswith("submodule."):
             continue
         name, _, field = key.removeprefix("submodule.").rpartition(".")
-        if field not in ("path", "url"):
-            continue
+        if not name:
+            raise ProjectConfigurationError(f"Malformed submodule key {key!r} in {file}.")
         check_path(name)
         section = sections.setdefault(name, {})
+        if field not in ("path", "url"):
+            continue
         if field in section:
             raise ProjectConfigurationError(f"Duplicate {field} for submodule {name} in {file}.")
         section[field] = value

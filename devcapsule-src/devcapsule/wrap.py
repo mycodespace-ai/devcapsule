@@ -100,6 +100,8 @@ def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, ou
     """Wrap one repository into the project at ``request.directory``; see the module docstring for the steps."""
     root = request.directory.expanduser().resolve()
     _require_repository_root(root)
+    if not request.url.strip() or request.url.startswith("-") or not request.url.isprintable():
+        raise ProjectConfigurationError(f"Invalid repository URL {request.url!r}.")
     path = source_path(request.path if request.path is not None else repository_name(request.url), field_name="--path")
     # Validate source metadata before Git or initialization writes anything.
     WrappedSources.read({"sources": {path: WrappedSource(path, request.upstream, request.java).document()}})

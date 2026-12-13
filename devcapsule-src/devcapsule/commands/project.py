@@ -2687,6 +2687,9 @@ class ProjectRunCommand(Command):
             if not offer_gitlink_migration(selected.root, selected.checkout_path, dialogue):
                 print("Launch cancelled. Any previously confirmed edits remain in place.")
                 return 1
+            _, refreshed_manifest = manifest_for(selected.root)
+            if refreshed_manifest != selected.manifest:
+                selected = replace(selected, manifest=refreshed_manifest)
         review = review_configuration(selected.manifest, selected.lock, selected.checkout,
                                       prepared.home if command_report is not None else load_settings())
         root, manifest, lock = selected.root, selected.manifest, selected.lock
@@ -2865,7 +2868,7 @@ class ProjectRunCommand(Command):
                 {checkout_runtime_plan.component.id},
             )
         # Acquiring components may have taken minutes. Never reuse stale mount proof.
-        if git_mount and inspect_project(root, configured, slug) != git_mount:
+        if inspect_project(root, configured, slug) != git_mount:
             raise ProjectConfigurationError("Git metadata changed during launch. Review the checkout and retry.")
         exit_code = run_pycharm(
             PycharmRunOptions(

@@ -1,7 +1,9 @@
 """The prompt never needs a remote lookup to propose a repository URL."""
+from io import StringIO
+
 import pytest
 
-from devcapsule.commands._gitlinks import suggest_url, portable_url
+from devcapsule.commands._gitlinks import Dialogue, portable_url, suggest_url
 
 
 @pytest.mark.parametrize("origin", ["git@github.com:org/repo.git", "ssh://git@github.com/org/repo.git",
@@ -22,3 +24,12 @@ def test_private_input(value: str) -> None:
 def test_bad_repair(url: str) -> None:
     """Refuse an unshareable URL even if supplied manually."""
     assert not portable_url(url)
+
+
+@pytest.mark.parametrize("raw,expected", [("  4 \n", "4"), ("\n", ""), ("", None)])
+def test_dialogue_reads_trimmed_line_or_eof(raw: str, expected: str | None) -> None:
+    """Dialogue strips newline-terminated answers and distinguishes end-of-file as None."""
+    out = StringIO()
+    answer = Dialogue(StringIO(raw), out, True).ask("Choice [4]:")
+    assert answer == expected
+    assert out.getvalue() == "Choice [4]: "

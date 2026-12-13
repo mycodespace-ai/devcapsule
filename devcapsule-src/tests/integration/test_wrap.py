@@ -319,13 +319,18 @@ def test_wrap_adds_missing_capability_and_keeps_the_owners_ide_recommendation(tm
     assert report.initialized is None and report.capability_lines == ("Required java; the manifest and the lock are updated.",)
 
 
-@pytest.mark.parametrize("fields", [{"path": "a\nb"}, {"upstream": "https://x\ny"}, {"java": "17.0"}])
+@pytest.mark.parametrize("fields", [
+    {"path": "a\nb"}, {"upstream": "https://x\ny"}, {"java": "17.0"},
+    {"url": "-oProxyCommand=bad", "path": "robot"}, {"url": "https://x\ny", "path": "robot"},
+])
 def test_control_characters_and_bad_lines_are_refused_before_git_writes(tmp_path: Path, fields: dict[str, str]) -> None:
-    """Control characters and bad lines are refused before git writes."""
-    url = upstream(tmp_path, "robot")
+    """Control characters, leading-dash URLs and bad lines are refused before git writes."""
+    extra = dict(fields)
+    url = extra.pop("url", None)
+    actual_url = url if url is not None else upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     with pytest.raises(ProjectConfigurationError):
-        wrap_project(request(root, url, **fields))
+        wrap_project(request(root, actual_url, **extra))
     assert git(root, "status", "--porcelain") == ""
 
 

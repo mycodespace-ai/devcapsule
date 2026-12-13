@@ -106,8 +106,12 @@ jobs:
         shell: bash
         run: |
           git fetch origin '+refs/heads/docs-*:refs/heads/docs-*'
-          # Old checkout refs carry a pin without a .gitmodules entry.
-          if git config --file .gitmodules --get-regexp '^submodule\..*\.path$' '^website$' >/dev/null; then
+          # Old checkout refs carry a pin without a .gitmodules URL entry.
+          website_key=""
+          if [[ -f .gitmodules ]]; then
+            website_key="$(git config --file .gitmodules --name-only --get-regexp '^submodule\..*\.path$' '^website$' 2>/dev/null | head -n1 || true)"
+          fi
+          if [[ -n "$website_key" ]] && [[ -n "$(git config --file .gitmodules --get "${website_key%.path}.url" 2>/dev/null || true)" ]]; then
             git -c url."https://github.com/".insteadOf="git@github.com:" submodule update --init --recursive
           else
             website_sha="$(git rev-parse --verify HEAD:website)"
