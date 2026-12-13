@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-08. RC7 is published (`702dc6a2`, SHA-256 `f029abab…`); the downloaded executable's checksum, manifest and version are verified, and its two fixes await the owner's launch on a rootless host. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-05* below is the current list.
+Updated 2026-12-13. RC8 preflight passed on `4a52d1b6` (`638 passed, 18 skipped`, live Docker included), and `4PR-12-release-0.3.1` prepares `main` propagation before tagging `v0.3.1-rc8`. The owner verified `v0.3.1-rc7` (`702dc6a2`, SHA-256 `f029abab…`) on the rootless host on December 8, closing both December 7 bugs. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-13* below is the current list.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -14,27 +14,36 @@ and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
 
-## Remaining before final 0.3.1 — 2026-12-05
+## Remaining before final 0.3.1 — 2026-12-13
 
-This list replaces the table of 2026-11-17 under *RC3 preflight and remaining
-work*, which stays as the record of that date. The Graphviz row there is
+This list updates the December 5 table. The Graphviz row is
 done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 
 | Work | Current evidence / next action |
 |---|---|
 | One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
-| Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting. The configured website URL still returned HTTP 404 on December 5. |
-| Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc7` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. The Files-page video record closed on December 7 on the owner's verification with `v0.3.1-rc6`. |
-| `project config` grammar as data | Owner direction of December 8. Slices 1 and 2 are in `release-0.3.1` through [PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92) (`3329b410`), each reviewed by the Carbon pair (#93, #95): the eleven ordinary commands parse from `devcapsule/configuration/config_grammar.py`, and the tests the structure made redundant are removed. Slice 3, [PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96), reviewed in #97, writes the advanced commands, the earlier spellings and `capabilities` in a second grammar value and awaits the owner's merge. The owner's ruling is open on the behavior changes: a repeated option is refused; `authorize ACCESS none --recommended` no longer clears a recommendation; the advanced help lists one row per use; `require`, `offer` and `drop` refuse `--unverified` after `env`. The retired commands, the commands outside `project config`, the discovery templates and the web console's classifier are not converted. |
+| Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting ([two-part decision](../../wip/2026-09-18-maintenance/2026-12-09-decision-components-promise-and-published-information.md) merged to `main` in #100: 0.3.1 ships without waiting for the live feed, and its notes say so). |
+| Candidate acceptance and bug verification | The owner verified `v0.3.1-rc7` on the rootless host (terminal and PyCharm), closing both December 7 records. Next: test downloaded `v0.3.1-rc8` bytes in real life on `project wrap` and nested Git submodules, plus at least one E2E run recorded with checksum and selection rationale in `test-runs.json`. |
+| Wrapped projects and nested Git submodules | [PR #103](https://github.com/mycodespace-ai/devcapsule/pull/103) and [PR #104](https://github.com/mycodespace-ai/devcapsule/pull/104) (reviewed in [PR #105](https://github.com/mycodespace-ai/devcapsule/pull/105)) merged into `release-0.3.1` at `4a52d1b6` (`D-0018`): native Git submodule layout, nested Git directory mounts, interactive raw-gitlink migration, and `.gitmodules` mapping for `website` (verified as `type: submodule` at `eb253238…` on GitHub). Real-life verification runs on downloaded `v0.3.1-rc8`. |
+| `project config` grammar as data | Owner direction of December 8. Slices 1, 2 ([PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92), `3329b410`, reviewed in #93 and #95) and 3 ([PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96), `8c4b295c`, reviewed in #97) are merged in `release-0.3.1` and propagated to `main` in #99. The owner's ruling remains open on the listed behavior changes (refusing repeated options, `authorize ACCESS none --recommended`, one-row-per-use advanced help, and `--unverified` after `require|offer|drop env`). |
 | `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
 | Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
 | All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
 | Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
 
-**Bug tally**, as of December 8: fifteen records target 0.3.1: eleven closed
+**Bug tally**, as of December 13: fifteen records target 0.3.1: eleven closed
 and four unresolved (one confirmed/blocking, one fixing/major, one
 confirmed/minor, one confirmed/untriaged). The
-table in [bugs.md](bugs.md) contains all fifteen.
+table in [bugs.md](bugs.md) contains all fifteen. (One untriaged record filed December 9, `DEVCAPSULE_NESTED_USER` remaining in the session environment, carries `target: none`.)
+
+## RC8 preflight — 2026-12-13
+
+Since `v0.3.1-rc7` (`702dc6a2`), five pull requests merged into `release-0.3.1`:
+- [PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92) (`3329b410`, reviewed in [PR #93](https://github.com/mycodespace-ai/devcapsule/pull/93) and [PR #95](https://github.com/mycodespace-ai/devcapsule/pull/95)) and [PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96) (`8c4b295c`, reviewed in [PR #97](https://github.com/mycodespace-ai/devcapsule/pull/97)): parse all ordinary and advanced `project config` commands from typed grammar values (`CONFIG` and `ADVANCED`) and compute help and the syntax diagram from them.
+- [PR #98](https://github.com/mycodespace-ai/devcapsule/pull/98) (`93ee6c1c`, propagated to `main` via [PR #99](https://github.com/mycodespace-ai/devcapsule/pull/99) at `b8cf1e24`): records the railroad-diagram documentation idea.
+- [PR #103](https://github.com/mycodespace-ai/devcapsule/pull/103) and [PR #104](https://github.com/mycodespace-ai/devcapsule/pull/104) (`4a52d1b661d94034b0cd35539c0610d037c4737e`, reviewed in [PR #105](https://github.com/mycodespace-ai/devcapsule/pull/105)): preserve Git's native submodule layout in `project wrap` (`D-0018`), mount verified nested Git directories when launching a capsule at an absorbed submodule, offer interactive raw-gitlink migration during `project run`, and restore the public `.gitmodules` mapping for `website` at `eb25323894966a240c2d4391bfb0be1cffc5bccc`.
+
+**Pre-candidate verification.** On release commit `4a52d1b661d94034b0cd35539c0610d037c4737e`, `git submodule status` is clean at `eb253238…`, GitHub's contents API resolves `website` as `type: submodule` pointing to `devcapsule-website` at `eb253238…`, and `nox -s integration` passed (`638 passed, 18 skipped in 202.25s`), including live Docker `test_all_supported_components_instantiate_live_capsule`, `test_wrap.py` (26), and `test_nested_git.py` (38), recorded in [test-runs.json](test-runs.json). Full `nox -s build` on the preflight tree passed (`3,853 passed, 680 deselected, 1 xfailed, 1 xpassed`, `mypy` clean over 401 source files and 9 web console files, 0 convention breaches, 250 documentation contract pages, web console `511 passed`). Merging into `origin/main` (`74f17355`) has mechanical conflicts only (`test_ci_workflow.py`, `review-partner-loop.md`, and `maintenance/CURRENT-STATUS.md`). Once `4PR-12-release-0.3.1` merges into `main`, tag `4a52d1b661d94034b0cd35539c0610d037c4737e` as `v0.3.1-rc8` and verify `project wrap` and nested Git submodules in real life on the downloaded `v0.3.1-rc8` executable.
 
 ## RC7 published — 2026-12-08
 
