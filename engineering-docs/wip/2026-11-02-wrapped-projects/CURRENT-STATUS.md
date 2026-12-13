@@ -4,17 +4,17 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: active; PR1 (#333) complete and accepted by the owner 2026-11-03, awaiting merge; the project-capabilities design is handed to workflow-improvements by mail
+State: paused 2026-12-13. Implementation #104 stacked on design #103. Pair Review #105 merged. Awaiting owner integration.
 
-Definition read: WORKFLOW.md@d2ccbbe43dfa, WORKFLOW-LOCAL.md@65501b3407db
+Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-wrapped-projects/wrap`, forked from `origin/main` at 31d44fa473a8
+Branch association: `ws-wrapped-projects/nested-git` from #103 at 4b2d8774, based on `origin/release-0.3.1` at 93ee6c1c. The original wrap branch merged in #333.
 
-Integration target: `main`
+Integration target: `release-0.3.1` for the two owner-directed slices, then release propagation to `main` by maintenance.
 
-Delivery method: pull request, merge commit, under the Pair Review Loop with Codex as the review partner; PR1.1 (#334) merged 2026-11-02
+Delivery method: Two pull requests with Pair Review. The human merges each release PR.
 
-Requirements: R-CONFIG-001, R-SCOPE-001; a new requirement for the wrapped-project shape is a deliverable
+Requirements: R-CONFIG-001, R-SCOPE-001, R-WRAP-001 and R-PRODUCT-002.
 
 Work order: [wrapped projects](../../work-orders/2026-11-02-wrapped-projects.md), issued 2026-11-02 by the owner and accepted as this workstream's goal
 
@@ -93,29 +93,145 @@ with the user (amendment 7). The four questions put to the owner for that note: 
 for the two kinds of capability; whether `browse` is the project's or the IDE's; whether `manage`
 is these records or the workflow definition; whether the proving run's evidence is kept.
 
+**2026-11-03, integrated.** The owner merged PR1 (#333) into `main` at b3f10b7d. `main` now carries
+the `[sources]` declaration, `project wrap`, the user page, the CLI reference, R-WRAP-001 and the
+R-CONFIG-001 section. The branch was fast-forwarded to the merge; CI's *Tests and coverage* on the
+merge commit succeeded (run 41555871687), the clean-environment evidence the capsule's own gate
+could not give.
+
+**2026-11-03, the JDK is a component.** The owner withdrew the second JDK in the base: the base
+would grow with every project's toolchain. A JDK line is a provider of the `java` capability, a
+component from the Adoptium channel, pinned in the lock, materialized per checkout, its
+environment from its runtime template, chosen with `config require 'java>=17'` and
+`config recommend java temurin-17`. Work order amendment 8. The `--java` option and the
+`[sources]` `java` key go in slice 2; the guidance then needs no export line, since the
+capsule's session already carries the right Java.
+The owner added Gradle as a component the same day (amendment 10): a `gradle` capability and a
+`gradle` component from the Gradle distribution channel, for projects without a wrapper, the IDE's
+Gradle and the terminal.
+
 ## Next Resumable Task
 
-1. Done: the final gate on PR1 (#333) at 0a131d69, 2711 passed and the same 18 capsule-specific
-   failures as before, is on the PR; PR1 is the owner's to merge. The showcase wrapper is
+Verify the state of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103)
+and [#104](https://github.com/mycodespace-ai/devcapsule/pull/104) before resuming.
+The owner merges the design first. Ensure #104 targets release-0.3.1 after
+that merge, rerun relevant checks on any changed base, then the owner
+merges #104. Verify the website link after propagation to main. Follow
+the acceptance list in the work order on the release candidate. The
+Temurin and Gradle showcase follows the two release slices.
+
+## 2026-12-13 — Implementation Pair Review
+
+Round 1, Gemini 4 Carbon Antigravity reviewed GPT-6.3 Astra Codex's
+b0baf35f on #104. The [review PR](https://github.com/mycodespace-ai/devcapsule/pull/105)
+at ffc9fa9a proved additional cases with real Git. It rejects sibling
+detours, duplicate databases, quoted alternates and extra Docker mount
+collisions. It verifies the root before reading an origin, reloads the
+manifest after migration, keeps other items available on refusal and
+handles an incomplete website mapping in CI. The reviewer reported 180
+focused unit and 143 integration passes, a clean build with 3,853 unit
+passes, one expected failure, one unexpected pass and 511 web console
+passes. The implementor assessed the diff on #105 and merged it as
+b4da861d. No further round. See #104 for final build and integration counts.
+
+A clean recursive clone of b0baf35f without SSH credentials fetched the
+original website pin. A built launcher with a pseudo-terminal and a Docker
+stand-in exercised preview, batch warning, cancellation, confirmation,
+unchanged index and suppressed repeat warning. These checks complement the
+rootless fixture below. Neither release PR was merged by the agent.
+
+## 2026-12-13 — Implementation
+
+The owner directed us to proceed while #103 awaits merge. Keep its reviewed
+head as the comparison base. The release still excludes development main.
+Native wrap, two-leaf launch, runtime coordinates, launch-time repair and
+private or shared rawlinks exceptions are implemented. The public website
+mapping keeps the original pin. CI also supports the historical unmapped pin.
+The original wrap tests moved to integration and unit suites.
+
+52 wrap and nested Git integration tests passed. A disposable rootless Docker
+fixture ran twice at UID 1000 with a built local PEX, the planned working
+and Git binds, nested user files and host daemon translation. At L3 and L4
+Git worked, an L4 commit reached ancestor status, and parent work and Git
+files were absent. Project info and config show found the nested root.
+This used a terminal image and a fixture harness. Full GUI, rootful Docker,
+downloaded candidate and merged GitHub link acceptance remain outstanding.
+Website tests passed (23) and the site built (254 pages, 21,029 links).
+
+## 2026-12-13 — Nested Git support
+
+Design at 1b18b1d6. GPT-6.3 Astra Codex opened #103 against release-0.3.1.
+The full gate passed with 3,790 unit passes, one expected failure, one
+unexpected pass, 250 content pages, PEX smoke and 511 web console passes.
+Clear inherited DEVCAPSULE_NESTED_USER, DEVCAPSULE_CONTAINER_NAME,
+DEVCAPSULE_RECURSIVE_E2E and DOCKER_HOST only for the test process.
+The first run inherited rootless launch state and had 233 failures.
+One remained when the home path for pytest matched a simulated bind.
+The brief gives the passing invocation. The measured scratch fit in /tmp.
+The usual /opt/devcapsule-gate directory is unavailable in this capsule.
+
+The owner selected wrapped-projects, native Git layout, the two mounts,
+website repair and a transitional interactive prompt without new CLI syntax.
+Preserve the wrapper CLI's recorded-E2E skill installation for both agent
+directories and existing customizations (presentations notice of 2026-11-17).
+
+Use the current release tip for these PRs. Main at 74f17355 carries
+development changes outside the release. The definition differs only by
+the version stamp. The release direction in topic 11.2 controls over routine
+main synchronization. No merging development changes into this release.
+The live record supplied the missing November handoff in this checkout.
+
+Design and brief pushed at d99149c9 after 3,790 unit passes. Antigravity
+reported `gemini-4-carbon-high` and completed source reads. It exited 3
+after step 34 with HTTP 404, “Requested entity was not found”,
+`retryable: false`, error ID `27757037-0ca2-46b3-8f8b-cb6cde549f4c-34`.
+That attempt delivered no report or changes. The owner then ran Gemini
+independently and supplied the read-only review of cac875a9. No partner
+commit existed. Under topic 9.11.4 there was no empty review PR. The
+implementor assessed F1–F7 on #103 and applied the corrections there.
+The owner chose disclosure of verified metadata and preservation of custom
+paths on 2026-12-13. See the assessment below. Use a separate clone at the
+website pin in the reviewer checkout until the mapping ships.
+
+## Previous work and queued showcase
+
+1. Done: PR1 (#333) merged into `main` at b3f10b7d on 2026-11-03. The showcase wrapper is
    regenerated with the final `wrap` and pushed (58d9219).
 2. Done: the owner accepted PR1 as it stands on 2026-11-03 and ruled that the project-capabilities
    design is an AI-workflow issue; it went to `workflow-improvements` by mail the same day
    (`2026-11-03-wrapped-projects-project-capabilities.md`). No operations slice here until the
    definition speaks and a work order comes back.
-3. Slice 2, at the owner's go at the second stopping point: Temurin 17 in the base under the
-   stable names, the session environment from the settled facts, the acceptance run.
+3. Slice 2, PR2 with its Codex review: a `temurin` component in the catalog with the 17 line
+   (Adoptium release channel, checksums, the runtime template exporting `JAVA_HOME` and `PATH`);
+   `java` resolvable to it through the existing provider recommendation; a `gradle` capability
+   and a `gradle` component from the Gradle distribution channel, on `PATH` in the capsule
+   (amendment 10); `--java` and the `[sources]` `java` key removed, the guidance's export line
+   with them; the showcase wrapper re-declared with `config require 'java>=17' gradle` and
+   `config recommend java temurin-17`; the
+   acceptance run of the work order inside a capsule: `./gradlew build -x spotlessCheck` in the
+   wrapped source from the IDE terminal and by an agent told only to build. Starts on a fresh
+   `ws-wrapped-projects/temurin-component` branch from `main`.
 
 ## Open Threads
 
-- The release target is the owner's to fix at the first stopping point.
-- `project-management` has four items waiting in its mailbox from 2026-10-31; this session
-  left them untaken because the owner directed it to open this workstream instead.
-- The owner's checkout carries an uncommitted 0.3.0 migration of the dogfood manifest and lock
-  (schema 2) and an IDE module file change; they are not this workstream's and travel
-  uncommitted.
+- Awaiting the human — the owner merges #103 then #104 into release-0.3.1.
+- Review proposals left open — consider custom HTTPS ports and leading-dot
+  repository names if needed. Manual .gitmodules edits remain available.
+  Retire the legacy host-daemon test file when working on that suite.
+  Translation of both binds is covered by the new integration fixture.
+- Weighed and resolved — disclose verified writable metadata without a
+  separate grant. Preserve or refuse custom paths. No new CLI surface.
+- Deliberately not preserved — the owner's review file stays outside Git.
+  The assessment preserves the findings. The original checkout retains
+  its unrelated lock change and spike-test.
 
 ## Document Index
 
+- [Implementation review brief](evidence/2026-12-13-nested-git-implementation-review.md).
+- [Assessment of Gemini’s seven findings](evidence/2026-12-13-nested-git-design-assessment.md).
+- [Design review brief for #103](evidence/2026-12-13-nested-git-design-review.md).
+
+- [Nested Git submodules and raw gitlink migration](../../work-orders/2026-12-13-nested-git-submodules.md), the 0.3.1 design and work order.
 - [the work order](../../work-orders/2026-11-02-wrapped-projects.md): read first.
 - [the wrapped-source design](2026-11-02-design-wrapped-source.md): the manifest shape, the JDK mechanism, the IDE rule, the detection rules; ruled 2026-11-02.
 - [evidence/2026-11-02-pr1-brief-codex.md](evidence/2026-11-02-pr1-brief-codex.md): the review brief of PR1; open when reading PR1.1.
