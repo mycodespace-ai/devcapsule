@@ -29,10 +29,31 @@ On `release-0.3.1` at `4a52d1b661d94034b0cd35539c0610d037c4737e`, after the owne
 - **Pre-candidate integration:** `nox -s integration` (with `DEVCAPSULE_NESTED_USER` unset) passed on `4a52d1b661d94034b0cd35539c0610d037c4737e`: **`638 passed, 18 skipped in 202.25s`**, including live Docker `test_all_supported_components_instantiate_live_capsule`, `test_wrap.py` (26), `test_nested_git.py` (38), `test_ci_workflow.py` (79), and `test_project_config_cli.py` (81). Recorded in [test-runs.json](../../releases/v0.3.1/test-runs.json), [the release overview](../../releases/v0.3.1/README.md), and [changelog.md](../../releases/v0.3.1/changelog.md).
 - **Full gate on the preflight tree:** `nox -s build` passed: `3,853 passed, 680 deselected, 1 xfailed, 1 xpassed` in `98.56s`; `mypy` clean over `401` source files and `9` web console files; `0` convention breaches; `config_syntax_diagram.py --check` clean; CLI and `devcapsule-local.pex` smoke passed; documentation contract passed across `250` pages; web console `511 passed`.
 - **Main propagation check:** `git merge-tree` against `origin/main` (`74f17355`) shows mechanical conflicts only (`devcapsule-src/tests/integration/test_ci_workflow.py` from `a080b05a` vs PR #104, `engineering-docs/development/review-partner-loop.md` table rows from PR #101 vs PR #104, and adjacent status entries in this file from PRs #100/#101), while `.github/workflows/website.yml` auto-merges cleanly.
-- **Awaiting the human:** reconciliation authorization or GitHub UI resolution and merge of `4PR-12-release-0.3.1` into `main`.
+- **Awaiting the human:** merge of [PR #107](https://github.com/mycodespace-ai/devcapsule/pull/107) (`4PR-12-release-0.3.1`) into `main`.
 - Planned next step: after `4PR-12-release-0.3.1` merges into `main`, fetch `origin/main`, verify `scripts/release-protocol.py v0.3.1-rc8`, tag `4a52d1b661d94034b0cd35539c0610d037c4737e` as `v0.3.1-rc8`, push the tag, download and checksum-verify `devcapsule.pex`, and run real-life `project wrap` and nested Git submodule tests with the downloaded `v0.3.1-rc8` executable.
 
 
+## Blog entry on the grammar of `project config`, with Pair Review — 2026-12-13
+
+On `ws-maintenance/blog-config-grammar`, from `main` at `9f986636`. The owner asked for a blog entry reviewing PRs #92 to #98 and its publication against `main`.
+
+- **Delivered:** `engineering-docs/blog/2026-12-13-one-grammar-instead-of-seven.md`, in [PR #101](https://github.com/mycodespace-ai/devcapsule/pull/101). The owner reviewed the draft and released it; `draft: true` is removed.
+- **Pair Review, PR101.1:** Antigravity with Gemini 4 Carbon (`gemini-4-carbon-high`, high effort), on the owner's direction, for clarity and for language that does not read as model output. Delivered [PR #102](https://github.com/mycodespace-ai/devcapsule/pull/102) in 13 minutes. Accepted at `c97d1d15` without a round. The reviewer found one error of the draft: the 14-test removal `7a92a61c` shipped in #96, not #98. The implementor corrected three overstatements of the review after the merge.
+- **Second check, at the owner's request:** Claude Code with Claude Fable 5.2 compared the entry with the sources and edited its language. Corrected: the 211 s integration run belongs to the gate after review #93, not to slice 1 before review; the lede's "roughly 170 integration tests" had no source; no record says that the owner directed #98 or the 14-test commit to go without review; the note proposed `Lit`, not `Flag`; the console's scope check and the diagram read `CONFIG` only; five of the seven places read the grammar, not all seven. Added the `authorize ACCESS none --recommended` change to the list for users.
+- **Proposals not implemented, from PR #102:** embed the syntax diagram next to the `_IDE` example; show one `config ide --help` block with its `forms:` section.
+- **Awaiting the human:** the merge of PR #101 into `main`.
+
+
+## Components: our promise to the developer, and what stands behind it — 2026-12-10
+
+On `ws-maintenance/compatibility-feed-note`. The draft of 2026-12-09 about the feed's hosting became [a decision in two parts](2026-12-09-decision-components-promise-and-published-information.md) in the session with the owner. Part 1 starts from what the user is promised. Its section 2 lists the owner's twelve rulings; the details around them were written by the author on the owner's instruction to finish the specification, and stand until the owner changes them.
+
+- **Owner, on components:** a component is software that helps a developer in their codebase, that DevCapsule knows how to install and that works in a capsule; it unpacks into a directory or is a single file, with no system package installer; each definition carries a minimal check command, run in our lab across the base and the components, with an agent-driven effort for IDEs and no regression suite for anything; users report problems through a command that prepares a GitHub report, a backend validates them and the validated ones are distributed; we distribute security advisories; a tool with no identifiable source of security data is not a public component, though a team may keep it privately; base images and images built on demand carry a standard bill of materials; upgrading an environment is trivial by 1.0; by 1.0 a team keeps its own information base on its components.
+- **Owner, on the address:** the feed's home is the organization's Pages site: the website repository becomes `mycodespace-ai/mycodespace-ai.github.io` and a repository `mycodespace-ai/status` serves the feed at the address the launchers already ask, so `FEED_URL` and the executable do not change; 0.3.1 ships without waiting for the live feed, and its notes say so; 0.3.0 keeps a `compatibility-v1.json` at the address it asks, so `ccozianu/devcapsule` is not archived; the website's promotion rule needs no exception.
+- **Checked, 2026-12-09:** the address still returns 404; the host can serve no redirect; the earlier repository's schedule still refreshes the feed 0.3.0 reads; this repository's feed branch is current but generated at irregular hours, with no commit on 2026-12-01, cause unknown.
+- **Open:** the signed published file that names software to fetch, which upgrading on the day of a security notice requires; whether our lab may run the tools with per-user terms; the standard for the bill of materials; an ARM machine for the lab; who validates reports; for the address, the owner's confirmation of the push with a deploy key and of the rename's order.
+- **Not done:** nothing is implemented. No workflow, test, requirement, user document or repository is changed. Nothing of Part 1 enters 0.3.1.
+- Planned next step: a decision record under `engineering-docs/decisions/product/` for Part 1 and its mail to `project-management`; the audit of the 14 components against the entry rules; for Part 2, the `component-status.yml` slice and the mail to `website` once the owner confirms the mechanism.
 ## Grammar of `project config` as data, slice 3 — 2026-12-09
 
 On `ws-maintenance/config-grammar-advanced`, from `ws-maintenance/config-grammar`. The owner's ruling of 2026-12-09: "let's finish project config, it should all be folded into ebnf". The owner merged [PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92), slices 1 and 2, into `release-0.3.1` at `3329b410` at 08:16 UTC, while this slice was in review; [PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96) now targets `release-0.3.1`.
@@ -735,6 +756,45 @@ Main PR final hosted checks passed. Local integration after presentations:
 158 passed, 13 skipped; the two local gid-0 unit failures remain disclosed.
 See the release overview for final acceptance obligations and the bug tally.
 
+## Main propagation with version preservation — historical RC3 pre-merge checkpoint, 2026-11-17
+
+The owner approved the requested exception to Release Policy rule 8:
+"Yes, please prepare the push of changes to main without changing main's
+version." The integration copy may carry the preservation commit; this does
+not authorize an agent merge into main or a change to release version 0.3.1.
+
+Fetched canonical refs: main `dac6b9d4`, release `918f9fc7`. Both presentations
+PR #43 (`c8b56a07`) and integration correction PR #48 (`918f9fc7`) are merged.
+The release tip is the parent of `4PR-6-release-0.3.1`; no main synchronization
+is performed on the release branch. Main's workflow text differs only in its
+version; retain the existing definition, not a workflow refresh.
+
+The integration copy preserves `0.3.2.dev0` with the supported bump command,
+including both workflow stamps, while retaining the presentation package-data
+addition to pyproject.toml. It preserves main's docs manifest, the three
+main-only documents and their blog/index entries. Release source and runtime
+changes, including SSH proxy and presentation tools, otherwise stay intact.
+[PR #49](https://github.com/mycodespace-ai/devcapsule/pull/49) targets main;
+inspect its hosted checks before the human merge.
+Then fetch, verify main ancestry and contents, return to the release branch,
+and tag the release commit as rc3 under the owner's existing authorization.
+Never tag the integration copy or main's merge tip.
+
+Pre-push validation of the integration copy: clean prospective main merge
+produces exactly the branch tree; main version/stamps, manifest and all three
+preserved documents match main, and presentation package data and index entries
+are present. Required local build: version and syntax pass, mypy 360 files,
+conventions 0 breaches; unit suite 3367 passed, two inherited gid-0 failures,
+1 skipped, 194 deselected, 1 xfailed, 1 xpassed. Full local build is not green.
+The remaining sessions pass: CLI/PEX smoke, docs contract 251 pages (devel
+0.3.2.dev0), console 474 tests. Integration retry against the rebuilt PEX:
+158 passed, 13 skipped in 62.11 s. The first integration attempt exhausted
+/var/tmp; /opt was read-only; neither failed setup run counts as validation.
+The successful run used verified writable disk-backed /home/devcapsule/rc3i.
+Logs are disposable scratch under /var/tmp/rc3-main. No containers launched.
+The main PR's hosted checks must pass; the two local failures stay disclosed.
+
+
 ## RC3 preparation and accepted intake — 2026-11-17
 
 Preflight correction slice, based on release `bf4fa1f0`: the print-command
@@ -749,8 +809,8 @@ build passes version/syntax, mypy (351 files), conventions (0 breaches), then
 stops with 3320 passing unit tests and the same two inherited gid-0 failures
 (1 skipped, 191 deselected, 1 xfailed, 1 xpassed, 87.12 s). Later build steps
 were not reached in this run. No product behavior or legacy unit test is changed. This does not waive the
-two rootless-local legacy unit failures. Deliver through a PR into the release;
-the human merges before main propagation and the candidate tag.
+two rootless-local legacy unit failures. Delivered through PR #48, now merged
+into the release at `918f9fc7`; its hosted checks passed.
 
 The owner completed all 18 project-management intake decisions, then selected
 maintenance to cut rc3 and tally the work left for 0.3.1. Project-management is
@@ -767,18 +827,13 @@ Current release facts and remaining work are maintained in
 `tests/test_recursive_orchestrator.py`; 1 skipped, 191 deselected, 1 xfailed,
 1 xpassed. The full output is reproducible scratch at
 `/var/tmp/rc3-preflight/unit.log`, not release acceptance evidence. PR #47's
-hosted checks passed; PR #43 is open, clean and its hosted checks passed.
+hosted checks passed; PR #43 also passed hosted checks and is now merged.
 
-An automatic merge into main would reset its three version declarations,
-add the release-only `docs/versions.yaml` override and delete three main-only
-documents. A nine-file preservation patch is prepared outside Git at
-`/var/tmp/rc3-preflight/main-preservation.patch`; no ref or tag points at it.
-It restores main's `0.3.2.dev0`, documentation manifest, blog audit, Mac testing
-note, test-improvements work order, and their index entries, retaining the
-SSH proxy additions. The owner was asked whether the main PR copy may carry
-this preservation commit: Release Policy rule 8 otherwise says to commit
-nothing to that copy. No exception has been presumed. The human still merges.
-Regenerate the patch against current refs if either moves.
+The main-preservation constraint is implemented on the integration copy under
+the explicit owner exception recorded above. The earlier scratch patch is
+superseded: presentations added package-data settings since it was prepared,
+so restoring the old whole pyproject.toml would discard shipped functionality.
+Only its authored version was changed by the bump command.
 
 Eight mails were received at `579d0e6a`; their full bodies remain in that
 commit. All are acknowledged in the disposition log with these obligations:
@@ -787,7 +842,7 @@ commit. All are acknowledged in the disposition log with these obligations:
   release. The earlier rootless propagation request is satisfied by PR #42
   on main and PR #38/#39 on the release; preserve the owner's closure.
 - Presentations PR #43 is an owner-directed 0.3.1 dependency, reviewed and
-  awaiting the human merge. Maintenance integrates the delivered slice;
+  merged at `c8b56a07`. Maintenance integrates the delivered slice;
   it does not duplicate presentations implementation.
 - The upgrade experience is mandatory in the first release after 0.3.1,
   whether called 0.3.2 or 0.4.0. Carry this obligation into the next cut;
@@ -6820,6 +6875,8 @@ Earlier open-thread history (read against the current scope above):
   release documents and bug records.
 
 ## Workstream Document Index
+
+- [Components: our promise to the developer, and what stands behind it](2026-12-09-decision-components-promise-and-published-information.md): decision of 2026-12-10 in two parts: what a component is and what we tell users about one; the address our feed is served from.
 
 - [The `project config` command line](2026-12-02-project-config-command-line.md): the grammar of 2026-12-02, its mapping, decisions and judgments; the [design consultation brief](evidence/2026-12-02-config-cli/design-consult-brief.md) and [report](evidence/2026-12-02-config-cli/design-consult-report.md). [PR84.1 Codex review brief](evidence/2026-12-02-config-cli/review-brief.md).
 
