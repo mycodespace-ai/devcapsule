@@ -6,7 +6,7 @@ Start date: 2026-11-02
 
 State: active 2026-12-13. The owner put nested Git support ahead of the Temurin showcase for 0.3.1.
 
-Definition read: WORKFLOW.md@d2ccbbe43dfa, WORKFLOW-LOCAL.md@65501b3407db
+Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
 Branch association: `ws-wrapped-projects/nested-git-design` from `origin/release-0.3.1` at 93ee6c1c. The original wrap branch merged in #333.
 
