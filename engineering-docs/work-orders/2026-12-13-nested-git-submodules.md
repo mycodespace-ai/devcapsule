@@ -19,7 +19,7 @@ digraph work {
 **Work order for wrapped-projects, 2026-12-13.** The owner assigned all three
 outcomes to 0.3.1. This document replaces the external draft. It amends the
 storage rule in [the original order](2026-11-02-wrapped-projects.md) for this
-slice. It describes intended behavior. The first PR delivers the design.
+slice. [D-0018](../decisions/product/d-0018-native-git-submodule-layout.md) records the owner’s decision. This order describes intended behavior. The first PR delivers the design.
 The second delivers the software, repository repair, requirements, user
 guidance and acceptance evidence. Each gets its own Pair Review.
 
@@ -162,7 +162,9 @@ recursive clone in a different directory after preserving local work.
 Never prescribe deleting alternates or assume `absorbgitdirs` repairs an
 already absorbed repository.
 
-The second bind permits writes to Git objects, configuration and hooks that
+The following approval mechanism is a design proposal. [D-0012](../decisions/product/d-0012-host-access-asked-only-when-recommended.md)
+continues to govern optional host capabilities. Here a working Git checkout
+requires its database. The second bind permits writes to Git objects, configuration and hooks that
 the host may later use. Show the exact source, destination and write access
 in the launch review. Require checkout-local approval for a newly discovered
 external Git directory, tied to the verified checkout and resolved pair.
@@ -276,7 +278,8 @@ proves availability to a particular collaborator.
 
 ### Remembering intent
 
-Use the existing external checkout record for a local exception and tracked
+Use the existing external checkout settings location for a local exception
+and tracked
 `.devcapsule/devcapsule.toml` for a shared one. Store a path relative to
 the owning project in a quoted TOML key. For example:
 
@@ -292,7 +295,9 @@ Match exactly one normalized relative path with no traversal, aliases or
 patterns. Read either scope as acknowledgment for that path alone. Never
 suppress malformed registrations, conflicts or mount errors. A stale
 exception for a registered or removed link has no effect. Document removal
-of the table to ask again. Keep these preferences out of capability locks,
+of the table to ask again. Verify older readers can still load the checkout. If they reject unknown
+keys, keep the local table in a dedicated adjacent TOML file owned by the
+checkout. Keep these preferences out of capability locks,
 runtime identity and access grants. Do not add a separate YAML file.
 
 ## 4. Repair this repository
