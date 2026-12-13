@@ -85,10 +85,16 @@ Checked against main `74f17355` and release `93ee6c1c`. Both carry the same
 ## 1. Preserve the wrapper and its sources
 
 Keep URL and path validation, including symlink checks, ahead of writes.
-Use the registered path even if the subsection name differs. For a new source,
-let Git add and stage the mapping and gitlink together. For a matching
-registration, keep the initialized source or initialize a missing checkout
-at its recorded commit. Remove the relocation and configuration rewrite.
+Inspect all index stages by exact path before branching on directory
+existence. Reject unresolved conflicts and report an unregistered
+mode-160000 entry even if its directory is absent. Match registrations
+by path even when the subsection name differs. For a new source let
+Git add and stage the mapping and gitlink together. For a matching
+registration, keep the initialized source. For a missing checkout use
+`git submodule update --init -- <path>` at the recorded commit. Retain
+that direct-child scope for unattended recovery. Fetching transitive
+repositories is a separate, explicit developer action.
+Remove the relocation and configuration rewrite.
 Do not absorb, de-absorb or rewrite descendants. Keep local changes, detached
 heads and existing Git directories intact. Repeating the operation must
 leave an initialized clean source clean. Preserve recovery after interruption.
@@ -98,8 +104,10 @@ specific diagnostic. An unmapped link in a configured wrapper can be reviewed
 at the next interactive launch. Otherwise explain how to supply a mapping in
 `.gitmodules` before retrying. Never infer a new wrap from an unregistered
 directory. Preserve generated guidance, customizations, and the automatic
-recorded-E2E skill installation outside foreign trees. Teach users to initialize
-nested dependencies recursively.
+recorded-E2E skill installation outside foreign trees. Update `ProjectWrapCommand.help` and the wrap module description
+to remove the embedding promise. In both `render_agents` and `render_readme`
+teach users to review dependency URLs before running
+`git submodule update --init --recursive` on an existing clone.
 
 ## 2. Plan the smallest sufficient mounts
 
@@ -127,7 +135,7 @@ database. A pointer alone cannot distinguish the two.
 
 ### Admission on the host
 
-Before Docker creation or reuse, resolve the selected real project root W.
+Before each Docker launch, resolve the selected real project root W.
 Inspection is read-only. Never fetch, initialize missing descendants, run
 project scripts or follow arbitrary directory links to discover repositories.
 Use Git's tracked gitlinks and exact paths, with NUL-safe parsing. Bound
@@ -138,7 +146,7 @@ silently fall through to a parent repository.
 
 | Observed state | Plan |
 | --- | --- |
-| No root Git marker, or a real self-contained Git directory | Keep the current single project bind. Check known child pointers before promising nested Git access. |
+| No root Git marker, or a real self-contained Git directory | Use one project bind after validating initialized descendants. A plain folder needs no Git inspection outside its root. |
 | Relative pointer with all required data inside W | Keep one bind if both directions resolve inside it. |
 | Proven absorbed root with an external Git directory G | Bind W and exactly G after the checks below. |
 | Child needs a third external location | Refuse that layout. Explain which child needs independent metadata. |
@@ -155,6 +163,21 @@ proof, ancestor databases, siblings, symlink redirection, path overlap,
 unexpected nested mounts and escapes. A project-supplied path, matching
 basename, arbitrary common ancestor or rawlink exception proves nothing.
 
+Treat the entire parent mapping as untrusted. Parse names and paths as
+relative components before joining. Reject leading slashes, empty segments,
+`.`, `..`, and symlinks on the way to or under `modules/`. A legitimate
+name can have several components. Require strict containment beneath
+the parent's real modules directory. Never resolve a malicious name
+first and then use that result as evidence of ownership. Recheck before
+launch. A changed path invalidates the plan.
+
+Inspect only initialized, tracked descendants. Accept legacy embedded
+`.git/` directories inside W when self-contained. Their own embedded or
+absorbed children must resolve inside the planned binds. A broken pointer
+or escaping dependency in an initialized child refuses launch even under
+an ordinary root. Report the offending child and how to recover it.
+An unmapped pin alone is a migration finding, independent of this check.
+
 Check each admitted database and initialized descendant for `commondir`,
 alternate object stores and pointer dependencies. Reject unsupported layouts
 rather than adding binds for them. A safe fallback is a fresh independent
@@ -162,17 +185,20 @@ recursive clone in a different directory after preserving local work.
 Never prescribe deleting alternates or assume `absorbgitdirs` repairs an
 already absorbed repository.
 
-The following approval mechanism is a design proposal. [D-0012](../decisions/product/d-0012-host-access-asked-only-when-recommended.md)
-continues to govern optional host capabilities. Here a working Git checkout
-requires its database. The second bind permits writes to Git objects, configuration and hooks that
-the host may later use. Show the exact source, destination and write access
-in the launch review. Require checkout-local approval for a newly discovered
-external Git directory, tied to the verified checkout and resolved pair.
-Revalidate on every launch and invalidate approval on a changed pair.
-Use the existing required-answer behavior for missing authorization in
-batch mode. Project settings cannot approve host access. If the existing
-consent path cannot express this without new CLI syntax, stop for the owner.
-Keep this separate from the optional gitlink prompt in section 3.
+### What the developer sees
+
+On 2026-12-13 the owner chose disclosure after proof. The verified Git
+directory belongs to the selected repository, as an embedded `.git/` does.
+Before launch show its exact source, destination and write access in
+the launch summary, including in unattended runs. Writes can change Git
+objects, configuration and hooks the host may use later. A preview must
+show the same planned bind without launching.
+
+Do not ask a second authorization question or add a new flag, checkout
+grant, manifest recommendation or batch status-3 decision. Keep optional
+host capabilities under [D-0012](../decisions/product/d-0012-host-access-asked-only-when-recommended.md).
+Revalidate every launch. If proof fails, refuse the mount and launch.
+A prompt, project setting or prior successful launch cannot override this.
 
 ### Translation and launch
 
@@ -191,21 +217,52 @@ host-backed directories. Leave Git's environment and stored paths alone.
 
 A single typed plan carries the effective working path and optional metadata
 bind from [project planning](../../devcapsule-src/devcapsule/project.py)
-through launch, command preview, reuse checks, shell attach and IDE startup.
+through launch, command preview, runtime configuration and IDE startup.
 Keep identity, persistent home and IDE state keyed to the original project.
-Ordinary projects keep their exact configured destination. Treat the stored
-init default `/workspace/<slug>` as the anchor for absorbed projects. Show
-the effective leaf in the review. The schema stores no provenance for an
-explicit value equal to this default. For any other custom
-destination on an absorbed project, preserve it exactly if both directions
-and isolation permit it. Otherwise report the conflict before launch and
-explain how to use the default. Never silently reinterpret an explicit path.
+Ordinary projects keep their exact configured destination. For a two-bind
+launch, the owner chose to preserve custom paths. Use the following rules.
 
-Use the effective path for Docker's working directory, `PROJECT_PATH`,
-console and IDE arguments. Compare both sources, destinations, permissions
-and working directory when deciding reuse. Follow normal recreation rules
-on mismatch. Verify parent traversal and writable leaves under both Docker
-modes. Do not rely on presumed ownership of Docker-created directories.
+1. Recognize `/workspace/<project slug>` and the historical form
+   `/workspace/<12 lowercase hex digits>-<sanitized name>` as anchors A.
+   The historical digest belongs to the original host path. Do not
+   recompute it from a collaborator's clone. Match the entire component.
+   An explicit value equal to a default is indistinguishable in this schema.
+   Show the effective leaf in the launch summary.
+2. Otherwise treat the configured path C as the exact requested working
+   directory. Require the complete suffix `W.relative_to(H)`. Remove
+   that suffix to derive A. For example, `/team/code/L2/L3` yields
+   `/team/code`. Check the reverse path and both destinations as above.
+3. Refuse an incompatible suffix, a reserved anchor such as `/` for
+   `/L2/L3`, or any collision. Name the requested path and the compatible
+   default. Never silently relocate a custom path or edit the manifest.
+
+Validate A, the working destination and the metadata destination with
+`normalize_project_mount`. Reject commas, double quotes and control characters
+in both bind sources and destinations before Docker argument formatting.
+The Docker mount parser and the launcher's comma splitting must agree.
+When launching from another capsule, use
+[`translate_bind_sources`](../../devcapsule-src/devcapsule/host_daemon.py)
+for both binds. Check the translated source strings too. Refuse an
+untranslatable source before the daemon can create an empty directory.
+
+### The running capsule must find itself
+
+Keep the persistent manifest, resolution, and launcher root in their
+original coordinate system. Pass the effective leaf explicitly through
+`ProjectRunCommand._run` to each of the following consumers.
+
+- Use the leaf in launch options, Docker `--workdir`, `PROJECT_PATH`,
+  terminal and IDE startup, the console project root and `session_manifest`.
+- Feed it to [`project_runtime_plan`](../../devcapsule-src/devcapsule/project_runtime_plan.py)
+  for both user identities. A template must receive the leaf as its project path.
+- Pass it to [`LaunchConfiguration.capture`](../../devcapsule-src/devcapsule/runtime_configuration.py)
+  as `runtime-root` in `launch-context.json`. Inside the capsule,
+  `discover_project`, `for_project` and `RuntimeConfiguration.current`
+  must agree on that exact root. Preserve the host-side `launcher-root`.
+
+The release launcher uses `docker run --rm -i`. Each new invocation plans
+both binds from current facts. End a session and rerun `project run` to
+check persistence. This work adds no container lifecycle operations.
 
 ## 3. Migrate raw gitlinks at launch
 
@@ -221,9 +278,13 @@ Inspect the selected project's own index once during a normal
 Limit repair to the selected repository root. Do not edit a foreign source
 or ancestor. If a nested repository owns a problem, identify the owner
 and leave the repair there. Do not search the whole filesystem or contact
-remotes on every launch. Reuse the [elicitation engine](../../devcapsule-src/devcapsule/elicitation.py)
-for terminal input. Avoid a second prompt when launch preparation runs
-again after an upgrade. Reload configuration after accepted settings changes.
+remotes on launch. In `ProjectRunCommand._run`, run the optional dialogue
+once after required launch answers and the final post-upgrade selection,
+before capturing files for the running session. Keep it outside
+`prepare_launch`, which can run twice. Give the dialogue input and output
+streams. Read EOF as deferral at every question. The mandatory-answer
+path in `Elicitor` treats EOF as missing. Reload affected settings after
+an accepted write without repeating questions or losing launch overrides.
 
 For each unresolved path in stable order, show the consequence and proposed
 action. For several findings, show the count and let the user defer the
@@ -250,12 +311,16 @@ Choice [4]:
   `--force` implies consent. Omit the prompt when nothing needs attention.
 - A missing checkout or remote still permits an explicitly supplied URL.
   Use only the child's own origin as a suggestion. Never use an inherited
-  parent remote. For known public GitHub projects prefer canonical HTTPS.
-  Never print or store embedded credentials. Never silently publish a
-  developer's fork, private host, local path or URL rewrite. Accept an
-  explicit, reviewed portable URL. Reject unsafe schemes, remote helpers,
-  options, control characters, secrets and ambiguous paths. Offer deferral
-  when a safe suggestion or a usable URL is unavailable.
+  parent remote. For `git@github.com:OWNER/REPO.git` or
+  `ssh://git@github.com/OWNER/REPO.git`, offer
+  `https://github.com/OWNER/REPO.git` after validating exactly those
+  host and path components. This offline spelling change proves neither
+  visibility nor ownership. Do not query GitHub during discovery.
+  Let the user edit or replace the suggestion before preview, including
+  when their origin is a fork. Keep the child's own remote unchanged.
+  Never print credentials or guess a public URL for another host.
+  Reject local paths, secrets, unsafe schemes, remote helpers, options,
+  control characters and ambiguous inputs. Leave deferral available.
 
 ### Repair means restoring the mapping
 
@@ -278,10 +343,13 @@ proves availability to a particular collaborator.
 
 ### Remembering intent
 
-Use the existing external checkout settings location for a local exception
-and tracked
-`.devcapsule/devcapsule.toml` for a shared one. Store a path relative to
-the owning project in a quoted TOML key. For example:
+Use a separate TOML file beside the selected checkout input. Append
+`.rawlinks.toml` to its full filename, including for named checkouts.
+For example, `devcapsule.checkout.toml.rawlinks.toml` belongs to the default
+checkout. This file must never match the checkout discovery glob.
+The [checkout reader](../../devcapsule-src/devcapsule/configuration/file_formats.py)
+rejects extra fields. Keep its file unchanged. Use the same table shape in
+tracked `.devcapsule/devcapsule.toml` for a project-wide choice.
 
 ```toml
 [rawlinks."engineering-docs/archive"]
@@ -289,16 +357,19 @@ reason = "The archive is provisioned separately for this project."
 ```
 
 Require a nonempty shared reason. Offer a default explanation for a private
-acknowledgment. Preview a shared edit and confirm before writing. Route
-writes through the configuration layer. Preserve unrelated keys and comments.
+acknowledgment. Route writes through configuration storage. Preserve
+unrelated values and the leading comment block. The
+[manifest renderer](../../devcapsule-src/devcapsule/configuration/manifest_document.py)
+can reorder fields and drop internal comments. Show the complete diff
+and require explicit confirmation. Decline a shared edit on schema 1
+with guidance to use a private exception or defer. Never change schema
+as a side effect. Refuse malformed, linked or concurrently changed files.
 Match exactly one normalized relative path with no traversal, aliases or
 patterns. Read either scope as acknowledgment for that path alone. Never
 suppress malformed registrations, conflicts or mount errors. A stale
 exception for a registered or removed link has no effect. Document removal
-of the table to ask again. Verify older readers can still load the checkout. If they reject unknown
-keys, keep the local table in a dedicated adjacent TOML file owned by the
-checkout. Keep these preferences out of capability locks,
-runtime identity and access grants. Do not add a separate YAML file.
+of the table to ask again. Keep preferences out of capability locks, runtime identity and access grants.
+Verify older readers still load the checkout and preserve unrelated fields.
 
 ## 4. Repair this repository
 
@@ -308,12 +379,15 @@ with `https://github.com/mycodespace-ai/devcapsule-website.git`. Compare
 the mode and full object ID before and after against the actual PR base.
 Keep the existing pin, even if the website has advanced. Preserve the local
 checkout's remote. Match the contributor instructions and the
-[website helper](../../scripts/website.sh). Remove duplicated raw checkout
-logic in [tests](../../.github/workflows/tests.yml) and
-[website CI](../../.github/workflows/website.yml) where standard Git can
-fetch the exact revision. Preserve documentation refs, recursive dependencies,
-public access and publication restrictions. Check historic refs that still
-lack the mapping before removing fallback handling. Do not publish a site.
+[website helper](../../scripts/website.sh). Keep `id: fetch-website` in the
+[tests workflow](../../.github/workflows/tests.yml) (`docs-build`) and
+[website workflow](../../.github/workflows/website.yml) (`build`, `candidate`).
+Use standard recursive initialization for a mapped pin. For historical
+refs with no mapping retain the explicit HTTPS fetch of the exact gitlink
+SHA and recursive initialization. Inspect the checked-out ref, including
+`inputs.checkout_ref`. Never turn a mapped checkout failure into a silent
+fallback. Preserve sibling modules, SSH-to-HTTPS handling, documentation
+refs, public access and publication restrictions. Do not publish a site.
 
 ## 5. Evidence required before shipping
 
@@ -321,11 +395,21 @@ lack the mapping before removing fallback handling. Do not publish a site.
 | --- | --- |
 | Pure planning tests | One project bind for ordinary roots and L1. Exactly two for absorbed L2, L3 and L4. Both path directions, custom destinations, reserved paths, names unlike paths, spaces and sibling collisions covered. |
 | Real Git integration | Create L4 first, then L3 and L2, and wrap L2 from L1. Commit and clone recursively in a clean home. Restrict local transport permission to fixtures. Rerun wrap twice on clean and dirty clones. Verify every pointer, pin, staged entry, skill and foreign tree. Test embedded legacy sources too. |
-| Isolation and refusal | Include sibling, parent and grandparent marker files and objects. Reject forged pointers, symlinks, shared worktrees, external alternates, absolute or inconsistent reverse paths, missing metadata and changed approvals. No extra mounts or writes on refusal. |
-| Launch and reuse | Inspect the actual bind list and working directory. Exercise shell, IDE, agent and command preview. Repeat with rootless Docker, stop/start and recreation. Verify no parent files or parent Git database are reachable through project binds. Verify write ownership from both sides. |
+| Isolation and refusal | Include sibling, parent and grandparent marker files and objects. Reject forged pointers, symlinks, shared worktrees, external alternates, absolute or inconsistent reverse paths, missing metadata and substituted targets after inspection. No extra mounts or writes on refusal. |
+| Repeated launches | Inspect actual binds, read-only rootfs and working directory. Verify traversal of synthetic parents and writable leaves under rootful and rootless nested-user Docker. Test a containerized launcher. End and relaunch. Check persistent IDE and home state, and replan after metadata changes. |
+| Runtime discovery | At L3 verify the terminal, IDE, agent, preview, session log and launch context agree. Run `devcapsule project info` and `devcapsule project config show` inside. Check decision lookup and the console. Probe isolation of ancestor working files and databases. |
 | Nested edits | In the L3 capsule run status, log and diff in L3 and L4. Commit in L4. Check L3 reports a new commit and ancestors report nested dirt under default Git settings. Parent pins stay unchanged until explicitly committed. Add a child in a disposable fixture and verify host Git still works. |
 | Migration dialogue | Cover every response, missing origin, credentials, malformed or dirty files, multiple paths, cancel, repeated launches, conflicting state, failed writes, interactive reload, batch and preview. Verify exact file diffs, untouched index, settings scope and no prompt after acknowledgment or repair. |
 | Collaborator experience | From a fresh clone without SSH credentials initialize website recursively, compare the pinned commit, run website checks and check clean status. Verify the hosting link on the merged ref before claiming that the reported 404 is gone. |
+
+Retire the entire legacy `devcapsule-src/tests/test_wrap.py` when replacing
+its embedding assertions. Preserve its coverage. Put pure planning and
+rendering cases in `tests/unit/devcapsule/test_wrap.py` and Git and CLI
+fixtures in `tests/integration/test_wrap.py`, including linked-worktree wrap
+behavior. Keep CLI imports, monkeypatches and real Git out of pure tests.
+Extend [the workflow integration test](../../devcapsule-src/tests/integration/test_ci_workflow.py)
+for both mapped and historical unmapped pins across all three jobs. Exercise
+a pin behind the branch tip with nested SSH dependencies.
 
 Follow [local validation](../../WORKFLOW-LOCAL.md#validation-commands).
 Use the full build gate for both PRs. Put subprocess cases in integration,

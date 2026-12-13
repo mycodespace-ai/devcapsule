@@ -4,7 +4,7 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: blocked 2026-12-13. Antigravity returned a non-retryable HTTP 404 in design review. Resume with owner direction and a working Gemini review session.
+State: active 2026-12-13. Owner-supplied Gemini review assessed on #103. The owner chose disclosure and exact custom paths.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -112,10 +112,11 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-After the owner clears the reviewer blocker, recreate the clean review worktree
-from the PR head and complete the Gemini 4 Carbon High Pair Review of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103). Implementation gets
-a separate Pair Review after design review. The previous next task follows
-the two release slices.
+Finish validation of the revised design in [#103](https://github.com/mycodespace-ai/devcapsule/pull/103).
+Hand it to the owner for release integration. Implement the accepted
+order on a separate branch with a second Gemini 4 Carbon High Pair Review.
+Check the release ref and PR head before branching. The Temurin and Gradle
+showcase follows the two release slices.
 
 ## 2026-12-13 — Nested Git support
 
@@ -144,9 +145,13 @@ Design and brief pushed at d99149c9 after 3,790 unit passes. Antigravity
 reported `gemini-4-carbon-high` and completed source reads. It exited 3
 after step 34 with HTTP 404, “Requested entity was not found”,
 `retryable: false`, error ID `27757037-0ca2-46b3-8f8b-cb6cde549f4c-34`.
-No report, changes, review PR or implementation. Topic 9.11.10 stops the loop.
-Check the current remote head and CI before resuming. Use a separate clone
-of the website at the pin in the reviewer checkout until the mapping ships.
+That attempt delivered no report or changes. The owner then ran Gemini
+independently and supplied the read-only review of cac875a9. No partner
+commit existed. Under topic 9.11.4 there was no empty review PR. The
+implementor assessed F1–F7 on #103 and applied the corrections there.
+The owner chose disclosure of verified metadata and preservation of custom
+paths on 2026-12-13. See the assessment below. Use a separate clone at the
+website pin in the reviewer checkout until the mapping ships.
 
 ## Previous work and queued showcase
 
@@ -169,17 +174,16 @@ of the website at the pin in the reviewer checkout until the mapping ships.
 
 ## Open Threads
 
-- Awaiting the human — clear the Gemini service blocker or direct a new
-  review attempt. Do not start implementation before design review settles.
-- Weighed and unresolved — the proposed approval for writable Git metadata
-  and treatment of custom mounts still need independent review. The Temurin
-  and Gradle showcase stays queued behind this release work.
-- Deliberately not preserved — raw provider logs stay outside Git. Removed
-  the clean reviewer worktree. The design branch holds the adapted draft.
-  The original checkout retains its unrelated lock change and spike-test.
+- Awaiting the human — the owner merges #103 into release-0.3.1.
+- Weighed and resolved — disclose verified writable metadata without a
+  separate grant. Preserve or refuse custom paths. No new CLI surface.
+- Deliberately not preserved — the owner's review file stays outside Git.
+  The assessment preserves the findings. The original checkout retains
+  its unrelated lock change and spike-test.
 
 ## Document Index
 
+- [Assessment of Gemini’s seven findings](evidence/2026-12-13-nested-git-design-assessment.md).
 - [Design review brief for #103](evidence/2026-12-13-nested-git-design-review.md).
 
 - [Nested Git submodules and raw gitlink migration](../../work-orders/2026-12-13-nested-git-submodules.md), the 0.3.1 design and work order.
