@@ -242,8 +242,10 @@ def _run_git(env: dict[str, str], *arguments: str, cwd: Path) -> str:
 
 def _create_raw_website_gitlink_fixtures(
     tmp_path: Path,
+    *,
+    gitmodules_state: str = "empty",
 ) -> tuple[dict[str, str], Path, Path, Path, Path, str, str]:
-    """Create local git origins modeling a raw ``website`` gitlink with a nested SSH submodule."""
+    """Create local git origins modeling a ``website`` gitlink with a nested SSH submodule."""
     gitconfig = tmp_path / "gitconfig"
     env = {
         "PATH": os.environ["PATH"],
@@ -282,14 +284,21 @@ def _create_raw_website_gitlink_fixtures(
     _run_git(env, "git", "add", "package.json", cwd=website_origin)
     _run_git(env, "git", "commit", "-q", "-m", "advance main past pin", cwd=website_origin)
 
+    mapped = gitmodules_state == "mapped"
     parent_origin = tmp_path / "parent.git"
     parent_origin.mkdir()
     _run_git(env, "git", "init", "-q", "-b", "main", cwd=parent_origin)
     _run_git(env, "git", "config", "uploadpack.allowReachableSHA1InWant", "true", cwd=parent_origin)
-    (parent_origin / ".gitmodules").write_text("", encoding="utf-8")
+    registration = '[submodule "site"]\n path = website\n url = https://github.com/mycodespace-ai/devcapsule-website.git\n'
     (parent_origin / "README.md").write_text("# DevCapsule\n", encoding="utf-8")
     _run_git(env, "git", "update-index", "--add", "--cacheinfo", f"160000,{pinned_website_sha},website", cwd=parent_origin)
-    _run_git(env, "git", "add", ".gitmodules", "README.md", cwd=parent_origin)
+    if gitmodules_state != "absent":
+        partial_registration = '[submodule "site"]\n path = website\n'
+        content = registration if mapped else partial_registration if gitmodules_state == "url_missing" else ""
+        (parent_origin / ".gitmodules").write_text(content, encoding="utf-8")
+        _run_git(env, "git", "add", ".gitmodules", "README.md", cwd=parent_origin)
+    else:
+        _run_git(env, "git", "add", "README.md", cwd=parent_origin)
     _run_git(env, "git", "commit", "-q", "-m", "raw website gitlink", cwd=parent_origin)
     parent_sha = _run_git(env, "git", "rev-parse", "HEAD", cwd=parent_origin)
     _run_git(env, "git", "branch", "docs-0.3.0", cwd=parent_origin)
@@ -307,21 +316,24 @@ def _create_raw_website_gitlink_fixtures(
     (_WEBSITE_WORKFLOW, "build"),
     (_WEBSITE_WORKFLOW, "candidate"),
 ])
-def test_website_workflows_instantiate_a_raw_website_gitlink_recursively(
-    tmp_path: Path, workflow_path: Path, job: str,
+@pytest.mark.parametrize("gitmodules_state", ["mapped", "url_missing", "empty", "absent"])
+def test_website_workflows_instantiate_the_website_gitlink_recursively(
+    tmp_path: Path, workflow_path: Path, job: str, gitmodules_state: str,
 ) -> None:
-    """Precondition: a parent checkout whose ``website`` entry is a raw gitlink with no
-    ``.gitmodules`` mapping, pointing at a non-tip commit of ``devcapsule-website`` that itself
-    declares a nested submodule over SSH. Action: run the job's ``fetch-website`` step under
-    bash. Postcondition: ``website`` is checked out at the exact gitlink commit, its nested
-    submodule is materialized recursively, and both checkouts report clean ``git status``."""
-    env, _, parent_origin, _, _, _, pinned_website_sha = _create_raw_website_gitlink_fixtures(tmp_path)
+    """Precondition: a parent checkout whose ``website`` entry is a gitlink with a full mapping, a URL-less
+    path entry, an empty ``.gitmodules``, or no ``.gitmodules`` file, pointing at a non-tip commit of
+    ``devcapsule-website`` that itself declares a nested submodule over SSH. Action: run the job's
+    ``fetch-website`` step under bash. Postcondition: ``website`` is checked out at the exact gitlink commit,
+    its nested submodule is materialized recursively, and both checkouts report clean ``git status``."""
+    env, _, parent_origin, _, _, _, pinned_website_sha = _create_raw_website_gitlink_fixtures(
+        tmp_path, gitmodules_state=gitmodules_state,
+    )
 
     checkout = tmp_path / "checkout"
     _run_git(env, "git", "clone", "-q", str(parent_origin), str(checkout), cwd=tmp_path)
 
     step = _job_step(workflow_path, job, "fetch-website")
-    subprocess.run(
+    completed = subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step["run"]],
         cwd=checkout,
         env=env,
@@ -330,6 +342,8 @@ def test_website_workflows_instantiate_a_raw_website_gitlink_recursively(
         check=True,
     )
 
+    assert "fatal:" not in completed.stderr
+    assert (checkout / "website" / ".git").is_file() == (gitmodules_state == "mapped")
     assert _run_git(env, "git", "rev-parse", "HEAD", cwd=checkout / "website") == pinned_website_sha
     assert (checkout / "website" / "sub" / "nested.txt").read_text(encoding="utf-8") == "nested\n"
     assert _run_git(env, "git", "status", "--porcelain", "--untracked-files=normal", cwd=checkout) == ""

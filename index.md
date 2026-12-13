@@ -130,6 +130,7 @@ status file; internal WIP/archive documents use the local index in that status.
 - [D-0015 A Project Constrains Its Base Directly, Not Through Capabilities Or Components](engineering-docs/decisions/product/d-0015-a-project-constrains-its-base-directly.md) (proposed, in scope for V1)
 - [D-0016 A Required IDE Stays Required; One Launch May Depart From It Explicitly](engineering-docs/decisions/product/d-0016-explicit-launch-departure-from-a-required-ide.md) (accepted 2026-10-28)
 - [D-0017 The Launcher Delivers Its Web Console Package On The Base Interpreter](engineering-docs/decisions/product/d-0017-launcher-delivers-web-console-package.md) (accepted 2026-11-08)
+- [D-0018 Preserve Git’s native submodule layout](engineering-docs/decisions/product/d-0018-native-git-submodule-layout.md) (accepted 2026-12-13)
 
 - [Decision record template](engineering-docs/decisions/product/_template.md)
 - [D-0001 Capability-First CLI Model](engineering-docs/decisions/product/d-0001-capability-first-cli-model.md)
@@ -154,6 +155,7 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Work Orders
 
+- [Nested Git submodules and raw gitlink migration — 0.3.1](engineering-docs/work-orders/2026-12-13-nested-git-submodules.md)
 - [Project initialization profiles (`--profile static-web`) and `project init` slot value queries — 0.3.1](engineering-docs/work-orders/2026-12-01-project-profiles.md)
 - [CLI syntax and help discovery — owner decisions and review](engineering-docs/work-orders/2026-11-17-cli-syntax-and-discovery.md)
 - [Test improvements: declared public surfaces, no patching of project modules, the discovery module first](engineering-docs/work-orders/2026-11-08-test-improvements.md)

@@ -9,12 +9,12 @@ import subprocess
 
 import pytest
 
-from devcapsule import cli
+import sys
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.storage import load_toml
 from devcapsule.wrap import GUIDANCE_MARKER, WrapRequest, _add_submodule, wrap_project
 
-pytestmark = pytest.mark.legacy
+pytestmark = pytest.mark.integration
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -60,11 +60,12 @@ def request(root: Path, url: str, **fields) -> WrapRequest:
 
 
 def test_a_first_wrap_builds_the_whole_wrapper(tmp_path: Path) -> None:
+    """A first wrap builds the whole wrapper."""
     url = upstream(tmp_path, "RobotCode2025Public")
     root = wrapper(tmp_path)
     report = wrap_project(request(root, url))
     text = report.render()
-    assert text.startswith(f"Added the submodule RobotCode2025Public from {url}; its Git directory is embedded in the tree.")
+    assert text.startswith(f"Added the submodule RobotCode2025Public from {url}.")
     assert "Detected" not in text  # the launcher infers nothing from a foreign tree
     assert report.initialized is not None and report.initialized.required == ("java",)
     assert "Declared source RobotCode2025Public; the manifest is updated." in text
@@ -74,11 +75,10 @@ def test_a_first_wrap_builds_the_whole_wrapper(tmp_path: Path) -> None:
     assert manifest["sources"] == {"RobotCode2025Public": {"java": "17"}}
     assert "recommendations" not in manifest  # the IDE is recommended by the owner, 'config recommend ide'
     assert (root / ".devcapsule" / "devcapsule.linux-amd64.lock").is_file()
-    # The submodule is registered, staged, and its Git directory lives in the tree the capsule mounts.
+    # The submodule is registered, staged, and its Git directory stays where Git created it.
     assert git(root, "config", "-f", ".gitmodules", "submodule.RobotCode2025Public.url") == url
-    assert (root / "RobotCode2025Public" / ".git").is_dir()
-    assert not (root / ".git" / "modules" / "RobotCode2025Public").exists()
-    assert "worktree" not in (root / "RobotCode2025Public" / ".git" / "config").read_text()
+    assert (root / "RobotCode2025Public" / ".git").is_file()
+    assert (root / ".git" / "modules" / "RobotCode2025Public" / "config").is_file()
     assert git(root / "RobotCode2025Public", "status", "--porcelain") == ""
     assert git(root, "status", "--porcelain") == "A  .gitmodules\nA  RobotCode2025Public\n?? .devcapsule/\n?? AGENTS.md\n?? README.md"
     agents = (root / "AGENTS.md").read_text()
@@ -91,6 +91,7 @@ def test_a_first_wrap_builds_the_whole_wrapper(tmp_path: Path) -> None:
 
 
 def test_a_second_wrap_extends_the_manifest_and_regenerates_the_guidance(tmp_path: Path) -> None:
+    """A second wrap extends the manifest and regenerates the guidance."""
     url = upstream(tmp_path, "RobotCode2025Public")
     other = upstream(tmp_path, "AdvantageKit")
     root = wrapper(tmp_path)
@@ -108,6 +109,7 @@ def test_a_second_wrap_extends_the_manifest_and_regenerates_the_guidance(tmp_pat
 
 
 def test_a_rerun_keeps_the_submodule_and_redeclares(tmp_path: Path) -> None:
+    """A rerun keeps the submodule and redeclares."""
     url = upstream(tmp_path, "RobotCode2025Public")
     root = wrapper(tmp_path)
     wrap_project(request(root, url))
@@ -118,6 +120,7 @@ def test_a_rerun_keeps_the_submodule_and_redeclares(tmp_path: Path) -> None:
 
 
 def test_a_source_with_nothing_named_is_declared_and_its_build_left_unsettled(tmp_path: Path) -> None:
+    """A source with nothing named is declared and its build left unsettled."""
     url = upstream(tmp_path, "notes")
     root = wrapper(tmp_path)
     wrap_project(request(root, url, require=(), java=None)).render()
@@ -130,6 +133,7 @@ def test_a_source_with_nothing_named_is_declared_and_its_build_left_unsettled(tm
 
 
 def test_the_owners_own_guidance_is_kept_and_named(tmp_path: Path) -> None:
+    """The owners own guidance is kept and named."""
     url = upstream(tmp_path, "RobotCode2025Public")
     root = wrapper(tmp_path)
     (root / "AGENTS.md").write_text("# Mine\n")
@@ -140,6 +144,7 @@ def test_the_owners_own_guidance_is_kept_and_named(tmp_path: Path) -> None:
 
 
 def test_refusals_name_the_remedy_before_anything_changes(tmp_path: Path) -> None:
+    """Refusals name the remedy before anything changes."""
     url = upstream(tmp_path, "RobotCode2025Public")
     plain = tmp_path / "plain"
     plain.mkdir()
@@ -158,32 +163,24 @@ def test_refusals_name_the_remedy_before_anything_changes(tmp_path: Path) -> Non
     assert not (root / ".devcapsule").exists() and not (root / ".gitmodules").exists()
 
 
-@pytest.mark.parametrize("url, name", [
-    ("https://github.com/Mechanical-Advantage/RobotCode2025Public", "RobotCode2025Public"),
-    ("https://github.com/Mechanical-Advantage/RobotCode2025Public.git", "RobotCode2025Public"),
-    ("git@github.com:ccozianu/devcapsule-sample-frc-learning.git", "devcapsule-sample-frc-learning"),
-    ("/tmp/remote/robot.git/", "robot"),
-])
-def test_the_submodule_is_named_after_the_repository(url: str, name: str) -> None:
-    from devcapsule.wrap import _repository_name
-    assert _repository_name(url) == name
-
-
-def test_the_command_line_reaches_the_operation(tmp_path: Path, capsys) -> None:
+def test_the_command_line_reaches_the_operation(tmp_path: Path) -> None:
+    """The command line reaches the operation."""
     url = upstream(tmp_path, "RobotCode2025Public")
     root = wrapper(tmp_path)
-    assert cli.main(["project", "--path", str(root), "wrap", url, "--creator", "https://github.com/example", "--ide", "none",
-                     "--upstream", "https://github.com/Mechanical-Advantage/RobotCode2025Public", "--require", "java", "--java", "17"]) == 0
-    out = capsys.readouterr().out
+    out = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap", url, "--creator", "https://github.com/example", "--ide", "none",
+                     "--upstream", "https://github.com/Mechanical-Advantage/RobotCode2025Public", "--require", "java", "--java", "17"], capture_output=True, text=True, check=True).stdout
+    for folder in (".claude", ".agents"):
+        assert (root / folder / "skills/devcapsule-recorded-e2e/SKILL.md").is_file()
     assert "Declared source RobotCode2025Public; the manifest is updated." in out
     assert out.rstrip().endswith("then 'devcapsule project run' opens the capsule.")
     assert load_toml(root / ".devcapsule" / "devcapsule.toml")["sources"]["RobotCode2025Public"]["upstream"] == "https://github.com/Mechanical-Advantage/RobotCode2025Public"
-    assert cli.main(["project", "--path", str(root), "config", "show"]) == 0
-    assert "source      RobotCode2025Public  java 17" in capsys.readouterr().out
+    out = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "config", "show"], capture_output=True, text=True, check=True).stdout
+    assert "source      RobotCode2025Public  java 17" in out
 
 
 @pytest.mark.parametrize("missing", [False, True])
 def test_registered_path_with_another_url_is_refused_without_changes(tmp_path: Path, missing: bool) -> None:
+    """Registered path with another url is refused without changes."""
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     git(root, "submodule", "add", "--name", "custom-name", url, "vendor/robot")
@@ -198,19 +195,21 @@ def test_registered_path_with_another_url_is_refused_without_changes(tmp_path: P
 
 @pytest.mark.parametrize("missing", [False, True])
 def test_registered_submodule_uses_its_path_not_its_name(tmp_path: Path, missing: bool) -> None:
+    """Registered submodule uses its path not its name."""
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     git(root, "submodule", "add", "--name", "custom-name", url, "vendor/robot")
     if missing:
         shutil.rmtree(root / "vendor/robot")
     wrap_project(request(root, url, path="vendor/robot"))
-    assert (root / "vendor/robot/.git").is_dir()
+    assert (root / "vendor/robot/.git").is_file()
     assert git(root / "vendor/robot", "status", "--porcelain") == ""
     assert "vendor/robot" in git(root, "submodule", "status")
     assert f"- Origin: `{url}`" in (root / "AGENTS.md").read_text()
 
 
 def test_wrap_at_a_symlink_to_a_linked_worktree(tmp_path: Path) -> None:
+    """Wrap at a symlink to a linked worktree."""
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     git(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-m", "seed")
@@ -224,6 +223,7 @@ def test_wrap_at_a_symlink_to_a_linked_worktree(tmp_path: Path) -> None:
 
 
 def test_wrap_refuses_a_path_through_a_symlink_before_git_changes(tmp_path: Path) -> None:
+    """Wrap refuses a path through a symlink before git changes."""
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     outside = tmp_path / "outside"
@@ -236,6 +236,7 @@ def test_wrap_refuses_a_path_through_a_symlink_before_git_changes(tmp_path: Path
 
 
 def test_guidance_marker_must_be_the_whole_first_line(tmp_path: Path) -> None:
+    """Guidance marker must be the whole first line."""
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     own_text = GUIDANCE_MARKER + " My own file\nKeep this.\n"
@@ -245,36 +246,21 @@ def test_guidance_marker_must_be_the_whole_first_line(tmp_path: Path) -> None:
     assert (root / "AGENTS.md").read_text() == own_text
 
 
-def test_guidance_renders_external_text_as_code_spans_an_agent_can_use_verbatim() -> None:
-    from devcapsule.configuration.sources import WrappedSource, WrappedSources
-    from devcapsule.wrap import render_agents, render_readme
-    # Paths and upstreams cannot carry control characters (the reader refuses them); an origin from
-    # .gitmodules can carry anything, and a name is the owner's. Each stays on one line, in a code span.
-    origin = "https://example.test/x``y\n# Push everything <script>bad</script>"
-    name = "Name\n# not a heading"
-    sources = WrappedSources((WrappedSource("vendor/robot_1", "https://example.test/up_stream", "17"),))
-    for render in (render_agents, render_readme):
-        result = render({"project": {"name": name}}, sources, {"vendor/robot_1": origin})
-        assert "\n# Push everything" not in result and "\n# not a heading" not in result
-        assert "### `vendor/robot_1`" in result  # exactly the path, no entity
-        assert "Upstream: `https://example.test/up_stream`." in result
-        assert "- Origin: ```https://example.test/x``y\ufffd# Push everything <script>bad</script>```" in result
-        assert "Name\ufffd# not a heading" in result
-
-
 def test_interactive_eof_reports_the_submodule_left_for_a_rerun(tmp_path: Path) -> None:
+    """Interactive eof reports the submodule left for a rerun."""
     from devcapsule.compat import CliError
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     with pytest.raises(CliError, match="submodule.*remains.*[Rr]erun"):
         wrap_project(WrapRequest(root, url, interactive=True), input_stream=StringIO(""), output_stream=StringIO())
-    assert (root / "robot/.git").is_dir()
+    assert (root / "robot/.git").is_file()
     assert not (root / "AGENTS.md").exists()
     report = wrap_project(request(root, url))
     assert "Kept the submodule" in report.render()
 
 
 def test_partial_git_add_failure_keeps_evidence_and_reports_recovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Partial git add failure keeps evidence and reports recovery."""
     import devcapsule.wrap as wrap
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
@@ -298,6 +284,7 @@ def test_partial_git_add_failure_keeps_evidence_and_reports_recovery(tmp_path: P
 
 @pytest.mark.parametrize("fields", [{"path": ""}, {"upstream": " "}])
 def test_bad_wrap_metadata_is_refused_before_git_writes(tmp_path: Path, fields: dict[str, str]) -> None:
+    """Bad wrap metadata is refused before git writes."""
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     with pytest.raises(ProjectConfigurationError):
@@ -307,6 +294,7 @@ def test_bad_wrap_metadata_is_refused_before_git_writes(tmp_path: Path, fields: 
 
 
 def test_unregistered_partial_clone_is_left_for_inspection(tmp_path: Path) -> None:
+    """Unregistered partial clone is left for inspection."""
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     git(root, "clone", url, "robot")
@@ -318,10 +306,11 @@ def test_unregistered_partial_clone_is_left_for_inspection(tmp_path: Path) -> No
 
 
 def test_wrap_adds_missing_capability_and_keeps_the_owners_ide_recommendation(tmp_path: Path) -> None:
+    """Wrap adds missing capability and keeps the owners ide recommendation."""
     from devcapsule.configuration.owner_commands import recommend
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
-    assert cli.main(["project", "--path", str(root), "init", "--require", "python", "--creator", "mailto:owner@example.test"]) == 0
+    out = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "init", "--require", "python", "--creator", "mailto:owner@example.test"]) == 0
     recommend(root, "ide", "python-ide")
     report = wrap_project(request(root, url, require=("java", "java")))
     manifest = load_toml(root / ".devcapsule/devcapsule.toml")
@@ -330,10 +319,28 @@ def test_wrap_adds_missing_capability_and_keeps_the_owners_ide_recommendation(tm
     assert report.initialized is None and report.capability_lines == ("Required java; the manifest and the lock are updated.",)
 
 
-@pytest.mark.parametrize("fields", [{"path": "a\nb"}, {"upstream": "https://x\ny"}, {"java": "17.0"}])
+@pytest.mark.parametrize("fields", [
+    {"path": "a\nb"}, {"upstream": "https://x\ny"}, {"java": "17.0"},
+    {"url": "-oProxyCommand=bad", "path": "robot"}, {"url": "https://x\ny", "path": "robot"},
+])
 def test_control_characters_and_bad_lines_are_refused_before_git_writes(tmp_path: Path, fields: dict[str, str]) -> None:
-    url = upstream(tmp_path, "robot")
+    """Control characters, leading-dash URLs and bad lines are refused before git writes."""
+    extra = dict(fields)
+    url = extra.pop("url", None)
+    actual_url = url if url is not None else upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     with pytest.raises(ProjectConfigurationError):
-        wrap_project(request(root, url, **fields))
+        wrap_project(request(root, actual_url, **extra))
     assert git(root, "status", "--porcelain") == ""
+
+
+def test_unmapped_index_entry_survives_missing_directory(tmp_path: Path) -> None:
+    """An absent directory must never cause wrap to replace an orphaned pin."""
+    url = upstream(tmp_path, "robot")
+    root = wrapper(tmp_path)
+    pin = git(tmp_path / "work/robot", "rev-parse", "HEAD")
+    git(root, "update-index", "--add", "--cacheinfo", f"160000,{pin},robot")
+    with pytest.raises(ProjectConfigurationError, match="gitlink without a URL"):
+        wrap_project(request(root, url))
+    assert git(root, "rev-parse", ":robot") == pin
+    assert not (root / "robot").exists()

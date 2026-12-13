@@ -22,6 +22,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
+from ...git_mounts import GitMount
 from ...docker_arguments import inline_environment_names, redact_environment
 from ...platforms import HostOs, Platform
 from ...container_runtime.identity import MAXIMUM_KERNEL_ID, NESTED_USER_ENV
@@ -264,6 +265,7 @@ class PycharmRunOptions:
     cpus: int | None = None
     runtime_plan: RuntimePlan | None = None
     launch_configuration: LaunchConfiguration | None = None
+    git_mount: GitMount | None = None
     use_image_process: bool = False
     # Runtime-plan-declared slot mounts for the interactive surface. When
     # non-empty, or when the plan's component is not ``pycharm``, the named
@@ -341,6 +343,7 @@ class PycharmRunConfig:
     daemon_architecture: str
     cpus: int | None = None
     launch_configuration: LaunchConfiguration | None = None
+    git_mount: GitMount | None = None
     github_socket: Path | None = None
     host_browser_socket: Path | None = None
     display_transport: str = HOST_X11_DISPLAY_TRANSPORT
@@ -415,6 +418,9 @@ def run_pycharm(options: PycharmRunOptions, env: Mapping[str, str] | None = None
                 docker_args = build_docker_args(config, files, runtime_env)
                 docker_args = translate_for_external_daemon(docker_args, runtime_env)
                 print_storage_summary(config)
+                if config.git_mount:
+                    print(f"Writable Git metadata (including config and hooks): "
+                          f"{config.git_mount.source} -> {config.git_mount.destination}", file=sys.stderr)
                 if config.enable_sudo:
                     print_sudo_warning()
                 command = ["docker", "run", *docker_args, config.image]
@@ -1262,6 +1268,7 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
         ide_config_mode=ide_config_mode,
         plugins=plugins,
         project_mount=runtime_plan.project_mount,
+        git_mount=options.git_mount,
         docker_mode=docker_mode,
         host_docker_socket=host_docker_socket,
         host_docker_gid=host_docker_gid,
@@ -1631,8 +1638,61 @@ def build_docker_args(
         if config.cpus <= 0:
             raise PycharmRunError("The container CPU count must be positive.")
         args.extend(["--cpus", str(config.cpus)])
+    if config.git_mount:
+        extra = config.git_mount
+        if extra.workspace != config.project_mount:
+            raise PycharmRunError("Git mount and project paths disagree.")
+        target = Path(extra.destination)
+        workspace = Path(extra.workspace)
+        project_bind = f"type=bind,src={config.project},dst={config.project_mount}"
+        skipped_project_bind = False
+        for spec, existing in _mount_destinations([*args, *config.extra_docker_args]):
+            if not skipped_project_bind and spec == project_bind:
+                skipped_project_bind = True
+                continue
+            if target.is_relative_to(existing) or existing.is_relative_to(target):
+                raise PycharmRunError(f"Git metadata mount conflicts with {existing}.")
+            if workspace.is_relative_to(existing):
+                raise PycharmRunError(f"Nested project mount conflicts with {existing}.")
+        args.extend(["--mount", f"type=bind,src={extra.source},dst={extra.destination},bind-recursive=disabled"])
     args.extend(config.extra_docker_args)
     return args
+
+
+def _mount_destinations(arguments: Sequence[str]) -> list[tuple[str, Path]]:
+    """Every absolute container destination declared by ``--mount`` or ``-v``/``--volume``."""
+    found: list[tuple[str, Path]] = []
+    index = 0
+    while index < len(arguments):
+        token = arguments[index]
+        spec: str | None = None
+        is_mount = False
+        if token == "--mount" and index + 1 < len(arguments):
+            spec, is_mount, index = arguments[index + 1], True, index + 2
+        elif token.startswith("--mount="):
+            spec, is_mount, index = token.removeprefix("--mount="), True, index + 1
+        elif token in ("-v", "--volume") and index + 1 < len(arguments):
+            spec, index = arguments[index + 1], index + 2
+        elif token.startswith("--volume="):
+            spec, index = token.removeprefix("--volume="), index + 1
+        elif token.startswith("-v") and not token.startswith("--") and len(token) > 2:
+            spec, index = token[2:].removeprefix("="), index + 1
+        else:
+            index += 1
+            continue
+        if is_mount:
+            for field in spec.split(","):
+                if field.startswith(("dst=", "target=", "destination=")):
+                    candidate = Path(field.split("=", 1)[1])
+                    if candidate.is_absolute():
+                        found.append((spec, candidate))
+        else:
+            parts = spec.split(":")
+            raw_target = parts[0] if len(parts) == 1 else parts[1]
+            candidate = Path(raw_target)
+            if candidate.is_absolute():
+                found.append((spec, candidate))
+    return found
 
 
 def _session_log_environment_args(config: PycharmRunConfig, env: Mapping[str, str]) -> list[str]:

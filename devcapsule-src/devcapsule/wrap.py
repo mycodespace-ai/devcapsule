@@ -6,8 +6,7 @@ works on it in a capsule without imposing anything on it.  The configuration
 lives in a small wrapper repository of their own; the foreign code is a Git
 submodule of it.  ``wrap`` does, in order:
 
-1. adds the submodule, with its Git directory embedded in the tree the
-   capsule mounts, so it works inside the capsule on the first run;
+1. adds the submodule, leaving Git in charge of its metadata layout;
 2. requires the capabilities the developer names: the launcher infers
    nothing from a foreign tree (owner's ruling of 2026-11-02); how the
    source is built is settled inside the capsule, by the agent with the
@@ -28,11 +27,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import re
-import shutil
 import subprocess
 from typing import Any, Mapping, TextIO
 
 from devcapsule.compat import CliError
+from devcapsule.git_metadata import gitlinks, mappings
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.manifest import current_manifest
 from devcapsule.configuration.operations import InitializeReport, InitializeRequest, ProvidedAnswer, initialize_project
@@ -40,7 +39,7 @@ from devcapsule.configuration.owner_commands import declare_source, require_tool
 from devcapsule.configuration.sources import WrappedSource, WrappedSources, source_path
 from devcapsule.configuration.storage import load_toml
 
-__all__ = ["WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER", "render_agents", "render_readme"]
+__all__ = ["repository_name", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER", "render_agents", "render_readme"]
 
 # The first line of every file wrap writes: the one it may rewrite.
 GUIDANCE_MARKER = "<!-- Written by `devcapsule project wrap`; regenerated on every wrap. Keep your own notes in another file. -->"
@@ -101,7 +100,9 @@ def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, ou
     """Wrap one repository into the project at ``request.directory``; see the module docstring for the steps."""
     root = request.directory.expanduser().resolve()
     _require_repository_root(root)
-    path = source_path(request.path if request.path is not None else _repository_name(request.url), field_name="--path")
+    if not request.url.strip() or request.url.startswith("-") or not request.url.isprintable():
+        raise ProjectConfigurationError(f"Invalid repository URL {request.url!r}.")
+    path = source_path(request.path if request.path is not None else repository_name(request.url), field_name="--path")
     # Validate source metadata before Git or initialization writes anything.
     WrappedSources.read({"sources": {path: WrappedSource(path, request.upstream, request.java).document()}})
     submodule_action = _add_submodule(root, request.url, path)
@@ -146,7 +147,7 @@ def _require_repository_root(root: Path) -> None:
         raise ProjectConfigurationError(f"Wrap at the repository's top level, {top}, where the manifest lives; {root} is inside it.")
 
 
-def _repository_name(url: str) -> str:
+def repository_name(url: str) -> str:
     """The last path segment of a Git URL without ``.git``: ``RobotCode2025Public`` from its GitHub URL."""
     trimmed = url.rstrip("/")
     name = trimmed.rsplit("/", 1)[-1].rsplit(":", 1)[-1]
@@ -157,12 +158,22 @@ def _repository_name(url: str) -> str:
 
 
 def _add_submodule(root: Path, url: str, path: str) -> str:
-    """Add the submodule unless the same one already stands at ``path``; embed its Git directory either way."""
+    """Add the submodule unless the same one already stands at ``path``; preserve Git’s own layout."""
     target = root / path
     if any(part.is_symlink() for part in (target, *target.parents) if part != root and root in part.parents):
         raise ProjectConfigurationError(f"{target} passes through a symlink; give a path inside the wrapper without symlinks.")
+    links = gitlinks(root, path)
+    if any(link.stage for link in links):
+        raise ProjectConfigurationError(f"Resolve the Git index conflict at {path} before wrapping.")
     registered = _registered_url(root, path)
+    if links and not registered:
+        raise ProjectConfigurationError(
+            f"{path} is a gitlink without a URL. Review it in interactive 'devcapsule project run' "
+            "or restore its .gitmodules mapping before wrapping."
+        )
     if registered is not None:
+        if not links:
+            raise ProjectConfigurationError(f"{path} has a .gitmodules registration but no matching gitlink in the index.")
         if registered != url:
             raise ProjectConfigurationError(f"{path} is registered with a different URL ({registered}); give another --path.")
         if not (target / ".git").exists():
@@ -179,32 +190,7 @@ def _add_submodule(root: Path, url: str, path: str) -> str:
                 "Rerun wrap if the submodule was registered; otherwise inspect the path, .gitmodules and Git's modules directory before retrying."
             ) from exc
         action = f"Added the submodule {path} from {url}"
-    return action + ("; its Git directory is embedded in the tree." if _embed_git_directory(root, path) else ".")
-
-
-def _embed_git_directory(root: Path, path: str) -> bool:
-    """Move ``.git/modules/<path>`` into ``<path>/.git`` so the capsule, which mounts the project tree alone, sees it.
-
-    ``git submodule add`` leaves the submodule's Git directory under the
-    superproject's ``.git`` and a one-line gitfile in the submodule; a bind
-    mount of the project tree then carries a dangling pointer.  Returns
-    whether a move happened.
-    """
-    gitfile = root / path / ".git"
-    if gitfile.is_dir():
-        return False
-    # Ask the submodule: its registered name can differ from its path, and
-    # a linked wrapper worktree has its own Git directory.
-    module = Path(_git(root / path, "rev-parse", "--absolute-git-dir").stdout.strip())
-    if not module.is_dir():
-        raise ProjectConfigurationError(f"The submodule's Git directory is neither at {gitfile} nor at {module}; cannot embed it.")
-    gitfile.unlink()
-    shutil.move(str(module), str(gitfile))
-    # Edit the file, not the repository: ``core.worktree`` still points at the
-    # old location relative to the old Git directory, and discovery through
-    # it would fail before the command ran.
-    _git(root, "config", "--file", str(gitfile / "config"), "--unset", "core.worktree")
-    return True
+    return action + "."
 
 
 def _git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -235,14 +221,8 @@ def _origin(root: Path, path: str) -> str:
 
 def _registered_url(root: Path, path: str) -> str | None:
     """Find a submodule by its path, which need not equal its Git section name."""
-    completed = _git(root, "config", "--null", "-f", ".gitmodules", "--get-regexp", r"^submodule\..*\.path$", check=False)
-    for record in completed.stdout.split("\x00"):
-        key, separator, value = record.partition("\n")
-        if separator and value == path:
-            url = _git(root, "config", "--null", "-f", ".gitmodules", key[:-4] + "url", check=False)
-            # A registered path without a URL must not become a new add.
-            return url.stdout.removesuffix("\x00") if url.returncode == 0 else ""
-    return None
+    entry = mappings(root).get(path)
+    return (entry.url or "") if entry else None
 
 
 def _plain(value: str) -> str:
@@ -294,7 +274,7 @@ def render_agents(manifest: Mapping[str, Any], sources: WrappedSources, origins:
                   "3. Build, test and run each source with its own tool, from its own directory, with the Java",
                   "   line named above selected first.",
                   "4. Changes to the wrapper itself (the manifest, these files) are ordinary commits here.",
-                  "5. A fresh clone of this wrapper needs `git submodule update --init` before anything else.", "",
+                  "5. Review the dependency URLs before running `git submodule update --init --recursive` on a fresh clone.", "",
                   "## Recorded end-user scenarios", "",
                   "When asked to execute an end-user scenario and capture video or produce a recorded",
                   "presentation, read `.agents/skills/devcapsule-recorded-e2e/SKILL.md` relative to this",
@@ -311,7 +291,7 @@ def render_readme(manifest: Mapping[str, Any], sources: WrappedSources, origins:
              "are not this repository's own code and carry no DevCapsule configuration of their own.", "",
              "## Start", "", "```bash", "git clone --recurse-submodules <this repository>",
              "devcapsule project run", "```", "",
-             "An existing clone without the submodules: `git submodule update --init`.", "",
+             "On an existing clone, review the dependency URLs before running `git submodule update --init --recursive`.", "",
              "## Wrapped sources", ""]
     for source in sources.entries:
         lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(origins.get(source.path, ''))}",
