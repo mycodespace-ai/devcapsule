@@ -49,6 +49,8 @@ from devcapsule.configuration.config_grammar import ADVANCED, CONFIG
 from devcapsule.components.catalog import COMPONENTS
 from devcapsule.commands._versions import VersionsGroup
 from devcapsule.commands._upgrade_prompt import offer_upgrades
+from devcapsule.commands._gitlinks import Dialogue, offer_gitlink_migration
+from devcapsule.git_mounts import inspect_project
 from devcapsule.commands._launch_review import flags_after_upgrade
 from devcapsule.commands._run_flow import RunFlags, launch_listing_document, load_launch_state, prepare_launch
 from devcapsule.display_client import has_contained_display
@@ -702,7 +704,7 @@ class ProjectWrapCommand(Command):
     name = "wrap"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.CREATES_HERE
     help = (
-        "Wrap a foreign repository: add it as a submodule with its Git directory embedded, require what "
+        "Wrap a foreign repository: add it as a Git submodule, require what "
         "you name, initialize or extend the manifest and lock, declare it under [sources], and write the "
         "wrapper's AGENTS.md and README.md. Repeatable for several repositories. Writes schema 2."
     )
@@ -2676,6 +2678,15 @@ class ProjectRunCommand(Command):
             again = flags_after_upgrade(flags, prepared.host_overrides)
             prepared.selected = prepare_launch(start, again, interactive=False).selected
         selected = prepared.selected
+        configured = str(selected.resolution["runtime"]["project-mount"])
+        slug = str(selected.manifest["project"]["slug"])
+        git_mount = inspect_project(selected.root, configured, slug)
+        effective_mount = git_mount.workspace if git_mount else configured
+        if command_report is None:
+            dialogue = Dialogue(sys.stdin, sys.stderr, sys.stdin.isatty())
+            if not offer_gitlink_migration(selected.root, selected.checkout_path, dialogue):
+                print("Launch cancelled. Any previously confirmed edits remain in place.")
+                return 1
         review = review_configuration(selected.manifest, selected.lock, selected.checkout,
                                       prepared.home if command_report is not None else load_settings())
         root, manifest, lock = selected.root, selected.manifest, selected.lock
@@ -2761,11 +2772,12 @@ class ProjectRunCommand(Command):
             image = realized.image.reference
             image_labels = realized.image.labels
             checkout_runtime_plan = (
-                project_runtime_plan(selected, realized.locked, uid=0, gid=0, user="root")
+                project_runtime_plan(selected, realized.locked, project_mount=effective_mount, uid=0, gid=0, user="root")
                 if rootless_docker and not nested_user
                 else project_runtime_plan(
                     selected,
                     realized.locked,
+                    project_mount=effective_mount,
                     uid=host_user.uid,
                     gid=host_user.gid,
                     user=host_user.name,
@@ -2852,12 +2864,16 @@ class ProjectRunCommand(Command):
                 checkout_runtime_plan,
                 {checkout_runtime_plan.component.id},
             )
+        # Acquiring components may have taken minutes. Never reuse stale mount proof.
+        if git_mount and inspect_project(root, configured, slug) != git_mount:
+            raise ProjectConfigurationError("Git metadata changed during launch. Review the checkout and retry.")
         exit_code = run_pycharm(
             PycharmRunOptions(
                 project=root,
                 inherit_legacy_configuration=False,
                 command_report=command_report,
-                project_mount=str(runtime["project-mount"]),
+                project_mount=effective_mount,
+                git_mount=git_mount,
                 image=image,
                 name=arguments.container_name,
                 persistent_home=Path(state["home"]) if "home" in state else None,
@@ -2874,7 +2890,8 @@ class ProjectRunCommand(Command):
                 cpus=cpus if isinstance(cpus, int) else None,
                 runtime_plan=checkout_runtime_plan,
                 launch_configuration=runtime_configuration.LaunchConfiguration.capture(
-                    selected, version_sets.effective_set_id(lock, checkout), launch_listing_document(selected)),
+                    selected, version_sets.effective_set_id(lock, checkout), launch_listing_document(selected),
+                    runtime_root=effective_mount),
                 use_image_process=use_image_process,
                 additional_state_mounts=_component_state_mounts(
                     root,

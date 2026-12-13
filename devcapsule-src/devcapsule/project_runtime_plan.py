@@ -21,6 +21,7 @@ def project_runtime_plan(
     selected: ResolvedProject,
     locked: LockedEnvironment,
     *,
+    project_mount: str | None = None,
     uid: int | None = None,
     gid: int | None = None,
     user: str | None = None,
@@ -30,7 +31,7 @@ def project_runtime_plan(
     runtime = selected.resolution.get("runtime", {})
     if not isinstance(runtime, dict):
         raise CliError("Resolved runtime configuration must be a table.")
-    project_mount = runtime.get("project-mount")
+    project_mount = project_mount or runtime.get("project-mount")
     if not isinstance(project_mount, str) or not project_mount:
         raise CliError("Resolved runtime configuration must define project-mount.")
 

@@ -1,7 +1,7 @@
 ---
 description: Work on a repository that is not yours, and carries no DevCapsule configuration, by wrapping it as a submodule of a small project of your own.
 weight: 3
-updated: 2026-11-18
+updated: 2026-12-13
 ---
 # Someone else's repository
 
@@ -28,6 +28,48 @@ the lock, and writes an `AGENTS.md` and a `README.md` that say what is foreign,
 under whose control, and which Java to use. `run` opens the capsule with the
 IDE on the wrapper; the code is in the submodule. Commit what `wrap` produced;
 anyone who clones the wrapper must initialize its submodules before running it.
+
+## Clone and reopen a wrapper
+
+Git records the submodule URL in `.gitmodules` and the selected commit in
+the wrapper. Review the dependency URLs before fetching. On a new machine,
+use `git clone --recurse-submodules URL`. In an existing clone, run
+`git submodule update --init --recursive` from the wrapper.
+Repeating `wrap` leaves initialized Git directories where Git put them.
+Recovery of a missing source initializes only the directly wrapped repository.
+
+## Repair a missing submodule URL
+
+A gitlink records a commit in a child repository. Without a matching URL,
+another developer cannot fetch that commit with a normal recursive clone.
+Run `devcapsule project run` from the repository that owns the link.
+An interactive launch offers these choices.
+
+- **Review a repair.** Enter or correct the repository URL. Check that
+  collaborators can read it and that it contains the pinned commit.
+  A suggested GitHub HTTPS address comes from the local origin. DevCapsule
+  has not checked its visibility. Confirm the preview, inspect
+  `git diff` and `git status`, then add and commit `.gitmodules` yourself.
+  Your pin, child remote and staging area stay unchanged.
+- **Keep it private to the checkout.** Record a reason beside the checkout
+  settings in a file named after the checkout input with `.rawlinks.toml`
+  appended. This leaves the repository untouched.
+- **Keep it for the project.** Give a reason and confirm the preview.
+  Commit the resulting table in `.devcapsule/devcapsule.toml` to share
+  the decision. For schema 1 choose a private exception or defer.
+- **Decide later** with Enter, or cancel the launch. Changes you already
+  confirmed remain in place.
+
+For example, a project may arrange access to its archive separately.
+
+```toml
+[rawlinks."engineering-docs/archive"]
+reason = "Our team provisions this archive separately."
+```
+
+Remove that path's table to ask again. An exception suppresses the question
+for an unmapped pin. It cannot provide a URL, authorize a mount or repair
+an invalid registration. Resolve conflicts and local edits before retrying.
 
 ## What you tell `wrap`
 

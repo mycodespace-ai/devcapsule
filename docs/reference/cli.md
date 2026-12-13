@@ -1,7 +1,7 @@
 ---
 description: The command tree of the devcapsule launcher, with one line of intent per command and usage for init, run and config.
 weight: 1
-updated: 2026-12-02
+updated: 2026-12-13
 ---
 # Command reference
 
@@ -92,8 +92,8 @@ devcapsule project wrap URL [--path NAME] [--upstream URL] [--require CAPABILITY
 ```
 
 Run it at the top level of a Git repository, the wrapper. `wrap` adds `URL`
-as a submodule at `--path` (default: the repository's name) with its Git
-directory embedded in the tree, requires the capabilities you name, and
+as a submodule at `--path` (default: the repository's name) using Git's
+native layout, requires the capabilities you name, and
 declares the source under `[sources."NAME"]` in `.devcapsule/devcapsule.toml`
 with the Java line you give, `java = "17"`. Without a manifest it initializes
 one as `init` would; with one it adds what is missing. It infers nothing from
@@ -145,6 +145,11 @@ DevCapsule on itself. Arguments after `--` pass straight to `docker run`,
 except flags the launcher owns (`--network`, `--memory`, `--cpus`,
 `--shm-size`, and managed mounts); conflicts fail with the DevCapsule flag or
 command to use instead.
+
+An interactive launch can offer to [repair a gitlink without a clone URL](../your-project/someone-elses-repository.md#repair-a-missing-submodule-url).
+Enter defers the question. Batch launches warn and continue. A preview
+makes no migration changes. Opening a configured project inside an absorbed
+submodule can add a [writable Git directory](../containment/the-boundary.md#git-inside-a-submodule).
 
 Without an interactive terminal, any unanswered required question stops launch
 with exit status `3` and prints the flag or command that settles each item.

@@ -69,7 +69,8 @@ class LaunchConfiguration:
     listing: dict[str, Any] | None = None
 
     @classmethod
-    def capture(cls, selected: ResolvedProject, identity: str, listing: dict[str, Any] | None = None) -> LaunchConfiguration:
+    def capture(cls, selected: ResolvedProject, identity: str, listing: dict[str, Any] | None = None,
+                *, runtime_root: str | None = None) -> LaunchConfiguration:
         from devcapsule.project_information import configured_information
 
         from devcapsule.configuration.storage import config_root
@@ -78,7 +79,7 @@ class LaunchConfiguration:
             "format": 1, "project": deepcopy(selected.manifest["project"]),
             "configuration-home": str(config_root().resolve()),
             "launcher-root": str(selected.root),
-            "runtime-root": selected.resolution["runtime"]["project-mount"],
+            "runtime-root": runtime_root or selected.resolution["runtime"]["project-mount"],
             "checkout-file": selected.checkout_path.name,
             # The mount hides whether this file came from the named directory.
             "checkout-name": checkout_name,

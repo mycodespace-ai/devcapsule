@@ -4,11 +4,11 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: active 2026-12-13. Owner-supplied Gemini review assessed on #103. The owner chose disclosure and exact custom paths.
+State: active 2026-12-13. Implementation stacked on #103 at the owner’s direction. Separate Pair Review pending.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-wrapped-projects/nested-git-design` from `origin/release-0.3.1` at 93ee6c1c. The original wrap branch merged in #333.
+Branch association: `ws-wrapped-projects/nested-git` from #103 at 4b2d8774, based on `origin/release-0.3.1` at 93ee6c1c. The original wrap branch merged in #333.
 
 Integration target: `release-0.3.1` for the two owner-directed slices, then release propagation to `main` by maintenance.
 
@@ -112,11 +112,28 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Finish validation of the revised design in [#103](https://github.com/mycodespace-ai/devcapsule/pull/103).
-Hand it to the owner for release integration. Implement the accepted
-order on a separate branch with a second Gemini 4 Carbon High Pair Review.
-Check the release ref and PR head before branching. The Temurin and Gradle
-showcase follows the two release slices.
+Run the clean build and open the implementation PR against #103's branch.
+Run the [implementation Pair Review](evidence/2026-12-13-nested-git-implementation-review.md)
+with Gemini 4 Carbon High. The owner merges #103 first and the implementation
+into release-0.3.1 after retargeting. The Temurin and Gradle showcase follows.
+
+## 2026-12-13 — Implementation
+
+The owner directed us to proceed while #103 awaits merge. Keep its reviewed
+head as the comparison base. The release still excludes development main.
+Native wrap, two-leaf launch, runtime coordinates, launch-time repair and
+private or shared rawlinks exceptions are implemented. The public website
+mapping keeps the original pin. CI also supports the historical unmapped pin.
+The original wrap tests moved to integration and unit suites.
+
+52 wrap and nested Git integration tests passed. A disposable rootless Docker
+fixture ran twice at UID 1000 with a built local PEX, the planned working
+and Git binds, nested user files and host daemon translation. At L3 and L4
+Git worked, an L4 commit reached ancestor status, and parent work and Git
+files were absent. Project info and config show found the nested root.
+This used a terminal image and a fixture harness. Full GUI, rootful Docker,
+downloaded candidate and merged GitHub link acceptance remain outstanding.
+Website tests passed (23) and the site built (254 pages, 21,029 links).
 
 ## 2026-12-13 — Nested Git support
 
@@ -183,6 +200,7 @@ website pin in the reviewer checkout until the mapping ships.
 
 ## Document Index
 
+- [Implementation review brief](evidence/2026-12-13-nested-git-implementation-review.md).
 - [Assessment of Gemini’s seven findings](evidence/2026-12-13-nested-git-design-assessment.md).
 - [Design review brief for #103](evidence/2026-12-13-nested-git-design-review.md).
 

@@ -28,12 +28,25 @@ that additionally names its wrapped sources under `[sources."<path>"]`
 
 ### One command wraps a repository
 
-`devcapsule project wrap URL` adds the repository as a submodule with its Git
-directory embedded in the tree the capsule mounts, reads what the source
-needs, initializes or extends the manifest and lock, declares the source, and
+`devcapsule project wrap URL` adds the repository as a registered submodule,
+preserves the Git layout and initialized descendants, and initializes or extends the manifest and lock. It declares the source, and
 writes the wrapper's `AGENTS.md` and `README.md` from the manifest. The
 developer writes no TOML. The command is repeatable for several repositories
 and finishes what an interrupted run left.
+
+### The checkout works after a recursive clone
+
+Under [D-0018](../../decisions/product/d-0018-native-git-submodule-layout.md)
+the wrapper records both a path and URL with the gitlink. Repeating wrap on
+a recursive clone preserves Git access and local changes at every level.
+A project rooted inside an absorbed submodule can use its own verified
+writable metadata without mounting its parents. Disclose the extra bind,
+preserve custom destinations or refuse, and reject unproven dependencies.
+
+Interactive launch can offer a previewed repair for an unmapped gitlink or
+record the owner's reason for keeping it locally or across the project.
+The migration leaves pins and staging intact. Batch launch never answers
+a migration prompt or changes a registration.
 
 ### The foreign tree stays clean
 

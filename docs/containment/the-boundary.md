@@ -2,7 +2,7 @@
 description: What a capsule and its coding agents can reach on your computer by default, what stays isolated, and which permissions you can grant or withdraw.
 role: containment
 weight: 1
-updated: 2026-12-07
+updated: 2026-12-13
 ---
 # The boundary
 
@@ -27,6 +27,25 @@ also mounts this checkout's configuration and launch context read-only, plus
 writable session-log and console-request directories. It supplies generated
 user/group files and session tokens. See [The
 configuration home](../configuration/home.md#inside-a-capsule).
+
+## Git inside a submodule
+
+When the project is an initialized submodule, its `.git` file may point
+outside the working tree. DevCapsule checks the parent registration,
+index and paths in both directions. It shows the verified Git directory
+and mounts it **read-write**, just like the Git directory in a standalone
+checkout. This includes configuration, hooks, objects and nested module
+metadata. Code in the capsule can change what Git later runs on the host.
+There is no additional permission prompt. Parent working trees and parent
+Git databases stay outside these binds.
+
+At the default mount, the project path can gain components to preserve
+Git's relative references. Use `$PROJECT_PATH` inside the capsule.
+An explicit custom path has to preserve those references exactly.
+If it cannot, use the standard `/workspace/<slug>` setting instead.
+DevCapsule refuses unsupported external dependencies, including linked
+worktrees, absolute pointers and external object stores. Preserve local
+changes and use a separate recursive clone if needed.
 
 ## Not shared by default
 

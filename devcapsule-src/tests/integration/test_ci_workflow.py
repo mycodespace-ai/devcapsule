@@ -240,10 +240,11 @@ def test_real_diff_cover_output_yields_an_annotation_for_the_unexecuted_changed_
     (_WEBSITE_WORKFLOW, "build"),
     (_WEBSITE_WORKFLOW, "candidate"),
 ])
-def test_website_workflows_instantiate_a_raw_website_gitlink_recursively(
-    tmp_path: Path, workflow_path: Path, job: str,
+@pytest.mark.parametrize("mapped", [True, False])
+def test_website_workflows_instantiate_the_website_gitlink_recursively(
+    tmp_path: Path, workflow_path: Path, job: str, mapped: bool,
 ) -> None:
-    """Precondition: a parent checkout whose ``website`` entry is a raw gitlink with no
+    """Precondition: a parent checkout whose ``website`` entry is a gitlink with or without a
     ``.gitmodules`` mapping, pointing at a non-tip commit of ``devcapsule-website`` that itself
     declares a nested submodule over SSH. Action: run the job's ``fetch-website`` step under
     bash. Postcondition: ``website`` is checked out at the exact gitlink commit, its nested
@@ -292,7 +293,8 @@ def test_website_workflows_instantiate_a_raw_website_gitlink_recursively(
     parent_origin = tmp_path / "parent.git"
     parent_origin.mkdir()
     git("git", "init", "-q", "-b", "main", cwd=parent_origin)
-    (parent_origin / ".gitmodules").write_text("", encoding="utf-8")
+    registration = '[submodule "site"]\n path = website\n url = https://github.com/mycodespace-ai/devcapsule-website.git\n'
+    (parent_origin / ".gitmodules").write_text(registration if mapped else "", encoding="utf-8")
     (parent_origin / "README.md").write_text("# DevCapsule\n", encoding="utf-8")
     git("git", "update-index", "--add", "--cacheinfo", f"160000,{pinned_website_sha},website", cwd=parent_origin)
     git("git", "add", ".gitmodules", "README.md", cwd=parent_origin)
@@ -317,6 +319,7 @@ def test_website_workflows_instantiate_a_raw_website_gitlink_recursively(
         check=True,
     )
 
+    assert (checkout / "website" / ".git").is_file() == mapped
     assert git("git", "rev-parse", "HEAD", cwd=checkout / "website") == pinned_website_sha
     assert (checkout / "website" / "sub" / "nested.txt").read_text(encoding="utf-8") == "nested\n"
     assert git("git", "status", "--porcelain", "--untracked-files=normal", cwd=checkout) == ""

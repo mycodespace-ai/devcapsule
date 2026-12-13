@@ -59,7 +59,7 @@ Projects that intentionally manage the other checkout themselves can record why.
 
 Checked against main `74f17355` and release `93ee6c1c`. Both carry the same
 [wrap operation](../../devcapsule-src/devcapsule/wrap.py),
-[first-wrap tests](../../devcapsule-src/tests/test_wrap.py) and
+[first-wrap tests](../../devcapsule-src/tests/integration/test_wrap.py) and
 [launcher](../../devcapsule-src/devcapsule/launch/pycharm/_launcher.py).
 
 1. The operation requires a wrapper repository and a URL. It calls

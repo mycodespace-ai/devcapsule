@@ -145,7 +145,10 @@ def translate_bind_sources(
             raise HostDaemonError("A planned bind mount does not declare exactly one source.")
         position = positions[0]
         source = Path(fields[position].removeprefix("src="))
-        fields[position] = f"src={host_path(source, container)}"
+        translated_source = str(host_path(source, container))
+        if not translated_source.isprintable() or ',' in translated_source or '"' in translated_source:
+            raise HostDaemonError("The host bind source contains a Docker delimiter or control character.")
+        fields[position] = f"src={translated_source}"
         translated[index + 1] = ",".join(fields)
     return translated
 
