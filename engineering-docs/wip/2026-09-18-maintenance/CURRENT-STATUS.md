@@ -19,6 +19,10 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Local build reliability and efficiency for 0.3.1 — 2026-12-13
+
+Project-management moved both parts into 0.3.1, superseding the earlier successor scheduling. During release acceptance, reproduce the ordinary full build failure in a fresh rootless nested-user session, reconcile the December 9 environment bug and the local criterion of the November 10 Markdown-only build bug, and compare full, unchanged and unrelated-input builds on the same host. Preserve the hosted input guard and coordinate validation-rule changes with workflow-improvements. The full assignment is in receipt `0420d950`.
+
 ## RC8 published and `wrap` / Git submodules verified in real life — 2026-12-13
 
 The owner merged [PR #107](https://github.com/mycodespace-ai/devcapsule/pull/107) (`4PR-12-release-0.3.1`, reconciled at `a068a0c0`) into `main` at `57b127ee`. Maintenance verified `origin/main` ancestry (`main` stays at `0.3.2.dev0`, GitHub's `website` submodule link on `main` confirmed at `eb253238…`) and `scripts/release-protocol.py v0.3.1-rc8` (`mainline`, `0` unintegrated commits), tagged `4a52d1b661d94034b0cd35539c0610d037c4737e` as `v0.3.1-rc8`, and pushed the tag.
