@@ -41,5 +41,5 @@ capsule's display.
 - [Resource limits](resource-limits.md): memory, CPU count, precedence, and project-declared values.
 - [Build and select a local base](local-base.md): building a base image locally and selecting it for one checkout.
 - [Vendor software and trust](software-approvals.md): home channel trust versus per-checkout approvals.
-- [Capabilities and components](capabilities.md): `require`, `offer`, `drop`, `recommend`, checkout overrides, and `--force`.
+- [Capabilities and components](capabilities.md): `add` and `remove` with `--required` or `--offered`, `--recommended`, checkout overrides, and `--force`.
 - [Configuration nodes](../reference/configuration-nodes.md): reference tables for authorizations, values, and bindings.

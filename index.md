@@ -45,6 +45,7 @@ status file; internal WIP/archive documents use the local index in that status.
 - [Integration tests](engineering-docs/development/integration-tests.md)
 - [End-to-end tests](engineering-docs/development/e2e-tests.md)
 - [Packaged agent instructions for E2E recording and presentation](devcapsule-src/devcapsule/presentation_tools/README.md)
+- [Recorded-E2E agent skill](devcapsule-src/devcapsule/presentation_tools/SKILL.md)
 - [Running E2E scenario recordings from a shell with nox](engineering-docs/development/running-e2e-scenario-recordings.md)
 - [Web console presentations: discovery, storage and generation](devcapsule-webconsole/PRESENTATIONS.md)
 - [E2E scenario script: GitHub SSH through the host proxy](devcapsule-src/tests/e2e/scripts/github-ssh-proxy.md)
@@ -82,7 +83,10 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Root Requirement Records
 
+- [R-TOOLS-001 Graphviz as a selectable capsule component](engineering-docs/requirements/product/r-tools-001-graphviz-component.md)
+
 - [Conservative configuration writers and tolerant readers](engineering-docs/requirements/product/r-config-001-conservative-writers-tolerant-readers.md) — R-CONFIG-001, accepted 0.3 direction.
+- [R-PROFILE-001 Project initialization profiles](engineering-docs/requirements/product/r-profile-001-project-initialization-profiles.md)
 - [R-WRAP-001 Wrapped projects](engineering-docs/requirements/product/r-wrap-001-wrapped-projects.md)
 - [R-CONSOLE-001 Every capsule serves a web console](engineering-docs/requirements/product/r-console-001-capsule-web-console.md)
 - [R-UPGRADE-001 Local Component Upgrades And Recoverable Version Sets](engineering-docs/requirements/product/r-upgrade-001-component-version-sets.md)
@@ -150,6 +154,8 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Work Orders
 
+- [Project initialization profiles (`--profile static-web`) and `project init` slot value queries — 0.3.1](engineering-docs/work-orders/2026-12-01-project-profiles.md)
+- [CLI syntax and help discovery — owner decisions and review](engineering-docs/work-orders/2026-11-17-cli-syntax-and-discovery.md)
 - [Exercise sample projects before releasing DevCapsule](engineering-docs/work-orders/2026-11-17-sample-project-release-gate.md)
 - [Test improvements: declared public surfaces, no patching of project modules, the discovery module first](engineering-docs/work-orders/2026-11-08-test-improvements.md)
 - [Wrapped projects: a foreign repository as a submodule, three commands](engineering-docs/work-orders/2026-11-02-wrapped-projects.md)
@@ -186,6 +192,7 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Workstream Status
 
+- [Project initialization profiles current status](engineering-docs/wip/2026-12-01-project-profiles/CURRENT-STATUS.md)
 - [Presentations](engineering-docs/wip/2026-11-16-presentations/CURRENT-STATUS.md): agent-driven E2E recordings and presentations in adopter projects.
 
 - [Multiple-stream workflow successful archive](engineering-docs/archive/2026-08-08-multi-workflow/CURRENT-STATUS.md)
@@ -218,11 +225,13 @@ status file; internal WIP/archive documents use the local index in that status.
 - [DevCapsule V1 gap review at 0a0ff09](engineering-docs/design-notes/devcapsule/2026-08-06-v1-gap-review.md)
 - [Click-based CLI parsing brief](engineering-docs/design-notes/devcapsule/click-based-cli-parsing-brief.md)
 - [The VS Code-family setuid sandbox helper](engineering-docs/design-notes/devcapsule/vscode-sandbox-setuid.md)
+- [`project config` grammar as data, and the test synthesis of PR #84 and #86](engineering-docs/design-notes/devcapsule/2026-12-07-cli-grammar-as-data-and-test-synthesis.md)
 
 ## Active DevCapsule Development
 
 - [DevCapsule Python CLI](devcapsule-src/README.md)
 - [DevCapsule test suites](devcapsule-src/tests/README.md)
+- [Golden platform lock test fixtures](devcapsule-src/tests/resources/golden_locks/README.md)
 - [DevCapsule implementation requirements overview](devcapsule-src/REQUIREMENTS.md)
 - [R-ENV-001 Dockerized PyCharm Runtime](engineering-docs/requirements/devcapsule/r-env-001-dockerized-pycharm-runtime.md)
 - [R-RUNTIME-001 Identical Launcher And Container Runtime By Default](engineering-docs/requirements/devcapsule/r-runtime-001-launcher-runtime-identity.md)
@@ -253,7 +262,9 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Development Blog
 
+- [One grammar instead of seven](engineering-docs/blog/2026-12-13-one-grammar-instead-of-seven.md) — PRs #92 to #98: replacing seven copies of the `project config` syntax with one typed Python grammar, moving its syntax checks to unit tests, and what cross-model review caught.
 - [Adventures in How not What: fourteen help screens to update Codex](engineering-docs/blog/2026-11-20-fourteen-help-screens-to-update-codex.md) — the undiscoverable component update path, its origin, how it passed review, and proposals to catch the next one.
+- [We upgraded Codex. It started the old server.](engineering-docs/blog/2026-11-19-codex-started-the-old-server.md) — reproducing a missing model across an image upgrade with a saved home; draft for owner review.
 - [Choosing an agent environment, November 2026](engineering-docs/blog/2026-11-18-comparing-agent-environments.md)
 - [Thirteen hours, thirty-five tests. Part 1: the AI's audit](engineering-docs/blog/2026-11-13-thirteen-hours-thirty-five-tests.md) — Claude's unedited audit of its own pull request against stricter test standards: the ledger, what got worse, where the rules are wrong, and why LLMs wrote tests the other way; Part 2 to follow.
 - [Diagnosing a capsule from both sides](engineering-docs/blog/2026-10-28-diagnosing-a-capsule-from-both-sides.md) — probing a live browser desktop from outside and inside a nested PyCharm capsule, with embedded recording; draft for owner review.
@@ -322,6 +333,7 @@ history; record current decisions in the active documents above.
 
 ## Bugs
 
+- [Ubuntu archive `.deb` artifact downloads fail with `HTTP Error 403: Forbidden`](engineering-docs/bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md)
 - [`devcapsule` lacks a documented and enforced base-image compatibility contract when running projects with older bases](engineering-docs/bugs/devcapsule/2026-11-25-launcher-lacks-base-image-compatibility-contract-and-enforcement.md)
 - [A video opened from the web console's Files page does not play: the raw route's policy blocks the browser's own player](engineering-docs/bugs/devcapsule/2026-11-10-console-video-opened-from-files-does-not-play.md)
 - [Inside a capsule on another machine, `devcapsule` warns on `/home/devcapsule/.cache/pex` and aborts with `Permission denied` reading `/etc/devcapsule/home/settings.toml`](engineering-docs/bugs/devcapsule/2026-11-15-in-capsule-devcapsule-fails-on-mounted-settings-and-pex-cache.md)
@@ -333,6 +345,9 @@ history; record current decisions in the active documents above.
 - [Release-dependent test fixtures cause avoidable release PR churn](engineering-docs/bugs/devcapsule/2026-10-31-release-dependent-test-fixtures.md)
 
 - [Concurrent web consoles on `127.0.0.1` overwrite one another's authentication cookie across ports](engineering-docs/bugs/devcapsule/2026-10-31-webconsole-cookie-collides-across-ports.md)
+- [Recursive dry-run staging rejects a valid Docker socket group](engineering-docs/bugs/devcapsule/2026-11-18-recursive-dry-run-rejects-docker-group-zero.md)
+- [The pinned linux-amd64 .NET SDK prevents capsule creation](engineering-docs/bugs/devcapsule/2026-11-27-dotnet-sdk-archive-blocks-rc4.md)
+- [Bootstrap help names an unused project-directory default](engineering-docs/bugs/devcapsule/2026-11-18-bootstrap-help-wrong-default-project.md)
 - [`project config show --help` advertises JSON schema 1 while emitting schema 2, and retired `project config default|trust` spellings print no replacement hint](engineering-docs/bugs/devcapsule/2026-10-30-config-show-json-help-and-retired-home-command-hints.md)
 - [An old lock keeps the replaced IDE beside an ordinary IDE override](engineering-docs/bugs/devcapsule/2026-10-29-legacy-lock-keeps-the-replaced-ide.md)
 - [Workstation-scoped commands live under `project config` and need a project](engineering-docs/bugs/devcapsule/2026-10-25-workstation-commands-live-under-project-config.md)

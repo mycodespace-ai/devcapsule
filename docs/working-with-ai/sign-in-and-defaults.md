@@ -56,7 +56,7 @@ exported in the host shell that runs `devcapsule project run`.
   ```bash
   devcapsule project config bind codex/openai-api-key host-environment:OPENAI_API_KEY
   # Withdraw later with:
-  devcapsule project config unbind codex/openai-api-key
+  devcapsule project config forget codex/openai-api-key
   ```
 
 - **Antigravity CLI (`GEMINI_API_KEY` for headless `gemini` provider flows):**
@@ -70,9 +70,9 @@ exported in the host shell that runs `devcapsule project run`.
   ANTHROPIC_API_KEY`) or pass it for one run (`devcapsule project run --env
   ANTHROPIC_API_KEY`).
 
-Through the web console, `bind` waits for host confirmation with `config
-console apply ID` or the next interactive launch. `unbind` is recorded
-immediately. Both affect future launches; stop the current capsule to end
+Through the web console, `bind` and `forget` wait for host confirmation with
+`config console apply ID` or the next interactive launch. Both affect future
+launches; stop the current capsule to end
 its access to an already supplied key.
 
 Environment delivery exposes keys to capsule processes and Docker inspection.

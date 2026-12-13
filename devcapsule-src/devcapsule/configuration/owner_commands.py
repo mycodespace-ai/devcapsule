@@ -67,7 +67,7 @@ def _project(start: Path, *, check_resolutions: bool = True) -> tuple[
 
 def _policy_edit(
     start: Path, *, change: str, names: Sequence[str], because: str | None,
-    preview: bool, allow_unverified: bool, native: bool = False,
+    preview: bool, allow_unverified: bool, native: bool = False, declared_as: str | None = None,
 ) -> str:
     root, manifest, locks, matrix = _project(start)
     policy = CapabilityPolicy.read(manifest)
@@ -85,6 +85,8 @@ def _policy_edit(
         if native and name in required | optional:
             return name
         canonical = canonical_tool_name(matrix, name)
+        if declared_as is not None:
+            return declared.get(canonical, name)
         return name if native else declared.get(canonical, canonical)
     if change == "drop":
         canonical = tuple(declared_name(name) for name in names)
@@ -93,6 +95,15 @@ def _policy_edit(
             raise ProjectConfigurationError(
                 "Not declared by this project: " + ", ".join(unknown) + "; nothing changed."
             )
+        if declared_as is not None:
+            # The owner said which declaration goes. A requirement is never removed as an offer, nor the reverse.
+            named, actual = (required, "offered") if declared_as == "required" else (optional, "required")
+            misplaced = [name for name in canonical if name not in named]
+            if misplaced:
+                raise ProjectConfigurationError(
+                    f"{', '.join(misplaced)}: {actual} by this project, not {declared_as}. Remove with "
+                    f"'devcapsule project config remove {' '.join(misplaced)} --{actual}'. Nothing changed."
+                )
         for name in canonical:
             required.discard(name)
             optional.discard(name)
@@ -112,7 +123,7 @@ def _policy_edit(
                     minimums.pop(key, None)
         if any(matrix.is_ide(name) for name in canonical):
             raise ProjectConfigurationError(
-                "IDE choices are each developer's; recommend one with 'config recommend ide NAME'."
+                "IDE choices are each developer's; to recommend ide NAME, use 'config ide NAME --recommended'."
             )
         target, other = (required, optional) if change == "require" else (optional, required)
         for name in canonical:
@@ -149,10 +160,16 @@ def _policy_edit(
 
 
 def edit_capabilities(start: Path, change: str, names: Sequence[str], *, because: str | None = None,
-                      preview: bool = False, allow_unverified: bool = False) -> str:
-    """Edit capability declarations in the owner's input order, retaining aliases and minimums."""
+                      preview: bool = False, allow_unverified: bool = False, declared_as: str | None = None) -> str:
+    """Edit capability declarations in the owner's input order, retaining aliases and minimums.
+
+    ``change`` is ``require``, ``offer`` or ``drop``. A ``drop`` with
+    ``declared_as`` set to ``required`` or ``offered`` removes only
+    declarations of that kind and refuses the others, naming the command
+    that removes them; left out, it removes either kind.
+    """
     return _policy_edit(start, change=change, names=names, because=because, preview=preview,
-                        allow_unverified=allow_unverified, native=True)
+                        allow_unverified=allow_unverified, native=True, declared_as=declared_as)
 
 
 def _refresh_own_checkout(root: Path, manifest: Mapping[str, Any]) -> list[str]:
@@ -245,7 +262,8 @@ def drop_environment(start: Path, names: Sequence[str], *, preview: bool = False
 HOST_RECOMMENDATION_NODES = tuple(CURATED_HOST_RECOMMENDATIONS)
 
 
-def recommend(start: Path, name: str, value: str, *, because: str | None = None, preview: bool = False) -> str:
+def recommend(start: Path, name: str, value: str, *, because: str | None = None, preview: bool = False,
+              provider_only: bool = False) -> str:
     """Record, change or remove one project recommendation.
 
     ``name`` is ``ide``, ``memory`` or ``cpus`` (an ordinary recommendation,
@@ -260,7 +278,11 @@ def recommend(start: Path, name: str, value: str, *, because: str | None = None,
     candidate_manifest = deepcopy(manifest)
     removing = value.strip().lower() == "none"
     generated = None
-    if name in RECOMMENDATION_NAMES:
+    if provider_only:
+        name = matrix.canonical_name(name)
+        if len(matrix.providers(name)) < 2:
+            raise ProjectConfigurationError(f"{name!r} has no provider choice.")
+    if name in RECOMMENDATION_NAMES and not provider_only:
         current = Recommendations.read(manifest)
         reasons = dict(current.reasons)
         fields: dict[str, Any] = {"ide": current.ide, "memory": current.memory, "cpus": current.cpus}
@@ -285,7 +307,7 @@ def recommend(start: Path, name: str, value: str, *, because: str | None = None,
             "memory": "the capsule's memory limit unless the developer sets another",
             "cpus": "the capsule's CPU count unless the developer sets another",
         }[name]
-    elif name in HOST_RECOMMENDATION_NODES:
+    elif name in HOST_RECOMMENDATION_NODES and not provider_only:
         path, supported = CURATED_HOST_RECOMMENDATIONS[name]
         host = candidate_manifest.setdefault("host", {})
         if removing:
@@ -302,7 +324,7 @@ def recommend(start: Path, name: str, value: str, *, because: str | None = None,
             if not because:
                 raise ProjectConfigurationError(
                     f"A host access recommendation needs the reason the developer will read: "
-                    f"--because \"...\" with 'recommend {name} {accepted}'."
+                    f"'config authorize {name} {accepted} --recommended --because \"...\"'."
                 )
             node = host
             for key in path:

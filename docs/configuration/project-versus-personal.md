@@ -17,8 +17,8 @@ minimum version such as `java>=21`, and resolution recommendations name a
 preferred component provider. The **platform lock**,
 `.devcapsule/devcapsule.<platform>.lock`, pins the base image and resolved
 component versions. Commit both files together; [Capabilities and
-components](capabilities.md) covers `require`, `offer`, `drop`, and
-`recommend`.
+components](capabilities.md) covers `add` and `remove` with `--required` or
+`--offered`, and the `--recommended` option.
 
 ## Your checkout, on your computer
 
@@ -32,24 +32,26 @@ checkout unless you explicitly share a directory.
   (`pycharm`, `codium`, `vscode`, `intellij`, `eclipse`, `rider`). Its
   component opens the project, owns the container's lifetime, and uses the
   display.
-- `config add` adds a personal capability (such as a coding agent), `config
-  omit` leaves out a project offer or removes your addition, `config restore`
-  restores an omitted offer, and `config use` picks a provider when alternatives
+- `config add` adds a personal capability (such as a coding agent) or brings
+  back a project offer you left out, `config remove` leaves out a project offer
+  or removes your addition, and `config use` picks a provider when alternatives
   exist.
 - A separate private file holds your saved `docker run` options, including
   environment variables. Managed per-checkout directories hold the capsule's home,
   IDE preferences, and agent sign-ins. Use `config bind` or `state adopt` (and
-  `config unbind`) to point a declared slot at your own host directory; see
+  `config forget`) to point a declared slot at your own host directory; see
   [IDE preferences and plugins](ide-preferences.md) and
   [What persists](../sessions/what-persists.md).
 
 Project recommendations supply defaults whenever you have no checkout choice.
-`config show` reports where each active value came from; `config use CAPABILITY
-default` clears a provider override, and `config set NAME default` clears a
-value override. Host-access recommendations ask for your decision instead of
-taking effect silently: `project run` shows the project's reason and the access
-requested so you can allow it once, save an allowance or denial, or defer.
-`config forget NAME` clears a saved host-access answer or software consent.
+`config show` reports where each active value came from, and
+`config show --choices` lists every name you can choose with the values it
+permits. `config use CAPABILITY default` clears a provider override. Host-access
+recommendations ask for your decision instead of taking effect silently:
+`project run` shows the project's reason and the access requested so you can
+allow it once, save an allowance or denial, or defer. `config forget NAME`
+clears your saved answer of any kind: a value override, a host-access answer or
+software consent, or a bound directory.
 
 ## Your configuration home
 
@@ -173,7 +175,7 @@ and removed bindings. Automatic environment assignments must use exactly
 `env set NAME VALUE`, with neither `NAME` nor `VALUE` starting with `-`.
 Other forms need host confirmation.
 It can also withdraw home trust or clear saved Docker arguments.
-The console accepts `add`, `omit`, `restore` and `use` for capability choices.
+The console accepts `add`, `remove` and `use` for capability choices.
 The launcher applies valid requests to the next launch. Adding a vendor
 capability leaves its consent decision for that launch.
 

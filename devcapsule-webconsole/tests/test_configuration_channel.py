@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import shlex
 from pathlib import Path
 
 import pytest
 
 from conftest import CONFIGURATION, TOKEN, with_token
 from devcapsule_webconsole.configuration import (
-    ChannelError, ConfigurationChannel, is_widening, parse_command, suggested_arguments,
+    ChannelError, ConfigurationChannel, edits_the_project, is_widening, parse_command, suggested_arguments,
 )
 from fastapi.testclient import TestClient
 
@@ -239,14 +240,22 @@ def test_sequence_exhaustion_is_an_explained_refusal(channel_client, channel):
     assert len(list(channel.glob("*.request.json"))) == 1
 
 
+@pytest.fixture
+def request_client(project: Path, channel: Path):
+    """The request endpoint needs only the channel and a token."""
+    settings = Settings(project=project, cli=(), token=TOKEN, configuration=channel)
+    with TestClient(create_app(settings)) as client:
+        yield with_token(client)
+
+
 @pytest.mark.parametrize("command", [
-    "add claude-code-agent", "omit browser-automation", "restore browser-automation",
-    "use frontend-ide codium",
+    "add claude-code-agent", "add graphviz node", "remove browser-automation", "omit browser-automation",
+    "restore browser-automation", "use frontend-ide codium",
 ])
-def test_capability_requests_use_current_verbs_without_confirmation(channel_client, channel, command):
-    tokens = parse_command(command)
-    assert not is_widening(tokens)
-    response = channel_client.post("/api/configuration/requests", json={"command": command},
+def test_capability_requests_use_current_verbs_without_confirmation(request_client, channel, command):
+    """The page records checkout software commands with their original tokens and no confirmation."""
+    tokens = shlex.split(command)
+    response = request_client.post("/api/configuration/requests", json={"command": command},
                                    headers={"Origin": "http://testserver"})
     assert response.status_code == 201
     identifier = response.json()["request"]["id"]
@@ -261,3 +270,38 @@ def test_deleted_channel_verbs_do_not_write_requests(channel_client, channel, co
                                    headers={"Origin": "http://testserver"})
     assert response.status_code == 422
     assert not list(channel.glob("*.request.json"))
+
+
+@pytest.mark.parametrize("command", [
+    "add graphviz --required", "add graphviz --offered --because diagrams", "remove graphviz --required",
+    "set memory 6g --recommended", "ide python-ide --recommended", "use frontend-ide vscode --recommended",
+    "authorize network host --recommended --because services", "forget network --recommended",
+    "add graphviz --req", "set memory 6g --rec=1", "env add POSTGRES_HOST --required", "env remove POSTGRES_HOST",
+])
+def test_a_request_that_would_edit_the_projects_shared_files_is_refused_on_the_page(request_client, channel, command):
+    """A checkout verb with a project scope option, in any abbreviation, and the environment declarations
+    edit what every developer shares. The page refuses the request with that reason and writes no file."""
+    response = request_client.post("/api/configuration/requests", json={"command": command},
+                                   headers={"Origin": "http://testserver"})
+    assert response.status_code == 422 and "edits the project's shared files" in response.text
+    assert not list(channel.glob("*.request.json"))
+
+
+@pytest.mark.parametrize("tokens", [
+    ["add", "graphviz"], ["remove", "graphviz", "--unverified"], ["env", "set", "X", "--required"],
+    ["set", "a-string", "--", "--recommended"], ["docker-args", "set", "--", "--restart=no"],
+    ["trust", "accept", "--r"], [],
+])
+def test_a_request_for_the_checkout_alone_is_not_an_edit_of_the_project(tokens):
+    """Without a scope option on a verb that takes one, a request stays the checkout's own."""
+    assert edits_the_project(tokens) is False
+
+
+def test_the_refusal_of_a_typo_lists_the_current_verbs_and_not_the_earlier_spellings():
+    """An unknown verb is refused with the verbs of the current grammar; ``omit``, ``restore`` and ``unbind``
+    are still taken and are not advertised."""
+    with pytest.raises(ChannelError) as refused:
+        parse_command("forgte network")
+    assert "the verbs are set, forget, ide, add, remove, use, authorize, deny, bind, env, trust, docker-args" in str(refused.value)
+    assert "omit" not in str(refused.value)
+

@@ -50,14 +50,14 @@ When your test suite drives a browser, run one of these commands on the host:
 
 ```bash
 # Shared in the project manifest:
-devcapsule project config offer browser-automation --because "Playwright E2E tests"
+devcapsule project config add browser-automation --offered --because "Playwright E2E tests"
 # Or added only on your checkout:
 devcapsule project config add browser-automation
 ```
 
-An offered capability is included unless you omitted it. Use `config restore
-browser-automation` to restore an omitted offer; `config add` is for a
-capability the project does not declare.
+An offered capability is included unless you left it out with `config remove`.
+`config add browser-automation` brings an offer back, and adds a capability the
+project does not declare.
 
 On the next launch, DevCapsule installs Python Playwright and pinned Chromium.
 Inside the capsule, `$DEVCAPSULE_PLAYWRIGHT_PYTHON` names its Python interpreter.

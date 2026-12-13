@@ -1,9 +1,10 @@
 ---
-status: fixed
+status: closed
 severity: untriaged
 target: 0.3.1
 owner: maintenance
 opened: 2026-11-10
+closed: 2026-12-07
 requirements: []
 ---
 
@@ -217,6 +218,19 @@ fix, in Chrome, with the console of a running capsule:
 
 Reopen if a later change to the raw route's headers or to `fileViewUrl`
 sends video or audio back to the raw address as a document.
+
+## Closed, 2026-12-07
+
+Closed as validated, on the owner's report in the maintenance session: with
+the published `v0.3.1-rc6` executable (`12ed099c`), a video file opened from
+the web console's Files page plays. The owner directed the close.
+
+The report covers the defect this record was filed for. It did not itemize
+the close criteria above: seeking, the pasted `/files/…` address, the
+browser console and the unchanged raw policy were observed in headless
+Chromium on the fix branch on 2026-11-14 and were not reported separately on
+the candidate. Audio, PDF and other browsers remain as *Not verified* says.
+`severity` was never rated.
 
 ## Disposition
 

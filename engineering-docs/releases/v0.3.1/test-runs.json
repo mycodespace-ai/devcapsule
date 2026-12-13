@@ -71,6 +71,124 @@
       "date": "2026-11-17",
       "result": "passed: 155 passed, 13 skipped in 61.68s",
       "evidence": "Scratch log /var/tmp/rc3-preflight/correction-integration.log. Print-command fixture permits the exact read-only daemon security-options query while refusing Docker writes. The ownership case independently probes permission to chown to a distinct group and skips when the environment lacks it; other skips are unchanged. No product code changed. Full local build separately reaches 3320 passing unit tests and the same two inherited gid-0 failures, so it is not reported as a passing full gate."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "918f9fc7239526109c639d40bab2bd8d51d0461a",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the built v0.3.1-rc3 PEX",
+      "environment": "GitHub-hosted Ubuntu 24.04 Linux x86-64 runner, Python 3.12.16; workflow 44004959133 attempt 2",
+      "operator": "Candidate workflow on v0.3.1-rc3, pushed by Codex for maintenance",
+      "date": "2026-11-17",
+      "result": "passed: 167 passed, 4 skipped in 104.51s",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/44004959133/attempts/2. Source tests: 3370 passed, 194 deselected, 1 xfailed, 1 xpassed; mypy clean over 360 files. Attempt 1 passed source checks but hit GitHub API HTTP 403 rate limiting while fetching Python build metadata; no assets were staged. Attempt 2 passed without source/tag changes. Public PEX SHA-256 e45c30f79ed73fd02aeeb17045a9c71d305b7646811aa48035605024a21b07f8, checksum/manifest/identity independently verified after download. No E2E acceptance claimed."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "17f316697a3c9ae2dfb2954a8c41795b9a8a43fa",
+      "tests": "nox -s integration, including test_all_supported_components_instantiate_live_capsule",
+      "environment": "Linux x86-64 development capsule, uid 0, Python 3.12.3, Docker server 29.9.3, release checkout and locally built PEX",
+      "operator": "Codex for maintenance",
+      "date": "2026-11-27",
+      "result": "failed: 459 passed, 13 skipped, 1 failed in 84.78s",
+      "evidence": "The Xfce Terminal fixture supplied undeclared vscode-download consent. In a diagnostic rerun with corrected fixture consents, initialization passed and launcher formation failed on a symbolic link in the checksum-verified .NET SDK 11.0.100 archive. See engineering-docs/bugs/devcapsule/2026-11-27-dotnet-sdk-archive-blocks-rc4.md. Scratch logs: /var/tmp/rc4-validation/{build,integration,live-recheck}.log."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "b1275f878cc557657ba4bb250e3979378ad49448",
+      "tests": "nox -s integration, including test_all_supported_components_instantiate_live_capsule with Xfce Terminal",
+      "environment": "Linux x86-64 development capsule, Python 3.12.3, Docker server 29.9.3, locally rebuilt executable, host networking",
+      "operator": "Codex for component-catalog",
+      "date": "2026-11-27",
+      "result": "passed: 460 passed, 13 skipped in 212.81s",
+      "evidence": "The live case built and launched an embedded-36 all-components capsule, checked the desktop, console, component versions including .NET 11.0.100 and the Playwright browser probe, and removed the test container. An independent extraction of the pinned SDK resolved all 1,830 symbolic links inside the extracted SDK tree. Logs in /var/tmp/rc4-validation/sdk-integration.log and the test basetemp /var/tmp/r4s. This run used the fix branch before release integration."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "b32ab2fad7e56717143c980c05016ccadf66d9c5",
+      "tests": "nox -s integration, including the live all-components Xfce Terminal Docker test",
+      "environment": "Maintenance development capsule on Linux x86-64, Python 3.12.3, local Docker daemon, host networking, executable built from the clean release merge",
+      "operator": "Codex for maintenance",
+      "date": "2026-11-27",
+      "result": "passed: 460 passed, 13 skipped in 112.20s",
+      "evidence": "Ran on the merged PR #78 release commit. The live capsule reached its desktop and console, verified .NET 11.0.100 and the other pinned tools, exercised Chromium and removed the test container. The full Nox build passed on the same revision. Local logs: /var/tmp/rc4-validation/release-b32ab2fa-{integration,build}.log."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "b32ab2fad7e56717143c980c05016ccadf66d9c5",
+      "candidate-tag": "v0.3.1-rc4",
+      "candidate-sha256": "18984595fb64ca4966046104dec66575c1526275690ac47ac99795e96065241e",
+      "tests": "test_all_supported_components_instantiate_live_capsule, linux-amd64 Xfce Terminal, DEVCAPSULE_PEX_UNDER_TEST set to the public download",
+      "environment": "Linux x86-64 maintenance capsule, host networking and Docker, Python 3.12 test driver",
+      "operator": "Codex for maintenance",
+      "date": "2026-11-28",
+      "result": "passed: 1 passed",
+      "evidence": "Public prerelease https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc4. Checksum file, manifest and executable identity verified locally. Live Docker test reached the desktop and console, verified SDK 11.0.100 and the other component probes, exercised Chromium and cleaned up. Local log /var/tmp/rc4-validation/rc4-published-live.log."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea",
+      "tests": "nox -s integration, including test_all_supported_components_instantiate_live_capsule (linux-amd64 Xfce Terminal, Graphviz 16.1.1, Antigravity CLI 1.5.20, .NET SDK 11.0.100, and Playwright)",
+      "environment": "Maintenance development capsule on Linux x86-64, Python 3.12.3, Docker server 29.9.3, host networking, executable built from the clean release merge",
+      "operator": "Antigravity, Gemini 4 Carbon, for maintenance",
+      "date": "2026-12-01",
+      "result": "passed: 471 passed, 19 skipped in 144.54s",
+      "evidence": "Pre-rc5 integration run on release-0.3.1 after merging PR #79 (c226c47d, antigravity-cli 1.5.20 in embedded-37), PR #80 (4e837df4, project init --profile static-web and slot help/list/? queries), and PR #82 (b0eeb374, explicit User-Agent in acquire_artifact fixing Ubuntu archive HTTP 403). The live all-components Xfce Terminal capsule started, reached its desktop and console, verified Graphviz 16.1.1, Antigravity 1.5.20, .NET 11.0.100, and Chromium, and removed the test container."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea",
+      "candidate-tag": "v0.3.1-rc5",
+      "candidate-sha256": "3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the built v0.3.1-rc5 PEX, plus local clean-cache xfce4-terminal environment build and static-web profile smoke on the downloaded public executable",
+      "environment": "GitHub-hosted Ubuntu 24.04 Linux x86-64 runner (workflow run 46779985363) and local Linux x86-64 maintenance capsule with empty DEVCAPSULE_CONFIG_HOME",
+      "operator": "Candidate workflow on v0.3.1-rc5, pushed and verified by Antigravity, Gemini 4 Carbon, for maintenance",
+      "date": "2026-12-02",
+      "result": "passed: 479 passed, 10 skipped, 1 deselected in 200.08s (hosted); clean-cache xfce4-terminal and static-web smoke passed locally",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/46779985363 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc5. Source unit tests on the hosted runner passed 3,472 passed, 514 deselected, 1 xfailed, 1 xpassed in 186.48s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json; with an empty DEVCAPSULE_CONFIG_HOME, it initialized a static-web project and acquired all 13 xfce4-terminal Ubuntu archive .deb artifacts cleanly to build devcapsule-local-xfce4-terminal:c6b6f7c74c8439217cd4."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "12ed099cc02d45fcd895252ef28b24d523d5917f",
+      "tests": "nox -s integration, including test_project_config_cli.py, test_config_syntax_diagram_script.py, and test_all_supported_components_instantiate_live_capsule (linux-amd64 Xfce Terminal, Graphviz 16.1.1, Antigravity CLI 1.5.20, .NET SDK 11.0.100, and Playwright)",
+      "environment": "Maintenance development capsule on Linux x86-64, Python 3.12.3, Docker server 29.9.3, host networking, executable built from the clean release merge",
+      "operator": "Antigravity, Gemini 4 Carbon, for maintenance",
+      "date": "2026-12-03",
+      "result": "passed: 644 passed, 26 skipped in 249.00s",
+      "evidence": "Pre-rc6 integration run on release-0.3.1 after merging PR #84 (12ed099c, eleven purpose-grouped project config commands with scope options and syntax diagram, reviewed in PRs #85 and #86). All 78 test_project_config_cli cases, 95 CLI grammar checks in test_config_syntax_diagram_script (7 dot-rendering cases skipped where host Graphviz is absent), and the live all-components Xfce Terminal Docker instantiation passed."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "12ed099cc02d45fcd895252ef28b24d523d5917f",
+      "candidate-tag": "v0.3.1-rc6",
+      "candidate-sha256": "792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the built v0.3.1-rc6 PEX, plus local project config CLI smoke on the downloaded public executable",
+      "environment": "GitHub-hosted Ubuntu 24.04 Linux x86-64 runner (workflow run 47110839042) and local Linux x86-64 maintenance capsule with empty DEVCAPSULE_CONFIG_HOME",
+      "operator": "Candidate workflow on v0.3.1-rc6, pushed and verified by Antigravity, Gemini 4 Carbon, for maintenance",
+      "date": "2026-12-03",
+      "result": "passed: 652 passed, 17 skipped, 1 deselected in 257.86s (hosted); downloaded project config CLI smoke passed locally",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/47110839042 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc6. Source unit tests on the hosted runner passed 3,562 passed, 694 deselected, 1 xfailed, 1 xpassed in 117.72s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json; with an empty DEVCAPSULE_CONFIG_HOME, it verified project config --help, show --choices network, add graphviz --offered, set memory 6G --recommended, and forget memory --recommended."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "702dc6a2d0eef6e7f91c3cb4c47a616182e68a73",
+      "tests": "nox -s integration: pytest --no-cov -m integration tests/integration, the tests marked docker included",
+      "environment": "Maintenance development capsule on Linux x86-64, Python 3.12.3, Docker server 29.9.3 (rootless daemon on the host), executable built from the clean release merge",
+      "operator": "Claude Code, Claude Fable 5.2, for maintenance",
+      "date": "2026-12-08",
+      "result": "passed: 644 passed, 26 skipped in 208.62s",
+      "evidence": "Pre-rc7 integration run on release-0.3.1 after the owner merged PR #89 (702dc6a2: the session of a capsule on a rootless daemon runs under the host user's IDs; a surface without state slots no longer uses PyCharm's directories and lock; reviewed in PR #90). No integration test enters the nested user namespace: the capsule that ran them is user 0 and cannot create one. The gate-built executable's runtime was checked separately in a container on the rootless daemon on 2026-12-07 (job and PID 1 as 1000:1000 without capabilities)."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "702dc6a2d0eef6e7f91c3cb4c47a616182e68a73",
+      "candidate-tag": "v0.3.1-rc7",
+      "candidate-sha256": "f029abab96d9a36f3438c207e48864a3347531b16c1bacdd3c60eb25c3010b2c",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the built v0.3.1-rc7 PEX",
+      "environment": "GitHub-hosted Ubuntu 24.04 Linux x86-64 runner (workflow run 48046509197)",
+      "operator": "Candidate workflow on v0.3.1-rc7, pushed and verified by Claude Code, Claude Fable 5.2, for maintenance",
+      "date": "2026-12-08",
+      "result": "passed: 652 passed, 17 skipped, 1 deselected in 369.73s (hosted)",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/48046509197 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc7. Source unit tests on the hosted runner passed 3,604 passed, 694 deselected, 2 xfailed in 175.61s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json; version --json reports 0.3.1rc7, build v0.3.1-rc7, at 702dc6a2. No launch of the downloaded executable on a rootless host is recorded yet: the two fixes of PR #89 are not verified on these bytes."
     }
   ]
 }

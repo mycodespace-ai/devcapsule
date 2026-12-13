@@ -43,7 +43,7 @@ keep more than one enabled on the same checkout—for instance, implementing a
 feature with one agent and asking another to critique the branch.
 
 Manage your checkout's agents from a host terminal in the project directory (or
-request `add`, `omit`, and `restore` from the running session's [web
+request `add` and `remove` from the running session's [web
 console](../sessions/web-console.md)). The launcher records accepted requests
 immediately. The running environment changes only after you stop the capsule
 and launch it again:
@@ -55,26 +55,26 @@ devcapsule project run --with codex-agent
 # Add an agent to this checkout's saved selection (shared manifest unchanged)
 devcapsule project config add claude-code-agent
 
-# Remove a checkout-added agent, or omit an agent offered by the project
-devcapsule project config omit antigravity-agent
+# Remove a checkout-added agent, or leave out an agent offered by the project
+devcapsule project config remove antigravity-agent
 
-# Re-enable a project-offered agent that you previously omitted
-devcapsule project config restore antigravity-agent
+# Bring back a project-offered agent that you previously left out
+devcapsule project config add antigravity-agent
 ```
 
 (Capability names and unambiguous component aliases—`claude-code`, `codex`,
-`antigravity-cli`—both work on `add`, `omit`, and `restore`. Required
-capabilities declared with `require` in `.devcapsule/devcapsule.toml` cannot be
-omitted.)
+`antigravity-cli`—both work on `add` and `remove`. Required capabilities
+declared with `add --required` in `.devcapsule/devcapsule.toml` cannot be
+removed from a checkout.)
 
-Use `restore` only for project offers. To bring back a checkout addition that
-you removed, use `add` again. If an agent has an explicit secret binding,
-remove it with `config unbind` before omitting the agent; see
+`add` brings back a project offer and a checkout addition alike. If an agent
+has an explicit secret binding, remove it with `config forget` before removing
+the agent; see
 [Sign in and defaults](sign-in-and-defaults.md#binding-api-keys-explicitly).
 
 ### Your sign-in and settings stay intact when you switch
 
-Running `devcapsule project config omit <agent>` removes that agent from the
+Running `devcapsule project config remove <agent>` removes that agent from the
 next environment selection. It does not delete its saved state or old images.
 Its persistent directory under your [configuration home](../configuration/home.md)
 keeps settings and session files for later use. Omitting an agent is not a

@@ -41,6 +41,15 @@ def check_distribution_version(session: nox.Session) -> None:
     session.run("python", str(VERSION_SCRIPT), "--check")
 
 
+def check_config_syntax_diagram(session: nox.Session) -> None:
+    """Fail when the syntax diagram of ``project config`` in ``docs/reference`` is not what its grammar gives.
+
+    The check compares text and needs no Graphviz; rendering does:
+    ``python scripts/config_syntax_diagram.py``.
+    """
+    session.run("python", str(PROJECT_ROOT / "scripts" / "config_syntax_diagram.py"), "--check")
+
+
 def check_shell_syntax(session: nox.Session) -> None:
     scripts = [
         *sorted((REPO_ROOT / "docker4pycharm").glob("*.sh")),
@@ -179,6 +188,7 @@ def run_typecheck(session: nox.Session) -> None:
         str(VERSION_SCRIPT),
         str(PROJECT_ROOT / "scripts" / "release-manifest.py"),
         str(PROJECT_ROOT / "scripts" / "validate_unittests_follow_conventions.py"),
+        str(PROJECT_ROOT / "scripts" / "config_syntax_diagram.py"),
         str(PROJECT_ROOT / "scripts" / "publish_coverage_numbers_to_pr.py"),
         str(PROJECT_ROOT / "scripts" / "release-protocol.py"),
         str(PROJECT_ROOT / "scripts" / "prepare-promotion.py"),
@@ -193,6 +203,7 @@ def run_smoke(session: nox.Session) -> None:
     session.run("python", "-m", "devcapsule", "host-open", "--help")
     session.run("python", "-m", "devcapsule", "pycharm", "run", "--help", success_codes=[2])
     session.run("python", "-m", "devcapsule", "project", "--help")
+    session.run("python", "-m", "devcapsule", "project", "init", "--profile", "help")
     session.run("python", "-m", "devcapsule", "project", "diagnose", "--help")
     session.run("python", "-m", "devcapsule", "project", "list", "--help")
     session.run("python", "-m", "devcapsule", "project", "config", "show", "--help")
@@ -264,6 +275,7 @@ def smoke_pex(session: nox.Session, path: Path = TEST_PEX_PATH) -> None:
     session.run(str(path), "host-open", "--help", external=True)
     session.run(str(path), "pycharm", "run", "--help", success_codes=[2], external=True)
     session.run(str(path), "project", "--help", external=True)
+    session.run(str(path), "project", "init", "--profile", "help", external=True)
     session.run(str(path), "project", "diagnose", "--help", external=True)
     session.run(str(path), "project", "list", "--help", external=True)
     session.run(str(path), "project", "config", "show", "--help", external=True)
@@ -368,6 +380,7 @@ def tests(session: nox.Session) -> None:
     install_locked(session)
     check_python_syntax(session)
     check_test_conventions(session)
+    check_config_syntax_diagram(session)
     run_tests(session)
 
 
@@ -584,6 +597,7 @@ def build(session: nox.Session) -> None:
     check_shell_syntax(session)
     run_typecheck(session)
     check_test_conventions(session)
+    check_config_syntax_diagram(session)
     run_tests(session)
     run_smoke(session)
     build_test_pex(session)

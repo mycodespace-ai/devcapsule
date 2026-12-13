@@ -99,8 +99,8 @@ Declare your application's connection variables without committing credentials.
 This example uses `localhost` for host networking:
 
 ```bash
-devcapsule project config require postgresql-client --because "migrations and psql run inside the capsule"
-devcapsule project config require env POSTGRES_HOST POSTGRES_PASSWORD --because "connects to local development Postgres"
+devcapsule project config add postgresql-client --required --because "migrations and psql run inside the capsule"
+devcapsule project config env add POSTGRES_HOST POSTGRES_PASSWORD --required --because "connects to local development Postgres"
 devcapsule project config env set POSTGRES_HOST localhost
 devcapsule project config env set POSTGRES_PASSWORD
 ```

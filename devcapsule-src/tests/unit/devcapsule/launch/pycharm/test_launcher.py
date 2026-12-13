@@ -24,7 +24,9 @@ from devcapsule import logs
 from devcapsule.components.codex import runtime_template as codex_runtime_template
 from devcapsule.components.codium import runtime_template as codium_runtime_template
 from devcapsule.components.pycharm import runtime_template as pycharm_runtime_template
+from devcapsule.components.xfce_terminal import DEFINITION as XFCE_TERMINAL
 from devcapsule.container_runtime.contract import ConsolePlan, DisplayPlan, Identity, LogsPlan, RuntimePlan
+from devcapsule.container_runtime.identity import MAXIMUM_KERNEL_ID
 from devcapsule.display_client import display_url
 from devcapsule.host_open import (
     HOST_OPEN_BROWSER,
@@ -62,6 +64,7 @@ from devcapsule.launch.pycharm._launcher import (
     write_user_files,
     channel_watcher,
 )
+from devcapsule.images.contract import WebConsoleAvailability
 from devcapsule.launch.session_logs import SESSION_LOG_DESTINATION, mark_session_ended
 from devcapsule.materialization import RUNTIME_PLAN_PATH
 from devcapsule.platforms import HostOs, Platform
@@ -73,6 +76,86 @@ from devcapsule.runtime_configuration import (
     LaunchConfiguration,
 )
 from tests.test_pycharm import base_env, contained_config, external_runtime_plan, session_config
+
+DEVELOPER_HOST_USER = HostUser(uid=1000, gid=1001, name="developer", group_name="developer")
+
+
+def terminal_external_runtime_plan() -> RuntimePlan:
+    return RuntimePlan.for_component(
+        XFCE_TERMINAL.runtime_template(),
+        project_path="/workspace/project",
+        home="/home/devcapsule",
+        identity=Identity(1000, 1001, "developer"),
+    )
+
+
+def _planned_surface_config(
+    tmp_path: Path,
+    *,
+    runtime_plan: RuntimePlan | None = None,
+    docker_mode: str = "none",
+    host_docker_gid: int | None = None,
+    rootless_docker: bool = False,
+    nested_user: bool = False,
+    host_user: HostUser = DEVELOPER_HOST_USER,
+) -> PycharmRunConfig:
+    return PycharmRunConfig(
+        image="devcapsule-local-xfce4-terminal:canonical",
+        name="capsule",
+        project=tmp_path / "project",
+        global_settings=tmp_path / "global-settings",
+        persistent_home=tmp_path / "persistent-home",
+        project_state=tmp_path / "project-state",
+        ide_system=None,
+        ide_log=None,
+        tool_cache=None,
+        ide_config=None,
+        ide_config_mode="shared",
+        plugins=None,
+        project_mount="/workspace/project",
+        docker_mode=docker_mode,
+        host_docker_socket=tmp_path / "docker.sock",
+        host_docker_gid=host_docker_gid,
+        use_ssh_agent=False,
+        git_user_name="",
+        git_user_email="",
+        git_token_file=None,
+        git_token_env="",
+        git_token_username="x-access-token",
+        git_token_hosts="github.com",
+        debug_native=False,
+        writable_root=False,
+        enable_sudo=False,
+        ide_sudo_gid=44000,
+        ignore_config_lock=False,
+        network_mode="bridge",
+        memory_limit_bytes=None,
+        runtime_plan=terminal_external_runtime_plan() if runtime_plan is None else runtime_plan,
+        use_image_process=True,
+        capsule_platform=Platform.LINUX_AMD64,
+        daemon_architecture="amd64",
+        display_transport="contained",
+        display_host_port=45080,
+        display_token="a" * 48,
+        console_host_port=45081,
+        console_token="b" * 48,
+        session_id="20261207-000000-0000",
+        session_log_directory=tmp_path / "session-logs",
+        rootless_docker=rootless_docker,
+        nested_user=nested_user,
+        host_user=host_user,
+    )
+
+
+def _temp_files(tmp_path: Path) -> TempRuntimeFiles:
+    return TempRuntimeFiles(
+        xauth_file=tmp_path / "xauth",
+        passwd_file=tmp_path / "passwd",
+        group_file=tmp_path / "group",
+        display_token_file=tmp_path / "display-token",
+        console_token_file=tmp_path / "console-token",
+        runtime_plan_file=tmp_path / "runtime-plan",
+    )
 
 
 def codium_external_runtime_plan() -> RuntimePlan:
@@ -1023,6 +1106,89 @@ def test_no_sudo_launches_keep_full_hardening_on_every_surface(
         assert "SYS_ADMIN" not in args
 
 
+def test_a_surface_without_state_slots_ignores_the_pycharm_lock_and_plans_no_pycharm_state(
+    tmp_path: Path,
+) -> None:
+    """For a non-PyCharm plan without state slots, ``build_run_config`` ignores a locked PyCharm config and leaves every named PyCharm directory unset."""
+    project = tmp_path / "project"
+    project.mkdir()
+    env = {
+        **base_env(tmp_path),
+        "DOCKER_HOST": f"unix://{tmp_path / 'docker.sock'}",
+        "PYCHARM_IDE_CONFIG_MODE": "custom",
+        "PYCHARM_IDE_CONFIG_DIR": str(tmp_path / "pycharm-config"),
+    }
+    (tmp_path / "pycharm-config").mkdir()
+    (tmp_path / "pycharm-config" / ".lock").touch()
+
+    config = build_run_config(
+        PycharmRunOptions(
+            project=project,
+            capsule_platform=Platform.LINUX_AMD64,
+            project_mount="/workspace/project",
+            name="capsule",
+            git_identity_from_host="0",
+            docker_mode=DockerMode.none,
+            network_mode="bridge",
+            runtime_plan=terminal_external_runtime_plan(),
+            use_image_process=True,
+            web_console=WebConsoleAvailability(False, None),
+            host_user=DEVELOPER_HOST_USER,
+        ),
+        env,
+    )
+
+    assert (config.ide_config, config.plugins, config.ide_system, config.ide_log, config.tool_cache) == (
+        None,
+        None,
+        None,
+        None,
+        None,
+    )
+    assert config.interactive_state_mounts == ()
+
+
+def test_a_surface_without_state_slots_mounts_no_pycharm_directories(
+    tmp_path: Path,
+) -> None:
+    """When a plan-driven surface declares no state slots, ``build_docker_args`` mounts none of PyCharm's state directories."""
+    config = _planned_surface_config(tmp_path)
+
+    args = build_docker_args(config, _temp_files(tmp_path), base_env(tmp_path))
+
+    assert not [
+        argument
+        for argument in args
+        if any(
+            destination in argument
+            for destination in (
+                "dst=/ide-config",
+                "dst=/ide-plugins",
+                "dst=/ide-project-state/",
+                "dst=/home/devcapsule/.cache",
+            )
+        )
+    ]
+
+
+def test_a_surface_without_state_slots_prints_a_slotless_storage_summary(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """For a plan-driven surface without state slots, ``print_storage_summary`` names the component and prints no PyCharm or blank slot lines."""
+    config = _planned_surface_config(tmp_path)
+
+    print_storage_summary(config)
+
+    summary = capsys.readouterr().err
+    assert summary.startswith(
+        f"xfce4-terminal storage:\n"
+        f"  Persistent home:       {config.persistent_home}\n"
+        f"  Session logs:           {config.session_log_directory} "
+    )
+    assert "PyCharm" not in summary
+
+
 def test_only_an_old_policy_volume_counts_as_abandoned() -> None:
     """Only an unused sudo-policy volume older than a day is removed, so a concurrent launch's fresh volume survives."""
     # A concurrent launch's fresh volume is unused until its capsule starts.
@@ -1918,6 +2084,133 @@ def test_rootless_docker_runs_container_as_mapped_root_while_rootful_keeps_host_
     finally:
         cleanup_temp_runtime_files(rootful_files)
         cleanup_temp_runtime_files(rootless_files)
+
+
+@pytest.mark.parametrize("docker_mode", ["none", "host"])
+def test_a_nested_user_launch_starts_as_container_root_and_plans_the_session_for_the_host_user(
+    tmp_path: Path,
+    docker_mode: str,
+) -> None:
+    """A nested-user launch keeps ``--user 0:0`` and hardening, grants ``SETFCAP`` and ``SYS_ADMIN``, requests the host user's IDs, and sets ``IDE_*`` to that user."""
+    config = _planned_surface_config(
+        tmp_path,
+        docker_mode=docker_mode,
+        host_docker_gid=0 if docker_mode == "host" else None,
+        rootless_docker=True,
+        nested_user=True,
+        host_user=DEVELOPER_HOST_USER,
+    )
+
+    args = build_docker_args(config, _temp_files(tmp_path), base_env(tmp_path))
+
+    assert args[args.index("--user") + 1] == "0:0"
+    assert [args[index + 1] for index, argument in enumerate(args) if argument == "--cap-add"] == [
+        "SETFCAP",
+        "SYS_ADMIN",
+    ]
+    assert args[args.index("--cap-drop") + 1] == "ALL"
+    assert "no-new-privileges" in args
+    assert "DEVCAPSULE_NESTED_USER=1000:1001" in args
+    assert "IDE_UID=1000" in args
+    assert "IDE_GID=1001" in args
+    assert "IDE_USER=developer" in args
+    if docker_mode == "host":
+        assert args[args.index("--group-add") + 1] == "0"
+
+
+@pytest.mark.parametrize(
+    "host_user,expected_groups",
+    [
+        (DEVELOPER_HOST_USER, ["root:x:0:", "developer:x:1001:"]),
+        (HostUser(uid=1000, gid=0, name="developer", group_name="root"), ["root:x:0:"]),
+    ],
+)
+def test_a_nested_user_launch_writes_root_and_host_account_files_without_duplicate_root_group(
+    tmp_path: Path,
+    host_user: HostUser,
+    expected_groups: list[str],
+) -> None:
+    """``write_user_files`` writes distinct root and host-user passwd entries for a nested-user launch and never duplicates group 0."""
+    config = _planned_surface_config(
+        tmp_path,
+        docker_mode="host",
+        host_docker_gid=0,
+        rootless_docker=True,
+        nested_user=True,
+        host_user=host_user,
+    )
+    files = _temp_files(tmp_path)
+
+    write_user_files(config, files)
+
+    assert files.passwd_file.read_text(encoding="utf-8").splitlines() == [
+        "root:x:0:0:root:/root:/bin/bash",
+        f"developer:x:1000:{host_user.gid}:PyCharm Docker User:/home/devcapsule:/bin/bash",
+    ]
+    assert files.group_file.read_text(encoding="utf-8").splitlines() == expected_groups
+
+
+@pytest.mark.parametrize(
+    "rootless_docker,enable_sudo,host_user",
+    [
+        (False, False, DEVELOPER_HOST_USER),
+        (True, True, DEVELOPER_HOST_USER),
+        (True, False, HostUser(uid=0, gid=0, name="root", group_name="root")),
+        (True, False, HostUser(uid=1000, gid=MAXIMUM_KERNEL_ID + 1, name="developer", group_name="developer")),
+    ],
+)
+def test_build_run_config_refuses_a_nested_user_without_a_non_root_rootless_session(
+    tmp_path: Path,
+    rootless_docker: bool,
+    enable_sudo: bool,
+    host_user: HostUser,
+) -> None:
+    """``build_run_config`` refuses ``nested_user=True`` on a rootful daemon, with development sudo, or for a UID-0 host user."""
+    project = tmp_path / "project"
+    project.mkdir()
+    env = {**base_env(tmp_path), "DOCKER_HOST": f"unix://{tmp_path / 'docker.sock'}"}
+
+    with pytest.raises(PycharmRunError, match="nested user namespace requires a non-root host user"):
+        build_run_config(
+            PycharmRunOptions(
+                project=project,
+                capsule_platform=Platform.LINUX_AMD64,
+                project_mount="/workspace/project",
+                name="capsule",
+                git_identity_from_host="0",
+                docker_mode=DockerMode.none,
+                network_mode="bridge",
+                enable_sudo=enable_sudo,
+                runtime_plan=terminal_external_runtime_plan(),
+                use_image_process=True,
+                web_console=WebConsoleAvailability(False, None),
+                rootless_docker=rootless_docker,
+                nested_user=True,
+                host_user=host_user,
+            ),
+            env,
+        )
+
+
+def test_a_rootless_launch_that_is_not_nested_adds_no_capability_and_asks_for_no_namespace(
+    tmp_path: Path,
+) -> None:
+    """Without ``nested_user``, a rootless launch grants no capability, sets no namespace request, and keeps ``IDE_*`` as root."""
+    config = _planned_surface_config(
+        tmp_path,
+        rootless_docker=True,
+        nested_user=False,
+        host_user=DEVELOPER_HOST_USER,
+    )
+
+    args = build_docker_args(config, _temp_files(tmp_path), base_env(tmp_path))
+
+    assert args[args.index("--user") + 1] == "0:0"
+    assert "--cap-add" not in args
+    assert not [argument for argument in args if argument.startswith("DEVCAPSULE_NESTED_USER=")]
+    assert "IDE_UID=0" in args
+    assert "IDE_GID=0" in args
+    assert "IDE_USER=root" in args
 
 
 def test_rootless_host_docker_socket_owned_by_host_user_maps_to_container_root_group(

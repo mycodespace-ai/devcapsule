@@ -14,26 +14,38 @@ embedded resolution matrix.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import getpass
+from importlib.resources import files
 import warnings
 from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 import os
+import shutil
+import subprocess
 import sys
 import termios
 import shlex
-from typing import Any, Callable, ClassVar, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Callable, ClassVar, Mapping, NoReturn, Sequence
 
 from devcapsule.launch.command_output import preparation_diagnostics
 from devcapsule.commands.framework import (
     STABLE_JSON_HELP,
+    CarrierAnswer,
     Command,
+    GrammarCommand,
     Group,
+    HelpSection,
+    UsageError,
+    _LeafParser,
     add_carrier_options,
     capsule_platform_argument,
     carrier_answers,
+    grammar_help_sections,
 )
+from devcapsule.cli_grammar import Match, Mismatch, former_options, parse
+from devcapsule.configuration.config_grammar import ADVANCED, CONFIG
 from devcapsule.components.catalog import COMPONENTS
 from devcapsule.commands._versions import VersionsGroup
 from devcapsule.commands._upgrade_prompt import offer_upgrades
@@ -51,6 +63,7 @@ from devcapsule.commands._software_approvals import (
 from devcapsule.configuration.approvals import render_software_approvals, select_software_approvals
 from devcapsule import notifications
 from devcapsule import version_sets
+from devcapsule.container_runtime.identity import runs_as_nested_user
 from devcapsule.host_daemon import daemon_is_rootless
 from devcapsule import runtime_configuration
 from devcapsule.runtime_configuration import CapsuleAccess
@@ -72,6 +85,7 @@ from devcapsule.launch.pycharm import (
     DockerMode,
     PycharmRunOptions,
     PycharmRunError,
+    current_host_user,
     reject_launcher_owned_docker_options,
     run_pycharm,
 )
@@ -93,7 +107,24 @@ from devcapsule.configuration.operations import (
     ProvidedAnswer,
     apply_configuration_answers,
     initialize_project,
+    resolve_checkout,
 )
+from devcapsule.elicitation import Elicitor
+from devcapsule.profiles import (
+    GitIdentity,
+    InitOptions,
+    ProfileHostFacts,
+    ProfileInitializeReport,
+    check_starter_destinations,
+    elicit_git_identity,
+    init_slot_queries,
+    install_starter_files,
+    parse_git_identity,
+    plan_profile_initialization,
+    profile_runtime_notes,
+    render_slot_query,
+)
+from devcapsule.workflow_bootstrap import WorkflowBootstrapError, bootstrap_project
 from devcapsule.project_runtime_plan import project_runtime_plan
 from devcapsule.recursive_dogfood import (
     RECURSIVE_E2E_ENABLED_ENV,
@@ -116,12 +147,15 @@ from devcapsule.recursive_successor import (
     launch_successor,
 )
 from devcapsule.configuration.authorization import (
+    RETIRED_AUTHORIZATION_NAMES,
     AuthorizationChoice,
     AuthorizationDeclaration,
     authorization_declarations,
+    current_authorization_name,
     immutable_registry_reference,
     normalize_authorization_value,
     render_authorization_value,
+    retired_authorization_notice,
 )
 from devcapsule.configuration.file_formats import (
     ProjectConfigurationError,
@@ -154,6 +188,10 @@ from devcapsule.configuration.values import (
 from devcapsule.configuration.freshness import (
     stale_resolution_inputs,
 )
+
+
+if TYPE_CHECKING:
+    from devcapsule.configuration.choices import Choice
 
 
 @dataclass(frozen=True)
@@ -304,6 +342,25 @@ class ProjectInitCommand(Command):
 
     @classmethod
     def configure(cls, parser: argparse.ArgumentParser) -> None:
+        cls._configure_options(parser, platform_type=capsule_platform_argument)
+
+    @classmethod
+    def _configure_options(
+        cls,
+        parser: argparse.ArgumentParser,
+        *,
+        platform_type: Callable[[str], Any],
+    ) -> None:
+        parser.add_argument(
+            "--profile",
+            metavar="PROFILE",
+            help=(
+                "Initialize from a curated starter profile such as static-web "
+                "(Git repository, capabilities, workflow and starter files in one step). "
+                "Pass 'help' to '--profile', '--ide', '--require', '--offer', '--with' or '--platform' "
+                "to list available values."
+            ),
+        )
         parser.add_argument(
             "--require", action="append", default=[], metavar="CAPABILITY",
             help="A capability every checkout must have, optionally NAME>=VERSION. Repeatable.",
@@ -314,7 +371,7 @@ class ProjectInitCommand(Command):
         )
         _add_owner_options(parser)
         parser.add_argument(
-            "--platform", type=capsule_platform_argument, metavar="PLATFORM",
+            "--platform", type=platform_type, metavar="PLATFORM",
             help="Add the lock for this capsule platform, such as linux-arm64; the project then runs as it here. "
                  "Default: the platform this host runs the project as.",
         )
@@ -334,6 +391,24 @@ class ProjectInitCommand(Command):
         add_carrier_options(parser)
 
     @classmethod
+    def invoke(cls, prog: str, argv: Sequence[str], context: object | None = None) -> int:
+        tokens = list(argv)
+        before_separator = tokens[:tokens.index("--")] if "--" in tokens else tokens
+        if not any(token in {"-h", "--help"} for token in before_separator):
+            queries = init_slot_queries(before_separator)
+            if queries:
+                from devcapsule.platforms import Platform
+                from devcapsule.resolution_matrix import MATRICES
+
+                probe = _LeafParser(prog=prog, description=cls.help or None, allow_abbrev=False)
+                cls._configure_options(probe, platform_type=str)
+                probe.parse_args(tokens)
+                runnable = Platform.runnable()
+                print(render_slot_query(queries, matrix=MATRICES[runnable[0]], runnable_platforms=runnable))
+                return 0
+        return super().invoke(prog, argv, context)
+
+    @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         answers = tuple(
             ProvidedAnswer(
@@ -342,8 +417,10 @@ class ProjectInitCommand(Command):
                 value=answer.value,
                 justification=answer.justification,
             )
-            for answer in carrier_answers(arguments)
+            for answer in _carrier_answers(arguments)
         )
+        if arguments.profile is not None:
+            return _run_profile_init(arguments, context, answers)
         require, offer, ide, agents = _init_selection(arguments)
         report = initialize_project(
             InitializeRequest(
@@ -366,9 +443,243 @@ class ProjectInitCommand(Command):
         return 0
 
 
+def _run_profile_init(
+    arguments: argparse.Namespace,
+    context: object | None,
+    answers: tuple[ProvidedAnswer, ...],
+) -> int:
+    from devcapsule.configuration.storage import project_platform
+    from devcapsule.resolution_matrix import MATRICES
+
+    directory = _project_context(context).target_path()
+    facts, git_executable = _gather_profile_host_facts(directory)
+    matrix = MATRICES[arguments.platform or project_platform(directory)]
+    plan = plan_profile_initialization(
+        InitOptions(
+            profile=arguments.profile,
+            require=tuple(arguments.require),
+            offer=tuple(arguments.offer),
+            ide_raw=arguments.ide,
+            capabilities=tuple(arguments.capabilities),
+            project_name=arguments.project_name,
+            slug=arguments.slug,
+            creator=arguments.creator,
+            project_mount=arguments.project_mount,
+            answers=answers,
+            regenerate=arguments.regenerate,
+            allow_unverified=arguments.allow_unverified,
+            platform=arguments.platform,
+        ),
+        facts,
+        matrix,
+    )
+    # Every refusal that needs no answer comes before the first question and the first write.
+    check_starter_destinations(directory, plan.profile.materializer.files)
+    git_identity, git_identity_action = elicit_git_identity(
+        Elicitor(interactive=facts.interactive),
+        facts,
+    )
+    assert git_executable is not None
+
+    if plan.fresh_manifest:
+        initialized = initialize_project(plan.initialize_request(git_identity))
+        project_display_name = initialized.project_name
+    else:
+        initialized = None
+        _, standing_manifest = manifest_for(directory)
+        project_display_name = str(standing_manifest["project"]["name"])
+
+    git_repository_action = _ensure_git_repository(
+        directory,
+        git_executable,
+        git_identity,
+        needs_git_init=plan.needs_git_init,
+        has_local_git_identity=facts.local_git_identity is not None,
+    )
+    asset_root = files(plan.profile.materializer.package)
+    starter_assets = {
+        spec.asset_name: asset_root.joinpath(spec.asset_name).read_bytes()
+        for spec in plan.profile.materializer.files
+    }
+    starter_report = install_starter_files(
+        directory,
+        plan.profile.materializer.files,
+        starter_assets,
+        project_name=project_display_name,
+    )
+    try:
+        bootstrapped = bootstrap_project(directory, today=datetime.now(timezone.utc).date())
+    except WorkflowBootstrapError as exc:
+        raise ProjectConfigurationError(str(exc)) from exc
+
+    should_resolve = (
+        initialized.resolve is not None
+        if initialized is not None
+        else _standing_checkout_has_ide(directory, matrix)
+    )
+    resolved = resolve_checkout(directory) if should_resolve else None
+
+    report = ProfileInitializeReport(
+        profile_name=plan.profile.name,
+        git_repository_action=git_repository_action,
+        git_identity_action=git_identity_action,
+        initialized=initialized,
+        starter=starter_report,
+        bootstrapped=bootstrapped,
+        resolved=resolved,
+        notes=profile_runtime_notes(
+            plan.profile,
+            host_os=sys.platform,
+            # The platform of the lock this checkout runs, now that the lock stands.
+            platform=project_platform(directory),
+        ),
+    )
+    print(report.render())
+    return 0
+
+
+def _git_config_get(
+    git_executable: str,
+    directory: Path | None,
+    key: str,
+    *,
+    local_only: bool = False,
+) -> str | None:
+    command = [
+        git_executable,
+        *(("-C", str(directory)) if directory is not None else ()),
+        "config",
+        *(("--local",) if local_only else ()),
+        "--get",
+        key,
+    ]
+    completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    if completed.returncode != 0:
+        return None
+    return completed.stdout.rstrip("\r\n")
+
+
+def _gather_profile_host_facts(directory: Path) -> tuple[ProfileHostFacts, str | None]:
+    root = directory.expanduser().resolve()
+    directory_exists = root.is_dir()
+    manifest_exists = (root / ".devcapsule" / "devcapsule.toml").is_file()
+    git_executable = shutil.which("git")
+    git_dir_exists = (root / ".git").exists()
+    enclosing_git_root: Path | None = None
+    local_git_identity: GitIdentity | None = None
+    host_git_identity: GitIdentity | None = None
+
+    if git_executable is not None:
+        if directory_exists and not git_dir_exists:
+            rev_parse = subprocess.run(
+                [git_executable, "-C", str(root), "rev-parse", "--show-toplevel"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if rev_parse.returncode == 0 and rev_parse.stdout.strip():
+                candidate = Path(rev_parse.stdout.strip()).resolve()
+                if candidate != root:
+                    enclosing_git_root = candidate
+        if directory_exists and git_dir_exists:
+            local_git_identity = parse_git_identity(
+                _git_config_get(git_executable, root, "user.name", local_only=True),
+                _git_config_get(git_executable, root, "user.email", local_only=True),
+            )
+        probe_dir = root if directory_exists else None
+        host_git_identity = parse_git_identity(
+            _git_config_get(git_executable, probe_dir, "user.name"),
+            _git_config_get(git_executable, probe_dir, "user.email"),
+        )
+
+    return (
+        ProfileHostFacts(
+            directory=root,
+            directory_exists=directory_exists,
+            manifest_exists=manifest_exists,
+            git_available=git_executable is not None,
+            git_dir_exists=git_dir_exists,
+            enclosing_git_root=enclosing_git_root,
+            local_git_identity=local_git_identity,
+            host_git_identity=host_git_identity,
+            interactive=sys.stdin.isatty(),
+        ),
+        git_executable,
+    )
+
+
+def _ensure_git_repository(
+    root: Path,
+    git_executable: str,
+    git_identity: GitIdentity,
+    *,
+    needs_git_init: bool,
+    has_local_git_identity: bool,
+) -> str:
+    if needs_git_init:
+        init_result = subprocess.run(
+            [git_executable, "init", "-b", "main", str(root)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if init_result.returncode != 0:
+            plain_init = subprocess.run(
+                [git_executable, "init", str(root)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if plain_init.returncode != 0:
+                detail = (plain_init.stderr or init_result.stderr).strip()
+                raise ProjectConfigurationError(f"git init failed in {root}: {detail}")
+            symref = subprocess.run(
+                [git_executable, "-C", str(root), "symbolic-ref", "HEAD", "refs/heads/main"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if symref.returncode != 0:
+                raise ProjectConfigurationError(
+                    f"git symbolic-ref HEAD refs/heads/main failed in {root}: {symref.stderr.strip()}"
+                )
+        action = f"Initialized Git repository on branch main in {root / '.git'}"
+    else:
+        action = f"Kept existing Git repository in {root / '.git'}"
+
+    if not has_local_git_identity:
+        for key, value in (("user.name", git_identity.name), ("user.email", git_identity.email)):
+            configured = subprocess.run(
+                [git_executable, "-C", str(root), "config", "--local", key, value],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if configured.returncode != 0:
+                raise ProjectConfigurationError(
+                    f"git config --local {key} failed in {root}: {configured.stderr.strip()}"
+                )
+    return action
+
+
+def _standing_checkout_has_ide(root: Path, matrix: Any) -> bool:
+    _, manifest = manifest_for(root)
+    input_path, _ = checkout_record_paths(manifest, root)
+    if not input_path.is_file():
+        return False
+    checkout = load_checkout(input_path, manifest, root)
+    if any(matrix.is_ide(name) for name in LocalCapabilities.read(checkout).selected):
+        return True
+    try:
+        _, lock = lock_for(root, manifest)
+    except ProjectConfigurationError:
+        return False
+    return bool(lock.get("components", {}).get("interactive-surface"))
+
+
 def _add_owner_options(parser: argparse.ArgumentParser) -> None:
     """The options ``init`` and ``wrap`` share: the owner's own checkout, the project's identity, the matrix escape."""
-    parser.add_argument("--ide", metavar="IDE", help="Your IDE for this checkout: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide or dotnet-ide; component names such as pycharm or vscode also work.")
+    parser.add_argument("--ide", metavar="IDE", help="Your IDE for this checkout: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide, dotnet-ide or xfce4-terminal; component names such as pycharm or vscode also work.")
     parser.add_argument("--with", dest="capabilities", action="append", default=[], metavar="CAPABILITY",
                         help="Add a capability for your checkout. Repeatable.")
     parser.add_argument("--name", dest="project_name", help="Project display name.")
@@ -410,13 +721,16 @@ class ProjectWrapCommand(Command):
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         from devcapsule.wrap import WrapRequest, wrap_project
+        from importlib.resources import files
+        from importlib.metadata import version
+        from devcapsule.presentation_authoring import KIT_ASSETS, install_project_skills
         from devcapsule.platforms import Platform
         from devcapsule.resolution_matrix import MATRICES
         matrix = MATRICES[Platform.current()]
         ide = matrix.canonical_name(arguments.ide) if arguments.ide is not None and arguments.ide.strip().lower() != "none" else None
         answers = tuple(
             ProvidedAnswer(family=answer.family, name=answer.name, value=answer.value, justification=answer.justification)
-            for answer in carrier_answers(arguments)
+            for answer in _carrier_answers(arguments)
         )
         report = wrap_project(
             WrapRequest(
@@ -436,6 +750,15 @@ class ProjectWrapCommand(Command):
                 allow_unverified=arguments.allow_unverified,
             )
         )
+        skills = install_project_skills(
+            _project_context(context).target_path().expanduser().resolve(),
+            {name: files("devcapsule.presentation_tools").joinpath(name).read_bytes() for name in KIT_ASSETS},
+            version=version("devcapsule"),
+        )
+        for path in skills.created:
+            print(f"Installed skill: {path}; include it in the wrapper commit.")
+        for path in skills.preserved:
+            print(f"Kept existing skill location: {path}")
         print(report.render())
         return 0
 
@@ -738,13 +1061,8 @@ def _load_checkout_documents(context: object | None) -> CheckoutDocuments | runt
     if runtime_context is not None:
         return runtime_context
     root, manifest = manifest_for(start)
-    from devcapsule.configuration.storage import composition_for, recommendation_lock_for, interrupted_activation
-    record = find_checkout_record(manifest, root)
-    if record is not None and interrupted_activation(record):
-        raise ProjectConfigurationError(
-            "A checkout activation needs recovery; run 'devcapsule project run'. Inspection writes nothing."
-        )
-    lock_path, composed, checkout = composition_for(root, manifest)
+    from devcapsule.configuration.storage import composition_for, recommendation_lock_for
+    lock_path, composed, checkout = composition_for(root, manifest, inspect_only=True)
     _shared_path, shared = recommendation_lock_for(root, manifest)
     record = find_checkout_record(manifest, root)
     input_path: Path | None = record
@@ -797,17 +1115,17 @@ def _assess(documents: CheckoutDocuments) -> Listing:
     return Listing(listing.rows + tuple(deferred_rows(documents.input_path, documents.root)), listing.notes)
 
 
-class ConfigShowCommand(Command):
+class ConfigShowCommand(GrammarCommand):
     name = "show"
+    grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.INSPECTS
     help = "Show every choice of this checkout: the value the next launch uses, its source, and what is pending. Writes nothing."
 
     @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--json", dest="as_json", action="store_true", help=STABLE_JSON_HELP)
-
-    @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        if arguments.choices:
+            print(_show_choices(context, arguments.choice_name or ""))
+            return 0
         loaded = _load_checkout_documents(context)
         if isinstance(loaded, runtime_configuration.RuntimeConfiguration):
             return _show_inside_capsule(loaded, arguments.as_json)
@@ -853,6 +1171,64 @@ def _show_inside_capsule(loaded: runtime_configuration.RuntimeConfiguration, as_
 ConfigListCommand = _retired_command("list", "config show")
 
 
+def _project_choices(loaded: CheckoutDocuments | runtime_configuration.RuntimeConfiguration) -> tuple["Choice", ...]:
+    """Read the available choices from the same selection that supplies the listing."""
+    from devcapsule.configuration.capability_selection import inspection_capabilities, matrix_for
+    from devcapsule.configuration.choices import collect_choices
+    from devcapsule.profiles import CAPABILITY_DESCRIPTIONS
+    lock: Mapping[str, Any]
+    if isinstance(loaded, runtime_configuration.RuntimeConfiguration):
+        manifest, lock, _checkout = loaded.current()
+    else:
+        manifest = loaded.manifest
+        lock, _versions = inspection_capabilities(manifest, loaded.composed_lock, loaded.checkout)
+    return collect_choices(manifest, lock, matrix_for(lock), CAPABILITY_DESCRIPTIONS)
+
+
+def _listed_now(loaded: CheckoutDocuments | runtime_configuration.RuntimeConfiguration) -> dict[tuple[str, str], str]:
+    """Effective answers by choice kind and name. An unavailable listing supplies no answers."""
+    try:
+        if isinstance(loaded, runtime_configuration.RuntimeConfiguration):
+            from devcapsule.commands._console_channel import read_channel
+            if not runtime_configuration.CHANNEL_PATH.is_dir():
+                return {}
+            rows = Listing.from_document(read_channel(runtime_configuration.CHANNEL_PATH).listing).rows
+        else:
+            rows = _assess(loaded).rows
+    except ProjectConfigurationError:
+        return {}
+    kinds = {"memory": "setting", "cpus": "setting", "value": "setting", "ide": "ide",
+             "capability": "software", "access": "access", "binding": "binding", "secret": "binding", "env": "environment"}
+    return {(kinds[row.kind], row.name): f"{row.effective} [{row.source}]" if row.source else row.effective
+            for row in rows if row.kind in kinds}
+
+
+def _show_choices(context: object | None, name: str) -> str:
+    from devcapsule.configuration.choices import find_choices, render_choice, render_choices
+    loaded = _load_checkout_documents(context)
+    choices = _project_choices(loaded)
+    if not name:
+        return render_choices(choices)
+    found = find_choices(choices, name)
+    now = _listed_now(loaded)
+    return "\n\n".join(render_choice(choice, now=now.get((choice.kind, choice.name), "")) for choice in found)
+
+
+def _other_command(context: object | None, name: str, kinds: Sequence[str], verb: str) -> str | None:
+    """The commands that do change ``name`` when ``verb`` is a command for other kinds; None when ``verb`` is right."""
+    from devcapsule.configuration.choices import other_commands
+    try:
+        return other_commands(_project_choices(_load_checkout_documents(context)), name, kinds, verb)
+    except ProjectConfigurationError:
+        return None  # The command's own refusal stands.
+
+
+def _refuse_a_reason_for_removal(arguments: argparse.Namespace, value: str) -> None:
+    if value.strip().lower() == "none" and arguments.because is not None:
+        raise UsageError("--because cannot accompany removal. Remove a project recommendation with 'config forget NAME --recommended', "
+                         "or a provider preference with 'config use CAPABILITY default --recommended'.")
+
+
 def _set_value(record: CheckoutRecord, manifest: dict[str, Any], name: str, value: str) -> str:
     """Record one value answer; return the line that says what was recorded.
 
@@ -895,9 +1271,10 @@ def _set_value(record: CheckoutRecord, manifest: dict[str, Any], name: str, valu
         hint = f" Did you mean {close[0]!r}?" if close else ""
         raise ProjectConfigurationError(f"No value named {name!r} on this project;{hint} values: {available}.")
     if keyword == "default":
+        omitted = name in record.omitted_values
         removed = record.values.pop(name, None)
         record.omitted_values.discard(name)
-        if removed is None and "recommended" not in declarations[name]:
+        if not omitted and removed is None and "recommended" not in declarations[name]:
             return f"{name} has no recorded answer for this checkout; nothing changed."
         return f"Forgot {name} for this checkout; it follows the project's recommendation."
     if keyword == "none":
@@ -909,22 +1286,38 @@ def _set_value(record: CheckoutRecord, manifest: dict[str, Any], name: str, valu
     return f"Set {name} = {render_toml_scalar(record.values[name])} for this checkout."
 
 
-class ConfigSetCommand(Command):
+class ConfigSetCommand(GrammarCommand):
     name = "set"
+    grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = ("Set a value for this checkout: memory (6GiB, 6g), cpus (4), or a value the project declares. "
-            "'default' forgets your answer and follows the project and the home again.")
+            "'config forget NAME' returns to the default. 'config show --choices' lists the names and their values.")
 
     @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("node_name", metavar="NAME", help="memory, cpus, or a declared value's name.")
-        parser.add_argument("value", metavar="VALUE", help="The value, or 'default'.")
+    def outside(cls, arguments: argparse.Namespace, match: Match, context: object | None) -> NoReturn:
+        pointer = _other_command(context, arguments.node_name, ("setting",), "set --recommended")
+        raise ProjectConfigurationError(pointer or (
+            f"A project recommends memory or cpus with 'config set'; {arguments.node_name!r} is neither. "
+            "'devcapsule project config show --choices' lists what a project can recommend."))
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
-        root, manifest = manifest_for(_project_context(context).start_path())
+        start = _project_context(context).start_path()
+        if arguments.recommended:
+            _refuse_a_reason_for_removal(arguments, arguments.value)
+            from devcapsule.configuration import owner_commands
+            print(owner_commands.recommend(start, arguments.node_name, arguments.value,
+                                           because=arguments.because, preview=arguments.preview))
+            return 0
+        root, manifest = manifest_for(start)
         record = CheckoutRecord(manifest, root)
-        print(_set_value(record, manifest, arguments.node_name, arguments.value))
+        try:
+            print(_set_value(record, manifest, arguments.node_name, arguments.value))
+        except ProjectConfigurationError:
+            pointer = _other_command(context, arguments.node_name, ("setting",), "set")
+            if pointer is None:
+                raise
+            raise ProjectConfigurationError(pointer) from None
         record.write()
         print(f"Checkout record: {record.input_path}")
         print("The next 'devcapsule project run' uses it.")
@@ -955,26 +1348,19 @@ def _hidden_value_prompt() -> str:
         raise ProjectConfigurationError("Cannot read a hidden value from this terminal.") from None
 
 
-class ConfigEnvSetCommand(Command):
+class ConfigEnvSetCommand(GrammarCommand):
     name = "set"
+    grammar = ADVANCED
+    syntax = "env set"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = ("Save an environment variable for this checkout, privately: VALUE, or a hidden prompt without it; "
             "--from-host passes the host's variable through at each launch instead.")
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("key", metavar="NAME")
-        parser.add_argument("value", metavar="VALUE", nargs="?")
-        parser.add_argument("--from-host", action="store_true", dest="from_host",
-                            help="Save only the variable name; Docker reads its value from the host at each launch.")
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         path = _managed_arguments_path(context)
         validate_name(arguments.key)
         if arguments.from_host:
-            if arguments.value is not None:
-                raise ProjectConfigurationError("Give VALUE or --from-host, not both.")
             update_environment(path, arguments.key, None, from_host=True)
             print(f"{arguments.key} is taken from the host's environment at each launch of this checkout.")
             return 0
@@ -984,14 +1370,12 @@ class ConfigEnvSetCommand(Command):
         return 0
 
 
-class ConfigEnvUnsetCommand(Command):
+class ConfigEnvUnsetCommand(GrammarCommand):
     name = "unset"
+    grammar = ADVANCED
+    syntax = "env unset"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "Remove a saved or passed-through environment variable from this checkout."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("key", metavar="NAME")
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1000,15 +1384,13 @@ class ConfigEnvUnsetCommand(Command):
         return 0
 
 
-class ConfigEnvListCommand(Command):
+class ConfigEnvListCommand(GrammarCommand):
     name = "list"
+    grammar = ADVANCED
+    syntax = "env list"
     # Host-owned file is deliberately not mounted into the running capsule.
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "List this checkout's environment variables by name, never their values."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--json", dest="as_json", action="store_true", help=STABLE_JSON_HELP)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1026,41 +1408,71 @@ class ConfigEnvListCommand(Command):
         return 0
 
 
+class ConfigEnvAddCommand(GrammarCommand):
+    name = "add"
+    grammar = ADVANCED
+    syntax = "env add"
+    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
+    help = ("For everyone on the project: declare variables each developer supplies, --required or --offered; "
+            "names only.")
+
+    @classmethod
+    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        from devcapsule.configuration import owner_commands
+        declare = owner_commands.require_environment if arguments.required else owner_commands.offer_environment
+        print(declare(_project_context(context).start_path(), arguments.names,
+                      because=arguments.because, preview=arguments.preview))
+        return 0
+
+
+class ConfigEnvRemoveCommand(GrammarCommand):
+    name = "remove"
+    grammar = ADVANCED
+    syntax = "env remove"
+    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
+    help = "For everyone on the project: remove the declaration of variables; 'env unset' removes your own value."
+
+    @classmethod
+    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        from devcapsule.configuration import owner_commands
+        print(owner_commands.drop_environment(_project_context(context).start_path(), arguments.names,
+                                              preview=arguments.preview))
+        return 0
+
+
 class ConfigEnvGroup(Group):
     name = "env"
-    help = "This checkout's environment variables: set (saved privately, or from the host), unset, list."
+    help = ("Environment variables of the capsule: set (saved privately, or from the host), unset and list for this "
+            "checkout; add and remove for what the project asks of every developer.")
 
     @classmethod
     def subcommands(cls) -> Mapping[str, type[Command] | type[Group]]:
-        return {"set": ConfigEnvSetCommand, "unset": ConfigEnvUnsetCommand, "list": ConfigEnvListCommand}
+        return {"set": ConfigEnvSetCommand, "unset": ConfigEnvUnsetCommand, "list": ConfigEnvListCommand,
+                "add": ConfigEnvAddCommand, "remove": ConfigEnvRemoveCommand}
 
 
-class ConfigDockerArgsSetCommand(Command):
+class ConfigDockerArgsSetCommand(GrammarCommand):
     name = "set"
+    grammar = ADVANCED
+    syntax = "docker-args set"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "Replace this checkout's saved 'docker run' options with the tokens after '--'."
-    passthrough_dest = "docker_options"
-    passthrough_metavar = "DOCKER-RUN-OPTIONS"
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         options = list(arguments.docker_options)
-        if not options:
-            raise ProjectConfigurationError("Give the Docker options after '--'; 'docker-args clear' removes the saved ones.")
         _validate_extra_docker_args(options)
         replace_arguments(_managed_arguments_path(context), options)
         print("Saved the Docker options for this checkout. The next 'devcapsule project run' passes them.")
         return 0
 
 
-class ConfigDockerArgsListCommand(Command):
+class ConfigDockerArgsListCommand(GrammarCommand):
     name = "list"
+    grammar = ADVANCED
+    syntax = "docker-args list"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "List the saved 'docker run' options, environment values masked."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--json", dest="as_json", action="store_true", help=STABLE_JSON_HELP)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1074,8 +1486,10 @@ class ConfigDockerArgsListCommand(Command):
         return 0
 
 
-class ConfigDockerArgsClearCommand(Command):
+class ConfigDockerArgsClearCommand(GrammarCommand):
     name = "clear"
+    grammar = ADVANCED
+    syntax = "docker-args clear"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "Remove every saved 'docker run' option, the environment variables among them."
 
@@ -1110,19 +1524,11 @@ def _validate_extra_docker_args(options: list[str]) -> None:
         raise ProjectConfigurationError(str(exc)) from exc
 
 
-class ConfigBindCommand(Command):
+class ConfigBindCommand(GrammarCommand):
     name = "bind"
+    grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "Bind a declared logical resource to a developer-owned provider (PROVIDER:VALUE)."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("node_name", metavar="NAME")
-        parser.add_argument(
-            "value",
-            metavar="PROVIDER:VALUE",
-            help="host-directory:PATH for state, host-environment:VARIABLE for a declared secret.",
-        )
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1163,8 +1569,9 @@ class ConfigBindCommand(Command):
         return 0
 
 
-class ConfigApproveCommand(Command):
+class ConfigApproveCommand(GrammarCommand):
     name = "approve"
+    grammar = ADVANCED
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = (
         "Approve new versions of vendor software you approved before, after the project's "
@@ -1174,15 +1581,8 @@ class ConfigApproveCommand(Command):
     )
 
     @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("names", metavar="NAME", nargs="*", help="an authorization name from the list")
-        parser.add_argument("--all", action="store_true", help="approve every pending software update")
-
-    @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         root, manifest = manifest_for(_project_context(context).start_path())
-        if arguments.all and arguments.names:
-            raise ProjectConfigurationError("--all cannot be combined with NAME.")
         approvals = pending_software_approvals_for(root, manifest)
         if approvals is None:
             raise ProjectConfigurationError(
@@ -1203,55 +1603,106 @@ class ConfigApproveCommand(Command):
         return 0
 
 
-def _forget_authorization(root: Path, manifest: dict[str, Any], name: str) -> Path:
-    """Remove the recorded answer for one host access or consent; the row returns to its default."""
-    record = CheckoutRecord(manifest, root)
-    legacy = record.host.pop(name, None)
-    removed = record.authorization.pop(name, legacy)
-    if removed is None:
-        raise ProjectConfigurationError(f"{name!r} has no recorded answer for this checkout.")
-    record.write()
-    return record.input_path
+def _current_authorization(name: str) -> str:
+    """The node ``name`` answers; a retired name is taken with a note on standard error."""
+    notice = retired_authorization_notice(name)
+    if notice is not None:
+        print(notice, file=sys.stderr)
+    return current_authorization_name(name)
 
 
-class ConfigForgetCommand(Command):
+def _carrier_answers(arguments: argparse.Namespace, **selection: Any) -> tuple[CarrierAnswer, ...]:
+    """The command line's carrier answers, each ``--authorize`` under its current name."""
+    return tuple(
+        replace(answer, name=_current_authorization(answer.name)) if answer.family == "authorize" else answer
+        for answer in carrier_answers(arguments, **selection)
+    )
+
+
+def _forget_answer(record: CheckoutRecord, manifest: dict[str, Any], name: str) -> tuple[bool, str]:
+    """Identify a single recorded answer before changing it. Preserve all answers on ambiguity."""
+    current = current_authorization_name(name)
+    authorization_names = (current, *(old for old, new in RETIRED_AUTHORIZATION_NAMES.items() if new == current))
+    access = [(table, key) for table in (record.host, record.authorization)
+              for key in authorization_names if key in table]
+    bindings = [table for table in (record.directory_bindings, record.environment_bindings, record.state) if name in table]
+    aliases = legacy_memory_names(manifest) if name == "memory" else ()
+    has_value = any(key in record.values or key in record.omitted_values for key in (name, *aliases))
+    if bool(access) + len(bindings) + has_value > 1:
+        raise ProjectConfigurationError(
+            f"{name!r} matches several checkout answers. Inspect them with 'devcapsule project config show'. "
+            "Use 'config set NAME default' for a value or 'config unbind NAME' for a binding.")
+    if access:
+        _current_authorization(name)
+        for table, key in access:
+            del table[key]
+        return True, f"Forgot {current} for this checkout."
+    if bindings:
+        del bindings[0][name]
+        return True, f"Unbound {name} for this checkout; the managed default applies."
+    if has_value:
+        return True, _set_value(record, manifest, name, "default")
+    if name in LAUNCHER_VALUE_NAMES or name in configuration_value_declarations(manifest):
+        return False, f"{name} has no recorded answer for this checkout; nothing changed."
+    raise ProjectConfigurationError(f"{name!r} has no recorded answer for this checkout.")
+
+
+class ConfigForgetCommand(GrammarCommand):
     name = "forget"
+    grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
-    help = "Forget your recorded answer for a host access or a consent; the next launch uses the default, or asks again."
+    help = ("Forget your answer for a setting, a host access or a binding: the default applies again, or the next "
+            "launch asks. With --recommended, remove the project's recommendation instead.")
 
     @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("node_name", metavar="NAME")
+    def outside(cls, arguments: argparse.Namespace, match: Match, context: object | None) -> NoReturn:
+        from devcapsule.configuration.choices import find_choices
+        name = _current_authorization(arguments.node_name)
+        choices = find_choices(_project_choices(_load_checkout_documents(context)), name)
+        remedy = next((command for choice in choices for command in choice.project_commands
+                       if command.startswith("use ") and command.endswith(" default --recommended")), None)
+        if remedy:
+            raise ProjectConfigurationError(f"Remove this provider recommendation with 'devcapsule project config {remedy}'.")
+        raise ProjectConfigurationError(f"The project cannot recommend {name!r}.")
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
-        root, manifest = manifest_for(_project_context(context).start_path())
-        input_path = _forget_authorization(root, manifest, arguments.node_name)
-        print(f"Forgot {arguments.node_name} for this checkout.")
-        print(f"Checkout record: {input_path}")
+        start = _project_context(context).start_path()
+        name = arguments.node_name
+        if arguments.recommended:
+            from devcapsule.configuration import owner_commands
+            print(owner_commands.recommend(start, name, "none", preview=arguments.preview))
+            return 0
+        root, manifest = manifest_for(start)
+        record = CheckoutRecord(manifest, root)
+        changed, message = _forget_answer(record, manifest, name)
+        print(message)
+        if not changed:
+            return 0
+        record.write()
+        print(f"Checkout record: {record.input_path}")
         print("The next 'devcapsule project run' uses it.")
         return 0
 
 
-class ConfigDenyCommand(Command):
+class ConfigDenyCommand(GrammarCommand):
     name = "deny"
+    grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
-    help = "Deny a host access for this checkout, recorded: network, docker-daemon, development-sudo, host-browser, host-x11, github-ssh."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("node_name", metavar="NAME")
+    help = "Deny a host access for this checkout, recorded: network, docker-daemon, development-sudo, host-browser, host-x11, ssh-proxy."
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
-        name = arguments.node_name
+        name = _current_authorization(arguments.node_name)
         root, manifest = manifest_for(_project_context(context).start_path())
         _lock_path, lock = _lock_for_answers(root, manifest)
         declarations = authorization_declarations(manifest, lock)
         declaration = declarations.get(name)
         if declaration is None or declaration.required:
+            pointer = _other_command(context, name, ("access",), "deny") if declaration is None else None
             available = ", ".join(sorted(key for key, item in declarations.items() if not item.required)) or "none"
-            raise ProjectConfigurationError(f"{name!r} is not a host access that can be denied; deniable: {available}.")
+            raise ProjectConfigurationError(
+                pointer or f"{name!r} is not a host access that can be denied; deniable: {available}.")
         record = CheckoutRecord(manifest, root)
         record.authorize(declaration, normalize_authorization_value(declaration, "none"))
         record.write()
@@ -1271,17 +1722,15 @@ def _lock_for_answers(root: Path, manifest: dict[str, Any]) -> tuple[Path, dict[
         return path, composed
 
 
-ConfigUnsetCommand = _retired_command("unset", "config set NAME default', 'config forget NAME' or 'config unbind NAME")
+ConfigUnsetCommand = _retired_command("unset", "config forget NAME', or for a value 'config set NAME default")
 
 
-class ConfigTrustListCommand(Command):
+class ConfigTrustListCommand(GrammarCommand):
     name = "list"
+    grammar = ADVANCED
+    syntax = "trust list"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.INSPECTS
     help = "The channels this project's software comes through and whether this home trusts each."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--json", dest="as_json", action="store_true", help=STABLE_JSON_HELP)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1302,14 +1751,12 @@ class ConfigTrustListCommand(Command):
         return 0
 
 
-class ConfigConsoleListCommand(Command):
+class ConfigConsoleListCommand(GrammarCommand):
     name = "list"
+    grammar = ADVANCED
+    syntax = "console list"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.INSPECTS
     help = "The widenings asked on the console during a run, awaiting your confirmation on the host."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--json", dest="as_json", action="store_true", help=STABLE_JSON_HELP)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1330,14 +1777,12 @@ class ConfigConsoleListCommand(Command):
         return 0
 
 
-class ConfigConsoleApplyCommand(Command):
+class ConfigConsoleApplyCommand(GrammarCommand):
     name = "apply"
+    grammar = ADVANCED
+    syntax = "console apply"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "Run a console request as its command and forget it."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("request", metavar="ID", help="As 'console list' names it.")
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1354,14 +1799,12 @@ class ConfigConsoleApplyCommand(Command):
         return status
 
 
-class ConfigConsoleDiscardCommand(Command):
+class ConfigConsoleDiscardCommand(GrammarCommand):
     name = "discard"
+    grammar = ADVANCED
+    syntax = "console discard"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "Forget a console request without applying it."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("request", metavar="ID", help="As 'console list' names it.")
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1393,14 +1836,11 @@ class ConfigTrustGroup(Group):
         return {"list": ConfigTrustListCommand}
 
 
-class ConfigUnbindCommand(Command):
+class ConfigUnbindCommand(GrammarCommand):
     name = "unbind"
+    grammar = ADVANCED
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
-    help = "Return a state directory or a secret input to its managed default."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("node_name", metavar="NAME")
+    help = "Earlier spelling of 'config forget NAME': return a state directory or a secret input to its managed default."
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1418,56 +1858,47 @@ class ConfigUnbindCommand(Command):
         return 0
 
 
-class ConfigAuthorizeCommand(Command):
+class ConfigAuthorizeCommand(GrammarCommand):
     name = "authorize"
+    grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = (
-        "Authorize project-recommended host access or select an exact inspected "
-        "local DevCapsule base."
+        "Grant this checkout a host access, with its security implications: network host, docker-daemon "
+        "host-socket, host-x11 true; or select an exact inspected local DevCapsule base. 'config show --choices "
+        "NAME' says what a grant exposes; 'config deny NAME' refuses and 'config forget NAME' forgets. With "
+        "--recommended, record the project's recommendation instead: it grants nothing, and every developer is "
+        "asked with your reason."
     )
 
     @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("node_name", metavar="NAME", nargs="?")
-        parser.add_argument("value", metavar="VALUE", nargs="?")
-        parser.add_argument("justification", metavar="JUSTIFICATION", nargs="?")
-        parser.add_argument(
-            "--all-recommended",
-            action="store_true",
-            help="Preview every recommendation and authorize all only after the y key is pressed.",
-        )
+    def outside(cls, arguments: argparse.Namespace, match: Match, context: object | None) -> NoReturn:
+        from devcapsule.configuration import owner_commands
+        raise ProjectConfigurationError(
+            f"A project can recommend {', '.join(owner_commands.HOST_RECOMMENDATION_NODES)}; "
+            f"{_current_authorization(arguments.node_name)!r} is each developer's alone to grant.")
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
-        name = arguments.node_name
-        value = arguments.value
+        if arguments.recommended:
+            from devcapsule.configuration import owner_commands
+            _refuse_a_reason_for_removal(arguments, arguments.value)
+            print(owner_commands.recommend(_project_context(context).start_path(), arguments.node_name, arguments.value,
+                                           because=arguments.because, preview=arguments.preview))
+            return 0
         root, manifest = manifest_for(_project_context(context).start_path())
         _lock_path, lock = _lock_for_answers(root, manifest)
         declarations = authorization_declarations(manifest, lock)
         if arguments.all_recommended:
-            if name is not None or value is not None:
-                raise ProjectConfigurationError(
-                    "--all-recommended cannot be combined with an authorization NAME or VALUE."
-                )
             return _authorize_all_recommended(root, manifest, declarations)
-        if name is None or value is None:
-            raise ProjectConfigurationError(
-                "Provide NAME VALUE, or use --all-recommended for interactive bulk authorization."
-            )
-        if arguments.justification is not None:
-            # The justification facet belongs to recommendation authoring at
-            # init; an already-declared recommendation carries its own.
-            raise ProjectConfigurationError(
-                "A justification is recorded when the project owner authors the recommendation "
-                "at 'devcapsule project init'; it does not apply to authorizing this checkout."
-            )
+        name = _current_authorization(arguments.node_name)
+        value: str = arguments.value
         declaration = declarations.get(name)
         if declaration is None:
             available = ", ".join(sorted(declarations)) or "none"
-            raise ProjectConfigurationError(
+            raise ProjectConfigurationError(_other_command(context, name, ("access",), "authorize") or (
                 f"Authorization {name!r} is not declared by this project and lock; "
                 f"declared authorizations: {available}."
-            )
+            ))
         local_base_identity: str | None = None
         local_base_value = (
             name == "base-image"
@@ -1528,64 +1959,34 @@ class ConfigAuthorizeCommand(Command):
         return 0
 
 
-class _OwnerEnvironmentCommand(Command):
-    """One owner verb over the environment the project asks of each developer."""
-
-    name = "env"
-    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
-    verb: ClassVar[str] = ""
-    help = ""
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("names", nargs="+", metavar="NAME", help="An environment variable name such as POSTGRES_HOST.")
-        if cls.verb != "drop":
-            parser.add_argument("--because", metavar="REASON", help="The reason a developer reads when asked for the value.")
-        parser.add_argument("--preview", action="store_true", help="Validate and show the result; write nothing.")
-
-    @classmethod
-    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
-        from devcapsule.configuration import owner_commands
-        start = _project_context(context).start_path()
-        if cls.verb == "drop":
-            print(owner_commands.drop_environment(start, arguments.names, preview=arguments.preview))
-        elif cls.verb == "require":
-            print(owner_commands.require_environment(start, arguments.names, because=arguments.because, preview=arguments.preview))
-        else:
-            print(owner_commands.offer_environment(start, arguments.names, because=arguments.because, preview=arguments.preview))
-        return 0
-
-
-def _owner_group(verb: str, help_text: str, tool_help: str, env_help: str) -> type[Command]:
-    class OwnerCommand(Command):
+def _owner_group(verb: str, help_text: str) -> type[Command]:
+    class OwnerCommand(GrammarCommand):
         name = verb
+        grammar = ADVANCED
         help = help_text + " Use env NAME for environment declarations. Owner edits write schema 2; rc3 and older launchers cannot read it."
         capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
 
         @classmethod
-        def configure(cls, parser: argparse.ArgumentParser) -> None:
-            parser.add_argument("names", nargs="+", metavar="CAPABILITY")
-            if verb != "drop":
-                parser.add_argument("--because", metavar="REASON")
-            parser.add_argument("--preview", action="store_true")
-            parser.add_argument("--unverified", action="store_true", dest="allow_unverified")
-
-        @classmethod
         def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
             from devcapsule.configuration import owner_commands
+            start = _project_context(context).start_path()
             names = arguments.names
-            command: type[Command]
+            because = getattr(arguments, "because", None)
+            if arguments.family == "env":
+                if verb == "drop":
+                    print(owner_commands.drop_environment(start, names, preview=arguments.preview))
+                else:
+                    declare = owner_commands.require_environment if verb == "require" else owner_commands.offer_environment
+                    print(declare(start, names, because=because, preview=arguments.preview))
+                return 0
             if names[0] == "env":
-                if len(names) == 1:
-                    raise ProjectConfigurationError("env needs at least one environment variable name.")
-                arguments.names = names[1:]
-                command = type("EnvironmentCommand", (_OwnerEnvironmentCommand,), {"verb": verb})
-                return command.run(arguments, context)
+                if arguments.allow_unverified:
+                    raise UsageError(f"--unverified applies to capabilities, not 'config {verb} env'.")
+                raise ProjectConfigurationError("env needs at least one environment variable name.")
             if names[0] == "tool":
                 raise ProjectConfigurationError(f"config {verb} tool is retired; use 'devcapsule project config {verb} CAPABILITY'.")
-            print(owner_commands.edit_capabilities(_project_context(context).start_path(), verb, names,
-                  because=getattr(arguments, "because", None), preview=arguments.preview,
-                  allow_unverified=arguments.allow_unverified))
+            print(owner_commands.edit_capabilities(start, verb, names, because=because, preview=arguments.preview,
+                                                   allow_unverified=arguments.allow_unverified))
             return 0
 
     OwnerCommand.__name__ = f"Config{verb.title()}Command"
@@ -1593,37 +1994,23 @@ def _owner_group(verb: str, help_text: str, tool_help: str, env_help: str) -> ty
 
 
 ConfigRequireGroup = _owner_group(
-    "require", "Project owners: what every checkout must have.",
-    "Require tools, regenerating the lock; each name declares a capability.",
-    "Require environment variables every developer supplies, privately, before the first launch.",
-)
+    "require", "Earlier spelling of 'config add CAPABILITY --required': what every checkout must have.")
 ConfigOfferGroup = _owner_group(
-    "offer", "Project owners: what a developer may take or leave.",
-    "Offer tools a developer may omit; the lock pins them.",
-    "Offer environment variables a developer may supply.",
-)
+    "offer", "Earlier spelling of 'config add CAPABILITY --offered': what a developer may take or leave.")
 ConfigDropGroup = _owner_group(
-    "drop", "Project owners: remove a requirement or an offer.",
-    "Drop tools from the project's requirements and offers, with their minimum versions.",
-    "Drop environment declarations from the project.",
-)
+    "drop", "Earlier spelling of 'config remove CAPABILITY --required' or '--offered': remove a requirement or an offer.")
 
 
-class ConfigRecommendCommand(Command):
+class ConfigRecommendCommand(GrammarCommand):
     name = "recommend"
+    grammar = ADVANCED
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = (
-        "Project owners: recommend a capability's provider, an IDE, a memory limit, a CPU count, or a host access "
+        "Earlier spelling of --recommended on 'config set', 'ide', 'use' and 'authorize': "
+        "recommend a capability's provider, an IDE, a memory limit, a CPU count, or a host access "
         "(network host, docker-daemon host-socket, development-sudo true, host-browser true) with the reason; "
         "'none' removes the recommendation. Writes schema 2; rc3 and older launchers cannot read it."
     )
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("recommendation", metavar="NAME", help="A capability for a provider recommendation, or ide, memory, cpus, network, docker-daemon, development-sudo, host-browser.")
-        parser.add_argument("value", metavar="VALUE", help="The recommended value, or none.")
-        parser.add_argument("--because", metavar="REASON", help="The reason a developer reads; required for a host access.")
-        parser.add_argument("--preview", action="store_true", help="Validate and show the result; write nothing.")
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -1636,22 +2023,19 @@ class ConfigRecommendCommand(Command):
 ConfigNeedCommand = _retired_command("need", "config require CAPABILITY; config ide IDE or config add CAPABILITY for this checkout")
 
 
-class ConfigCheckCommand(Command):
+class ConfigCheckCommand(GrammarCommand):
     name = "check"
+    grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.INSPECTS
     help = ("Validate the project's contract and this checkout without writing or launching; "
             "exit 3 naming each pending decision and its command, for scripts.")
 
     @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--manifest", type=Path, help="Candidate manifest; defaults to the project's manifest.")
-        parser.add_argument("--lock", type=Path, help="Candidate platform lock; defaults to this platform's lock.")
-        parser.add_argument("--json", dest="as_json", action="store_true", help=STABLE_JSON_HELP)
-
-    @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         from devcapsule.configuration.capability_commands import check
-        contract = check(_project_context(context).start_path(), manifest_path=arguments.manifest, lock_path=arguments.lock)
+        contract = check(_project_context(context).start_path(),
+                         manifest_path=None if arguments.manifest is None else Path(arguments.manifest),
+                         lock_path=None if arguments.lock is None else Path(arguments.lock))
         if arguments.manifest is not None or arguments.lock is not None:
             print(json.dumps({"contract": contract.splitlines()[0], "context": "candidate contract"})
                   if arguments.as_json else contract)
@@ -1701,20 +2085,22 @@ def _replace_selection(root: Path, selected: tuple[str, ...], without: tuple[str
     configure(root, local=list(selected), without=None if without is None else list(without), allow_unverified=allow_unverified, providers=providers)
 
 
-class ConfigIdeCommand(Command):
+class ConfigIdeCommand(GrammarCommand):
     name = "ide"
+    grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
-    help = "Choose this checkout's IDE: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide or dotnet-ide."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("ide", metavar="IDE")
-        parser.add_argument("--unverified", action="store_true", dest="allow_unverified",
-                            help="Accept a combination the matrix has not validated; the record says so.")
+    help = ("Choose this checkout's IDE: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide, dotnet-ide or "
+            "xfce4-terminal. With --recommended, recommend it to every developer of the project instead.")
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         from devcapsule.configuration.derivation import load_state
+        if arguments.recommended:
+            _refuse_a_reason_for_removal(arguments, arguments.ide)
+            from devcapsule.configuration import owner_commands
+            print(owner_commands.recommend(_project_context(context).start_path(), "ide", arguments.ide,
+                                           because=arguments.because, preview=arguments.preview))
+            return 0
         root, manifest, current, surfaces = _local_selection(context)
         ide = _capability_name(arguments.ide, surfaces, "IDE")
         selected = tuple(sorted({*(name for name in current.selected if name not in surfaces), ide}))
@@ -1747,38 +2133,61 @@ class ConfigToolGroup(Group):
                 "restore": _retired_command("restore", "config restore CAPABILITY")}
 
 
-class ConfigAddCommand(Command):
-    name = "add"
-    help = "Add a capability the project did not declare to this checkout."
-    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
+def _change_checkout_software(context: object | None, change: str, capabilities: Sequence[str],
+                              allow_unverified: bool) -> str:
+    """Add ``capabilities`` to this checkout or remove them from it, all or none; the report of the new selection.
 
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("capability", metavar="CAPABILITY")
-        parser.add_argument("--unverified", action="store_true", dest="allow_unverified")
-
-    @classmethod
-    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
-        from devcapsule.configuration.derivation import load_state, Selection
-        from devcapsule.configuration.capability_commands import configure
-        root, manifest = manifest_for(_project_context(context).start_path())
-        state = load_state(root, manifest)
-        policy = CapabilityPolicy.read(manifest)
-        current = LocalCapabilities.read(state.checkout)
-        selection = Selection(current, state.surfaces)
-        name = state.matrix.canonical_name(arguments.capability)
-        from devcapsule.configuration.capability_selection import known_policy_names
-        declared = {canonical: name for name, canonical in known_policy_names(policy, state.matrix).items()}
-        if cls.name == "add":
+    ``add`` takes software the project did not declare and brings back
+    software the project offers that this checkout left out; software the
+    project declares and this checkout has is refused as already there.
+    ``remove`` leaves out software the project offers and takes back a
+    checkout's own addition. A requirement of the project is not this
+    checkout's to remove.
+    ``omit`` and ``restore`` are the earlier spellings: ``omit`` is
+    ``remove``, and ``restore`` brings back an offer and refuses anything
+    else.
+    """
+    from devcapsule.configuration.capability_commands import configure
+    from devcapsule.configuration.capability_selection import known_policy_names
+    from devcapsule.configuration.derivation import Selection, load_state
+    from devcapsule.configuration.manifest_document import capability_reasons
+    root, manifest = manifest_for(_project_context(context).start_path())
+    state = load_state(root, manifest)
+    policy = CapabilityPolicy.read(manifest)
+    selection = Selection(LocalCapabilities.read(state.checkout), state.surfaces)
+    declared = {canonical: name for name, canonical in known_policy_names(policy, state.matrix).items()}
+    required = {state.matrix.canonical_name(item) for item in policy.required}
+    for capability in capabilities:
+        try:
+            name = state.matrix.canonical_name(capability)
+        except ProjectConfigurationError:
+            pointer = _other_command(context, capability, ("software",), change)
+            if pointer is None:
+                raise
+            raise ProjectConfigurationError(pointer) from None
+        offered = name in declared and declared[name] in policy.optional
+        if change == "add":
             if state.matrix.is_ide(name):
                 raise ProjectConfigurationError(f"Choose an IDE with 'config ide {name}'.")
-            if name in declared:
-                raise ProjectConfigurationError(f"{name!r} is already declared by the project; use 'config restore {name}' if omitted.")
-            selection.extra.add(name)
-        elif cls.name == "omit":
-            required = {state.matrix.canonical_name(item) for item in policy.required}
-            if name in required and declared.get(name) not in policy.optional:
-                raise ProjectConfigurationError(f"Required capability {name!r} cannot be omitted.")
+            if offered and declared[name] in selection.without:
+                selection.without.discard(declared[name])
+            elif name in declared:
+                raise ProjectConfigurationError(
+                    f"{name!r} is already part of this checkout: the project {'offers' if offered else 'requires'} it.")
+            else:
+                selection.extra.add(name)
+        elif change == "restore":
+            if not offered:
+                raise ProjectConfigurationError(f"{name!r} is not offered by the project.")
+            selection.without.discard(declared[name])
+        else:
+            if name in required and not offered:
+                if change == "omit":
+                    raise ProjectConfigurationError(f"Required capability {name!r} cannot be omitted.")
+                reason = capability_reasons(manifest).get(declared.get(name, name), "")
+                raise ProjectConfigurationError(
+                    f"Required capability {name!r} cannot be omitted: the project requires it"
+                    + (f" ({reason})." if reason else "."))
             if name in declared:
                 selection.without.add(declared[name])
                 selection.extra.discard(name)
@@ -1787,44 +2196,101 @@ class ConfigAddCommand(Command):
                 selection.providers.pop(name, None)
             else:
                 raise ProjectConfigurationError(f"{name!r} is neither offered nor added to this checkout.")
-        else:
-            if name not in declared or declared[name] not in policy.optional:
-                raise ProjectConfigurationError(f"{name!r} is not offered by the project.")
-            selection.without.discard(declared[name])
-        local = selection.local()
-        print(configure(root, local=local.selected, without=local.without, providers=local.providers,
-                        allow_unverified=arguments.allow_unverified))
-        return 0
+    local = selection.local()
+    return configure(root, local=local.selected, without=local.without, providers=local.providers,
+                     allow_unverified=allow_unverified)
 
 
-class ConfigOmitCommand(ConfigAddCommand):
-    name = "omit"
-    help = "Omit an offered capability or remove a checkout addition."
-    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
+def _scope(arguments: argparse.Namespace) -> str | None:
+    """The project scope the command line asked for: ``required``, ``offered``, or None for this checkout."""
+    return "required" if arguments.required else "offered" if arguments.offered else None
 
 
-class ConfigRestoreCommand(ConfigAddCommand):
-    name = "restore"
-    help = "Restore a capability offered by the project."
-    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
-
-
-class ConfigUseCommand(Command):
-    name = "use"
-    help = "Choose a capability's provider; default follows the project or catalog."
+class ConfigAddCommand(GrammarCommand):
+    name = "add"
+    grammar = CONFIG
+    help = ("Add software to this checkout: a capability the project did not declare, or one it offers that this "
+            "checkout left out. With --required or --offered, declare it for every developer of the project "
+            "instead; a requirement may carry a minimum, 'python>=3.14'. 'config show --choices' lists the software.")
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
 
     @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("capability", metavar="CAPABILITY")
-        parser.add_argument("component", metavar="COMPONENT|default")
-        parser.add_argument("--unverified", action="store_true", dest="allow_unverified")
+    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        scope = _scope(arguments)
+        if scope is None:
+            print(_change_checkout_software(context, "add", arguments.capabilities, arguments.allow_unverified))
+            return 0
+        from devcapsule.configuration import owner_commands
+        print(owner_commands.edit_capabilities(
+            _project_context(context).start_path(), "require" if scope == "required" else "offer",
+            arguments.capabilities, because=arguments.because, preview=arguments.preview,
+            allow_unverified=arguments.allow_unverified, declared_as=scope))
+        return 0
+
+
+class ConfigRemoveCommand(GrammarCommand):
+    name = "remove"
+    grammar = CONFIG
+    help = ("Leave software out of this checkout: a capability the project offers, or one this checkout added. "
+            "With --required or --offered, remove the project's requirement or offer instead.")
+    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
+
+    @classmethod
+    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        scope = _scope(arguments)
+        if scope is None:
+            print(_change_checkout_software(context, "remove", arguments.capabilities, arguments.allow_unverified))
+            return 0
+        from devcapsule.configuration import owner_commands
+        print(owner_commands.edit_capabilities(
+            _project_context(context).start_path(), "drop", arguments.capabilities, preview=arguments.preview,
+            allow_unverified=arguments.allow_unverified, declared_as=scope))
+        return 0
+
+
+class _EarlierSoftwareCommand(GrammarCommand):
+    """``omit`` and ``restore``, the spellings ``remove`` and ``add`` replace; one capability, this checkout only."""
+
+    grammar = ADVANCED
+
+    @classmethod
+    def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
+        print(_change_checkout_software(context, cls.name, [arguments.capability], arguments.allow_unverified))
+        return 0
+
+
+class ConfigOmitCommand(_EarlierSoftwareCommand):
+    name = "omit"
+    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
+    help = "Earlier spelling of 'config remove CAPABILITY': omit an offered capability or remove a checkout addition."
+
+
+class ConfigRestoreCommand(_EarlierSoftwareCommand):
+    name = "restore"
+    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
+    help = "Earlier spelling of 'config add CAPABILITY': restore a capability offered by the project."
+
+
+class ConfigUseCommand(GrammarCommand):
+    name = "use"
+    grammar = CONFIG
+    help = ("Choose which component provides a capability that several can provide, such as frontend-ide by codium "
+            "or vscode; 'default' follows the project or the catalog again. With --recommended, recommend the "
+            "provider to every developer of the project instead.")
+    capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         from devcapsule.configuration.derivation import load_state, Selection
         from devcapsule.configuration.capability_commands import configure
         from devcapsule.configuration.manifest_document import Recommendations
+        if arguments.recommended:
+            from devcapsule.configuration import owner_commands
+            print(owner_commands.recommend(
+                _project_context(context).start_path(), arguments.capability,
+                "none" if arguments.component == "default" else arguments.component, preview=arguments.preview,
+                provider_only=True))
+            return 0
         root, manifest = manifest_for(_project_context(context).start_path())
         state = load_state(root, manifest)
         selection = Selection(LocalCapabilities.read(state.checkout), state.surfaces)
@@ -1834,28 +2300,17 @@ class ConfigUseCommand(Command):
         return 0
 
 
-class ConfigCapabilitiesCommand(Command):
+class ConfigCapabilitiesCommand(GrammarCommand):
     name = "capabilities"
+    grammar = ADVANCED
     hidden = True
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
     help = "Recover an interrupted manifest/lock transaction."
 
     @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        for flag, replacement in (("--local", "config ide IDE or config add CAPABILITY"),
-                                  ("--without", "config omit CAPABILITY or config restore CAPABILITY"),
-                                  ("--required", "config require CAPABILITY"),
-                                  ("--optional", "config offer CAPABILITY"),
-                                  ("--sdk-major", "config require 'NAME>=VERSION'")):
-            _retired_option(parser, flag, "devcapsule project " + replacement)
-        parser.add_argument("--recover", action="store_true", help="Finish or undo an interrupted shared configuration edit.")
-
-    @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         from devcapsule.configuration.capability_commands import recover
         from devcapsule.configuration.storage import discover_project
-        if not arguments.recover:
-            raise ProjectConfigurationError("Use 'devcapsule project config capabilities --recover' for recovery; use 'config show' to inspect.")
         root = _project_context(context).start_path().expanduser().resolve()
         recover(root if (root / ".devcapsule/.capability-transaction.toml").exists() else discover_project(root))
         print("Configuration transaction recovered (or none pending).")
@@ -1864,7 +2319,16 @@ class ConfigCapabilitiesCommand(Command):
 
 class ConfigGroup(Group):
     name = "config"
-    help = "This checkout's choices and the project's contract: show what the next launch uses, change one thing, check."
+    help = ("This checkout's choices and the project's contract. A change is one command, and the next "
+            "'devcapsule project run' uses it.")
+
+    @classmethod
+    def help_sections(cls) -> tuple[HelpSection, ...]:
+        return grammar_help_sections(CONFIG)
+
+    @classmethod
+    def advanced_sections(cls) -> tuple[HelpSection, ...]:
+        return grammar_help_sections(ADVANCED)
 
     @classmethod
     def subcommands(cls) -> Mapping[str, type[Command] | type[Group]]:
@@ -1874,6 +2338,7 @@ class ConfigGroup(Group):
             ConfigCheckCommand.name: ConfigCheckCommand,
             ConfigIdeCommand.name: ConfigIdeCommand,
             ConfigAddCommand.name: ConfigAddCommand,
+            ConfigRemoveCommand.name: ConfigRemoveCommand,
             ConfigOmitCommand.name: ConfigOmitCommand,
             ConfigRestoreCommand.name: ConfigRestoreCommand,
             ConfigUseCommand.name: ConfigUseCommand,
@@ -2104,7 +2569,7 @@ class RecursiveE2EGroup(Group):
 
 # The authorization nodes whose run-once answers feed the launch plan; every
 # other authorization (base-image, acquisitions) is inherently persistent.
-_RUN_ONCE_AUTHORIZATIONS = ("docker-daemon", "network", "development-sudo", "host-browser", "host-x11", "github-ssh")
+_RUN_ONCE_AUTHORIZATIONS = ("docker-daemon", "network", "development-sudo", "host-browser", "host-x11", "ssh-proxy")
 
 
 class ProjectRunCommand(Command):
@@ -2123,7 +2588,7 @@ class ProjectRunCommand(Command):
 
     @classmethod
     def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--ide", metavar="IDE", help="The IDE for this launch: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide or dotnet-ide.")
+        parser.add_argument("--ide", metavar="IDE", help="The IDE for this launch: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide, dotnet-ide or xfce4-terminal.")
         parser.add_argument("--with", dest="with_capabilities", action="append", default=[], metavar="CAPABILITY", help="Add a capability for this launch; repeatable.")
         parser.add_argument("--use", action="append", default=[], metavar="CAPABILITY=COMPONENT", help="Choose a provider for this launch; repeatable.")
         _retired_option(parser, "--agent", "devcapsule project run --with CAPABILITY")
@@ -2259,6 +2724,9 @@ class ProjectRunCommand(Command):
         realized = None
         degraded_download = False
         rootless_docker = daemon_is_rootless()
+        host_user = current_host_user()
+        selected_sudo = host_access.development_sudo and not arguments.no_recursive_e2e
+        nested_user = runs_as_nested_user(rootless_docker, selected_sudo, host_user.uid)
         if isinstance(lock.get("base"), dict) and isinstance(lock.get("materialization"), dict):
             while True:
                 try:
@@ -2294,8 +2762,14 @@ class ProjectRunCommand(Command):
             image_labels = realized.image.labels
             checkout_runtime_plan = (
                 project_runtime_plan(selected, realized.locked, uid=0, gid=0, user="root")
-                if rootless_docker
-                else project_runtime_plan(selected, realized.locked)
+                if rootless_docker and not nested_user
+                else project_runtime_plan(
+                    selected,
+                    realized.locked,
+                    uid=host_user.uid,
+                    gid=host_user.gid,
+                    user=host_user.name,
+                )
             )
             use_image_process = True
             action = "Materialized" if realized.created else "Reused"
@@ -2316,12 +2790,10 @@ class ProjectRunCommand(Command):
         if cpus_override is not None:
             cpus = cpus_override
         selected_docker_daemon = host_access.docker_daemon
-        selected_sudo = host_access.development_sudo
         selected_network = host_access.network
         selected_host_browser = host_access.host_browser
         if arguments.no_recursive_e2e:
             selected_docker_daemon = "none"
-            selected_sudo = False
             selected_network = "bridge"
         if display_transport is None:
             display_transport = _select_display_transport(
@@ -2418,11 +2890,13 @@ class ProjectRunCommand(Command):
                 extra_docker_args=["--pull=never", *saved_docker_args, *prepared.environment_tokens, *docker_options],
                 project_state=None,
                 enable_host_browser=selected_host_browser,
-                enable_github_ssh=host_access.github_ssh,
+                ssh_proxy=host_access.ssh_proxy,
                 display_transport=display_transport,
                 web_console=web_console,
                 capsule_platform=lock_platform(lock),
                 rootless_docker=rootless_docker,
+                nested_user=nested_user,
+                host_user=host_user,
             )
         )
         if command_report is not None:
@@ -2472,7 +2946,7 @@ def _run_flags(arguments: argparse.Namespace, manifest: Mapping[str, Any]) -> Ru
     authorize: list[tuple[str, str]] = []
     memory = arguments.memory
     cpus = arguments.cpus
-    for answer in carrier_answers(arguments, families=("set", "authorize")):
+    for answer in _carrier_answers(arguments, families=("set", "authorize")):
         if answer.justification is not None:
             raise ProjectConfigurationError(
                 "A justification is recorded when the project owner recommends a host access; "
@@ -2547,18 +3021,28 @@ class ProjectCommand(Group):
             return context
         # Retired flags name their replacement even inside a capsule, before
         # launcher access checks. Values after the Docker separator stay literal.
-        if leaf in (ProjectInitCommand, ProjectRunCommand, ConfigCapabilitiesCommand):
-            prefix_length = 2 if leaf is ConfigCapabilitiesCommand else 1
-            parser = argparse.ArgumentParser(prog="devcapsule project " + " ".join(tokens[:prefix_length]))
+        if leaf in (ProjectInitCommand, ProjectRunCommand):
+            parser = argparse.ArgumentParser(prog="devcapsule project " + tokens[0])
             leaf.configure(parser)
             retired = {flag: action for action in parser._actions if isinstance(action, _RetiredOption)
                        for flag in action.option_strings}
-            for token in parsed_tokens[prefix_length:]:
+            for token in parsed_tokens[1:]:
                 flag = token.partition("=")[0]
                 if flag in retired:
                     retired[flag](parser, argparse.Namespace(), None, flag)
+        if leaf is ConfigCapabilitiesCommand and tokens[:2] == ["config", leaf.name]:
+            syntax = ADVANCED.command(leaf.name)
+            former = next((flag for token in parsed_tokens[2:]
+                           if (flag := token.partition("=")[0]) in former_options(syntax)), None)
+            if former is not None:
+                try:
+                    parse(ADVANCED, syntax, [former])
+                except Mismatch as mismatch:
+                    raise ProjectConfigurationError(str(mismatch)) from None
         if leaf in (ConfigRequireGroup, ConfigOfferGroup, ConfigDropGroup) and tokens[2:3] == ["tool"]:
             raise ProjectConfigurationError(f"config {tokens[1]} tool is retired; use 'devcapsule project config {tokens[1]} CAPABILITY'.")
+        if leaf is ProjectInitCommand and init_slot_queries(parsed_tokens[1:]):
+            return context
         access = _capsule_access(leaf)
         if access.selects_capsule_project and context.selected_path is None:
             context = replace(context, capsule_root=runtime_configuration.capsule_project_root(Path(".")))
@@ -2690,12 +3174,20 @@ def _component_state_mounts(
         source.mkdir(parents=True, exist_ok=True, mode=0o700)
         if configured is None:
             source.chmod(0o700)
-            _seed_component_state(source, declaration)
+            component_meta = lock.get("components", {}).get(declaration.component_id)
+            version = component_meta.get("version") if isinstance(component_meta, Mapping) else None
+            _seed_component_state(
+                source,
+                declaration,
+                version=version if isinstance(version, str) else None,
+            )
         mounts[name] = (source, declaration.container_path)
     return mounts
 
 
-def _seed_component_state(source: Path, declaration: Any) -> None:
+def _seed_component_state(
+    source: Path, declaration: Any, *, version: str | None = None
+) -> None:
     """Place a component's declared default files into its managed slot.
 
     Written as the invoking user before the daemon mounts the slot. JSON
@@ -2706,7 +3198,7 @@ def _seed_component_state(source: Path, declaration: Any) -> None:
     definition = COMPONENTS.get(str(declaration.component_id))
     if definition is None:
         return
-    for seed in definition.state_seeds():
+    for seed in definition.state_seeds(version=version):
         if seed.slot != declaration.slot_name:
             continue
         target = source / seed.relative_path

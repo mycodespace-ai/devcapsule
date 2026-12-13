@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated: 2026-11-17. Stage: **rc3 requested; preflight in progress, no rc3 tag or assets published. SSH proxy #47, presentations #43 and preflight correction #48 are merged. Main propagation with preservation is prepared for the human merge.**
+Updated 2026-12-08. RC7 is published (`702dc6a2`, SHA-256 `f029abab…`); the downloaded executable's checksum, manifest and version are verified, and its two fixes await the owner's launch on a rootless host. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-05* below is the current list.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -14,49 +14,94 @@ and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
 
+## Remaining before final 0.3.1 — 2026-12-05
+
+This list replaces the table of 2026-11-17 under *RC3 preflight and remaining
+work*, which stays as the record of that date. The Graphviz row there is
+done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
+
+| Work | Current evidence / next action |
+|---|---|
+| One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
+| Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting. The configured website URL still returned HTTP 404 on December 5. |
+| Candidate acceptance and bug verification | Test the downloaded `v0.3.1-rc7` bytes, including at least one actual E2E with checksum and selection rationale in `test-runs.json`. The Files-page video record closed on December 7 on the owner's verification with `v0.3.1-rc6`. |
+| `project config` grammar as data | Owner direction of December 8. Slices 1 and 2 are in `release-0.3.1` through [PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92) (`3329b410`), each reviewed by the Carbon pair (#93, #95): the eleven ordinary commands parse from `devcapsule/configuration/config_grammar.py`, and the tests the structure made redundant are removed. Slice 3, [PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96), reviewed in #97, writes the advanced commands, the earlier spellings and `capabilities` in a second grammar value and awaits the owner's merge. The owner's ruling is open on the behavior changes: a repeated option is refused; `authorize ACCESS none --recommended` no longer clears a recommendation; the advanced help lists one row per use; `require`, `offer` and `drop` refuse `--unverified` after `env`. The retired commands, the commands outside `project config`, the discovery templates and the web console's classifier are not converted. |
+| `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
+| Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
+| All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
+| Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
+
+**Bug tally**, as of December 8: fifteen records target 0.3.1: eleven closed
+and four unresolved (one confirmed/blocking, one fixing/major, one
+confirmed/minor, one confirmed/untriaged). The
+table in [bugs.md](bugs.md) contains all fifteen.
+
+## RC7 published — 2026-12-08
+
+[PR #91](https://github.com/mycodespace-ai/devcapsule/pull/91) (`4PR-10-release-0.3.1`) merged into `main` at `906f0123`. `scripts/release-protocol.py v0.3.1-rc7` passed on a checkout of the tag: method `mainline`, no unintegrated commits, version `0.3.1rc7`. The tag `v0.3.1-rc7` is on `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73`.
+
+- [Publication run 48046509197](https://github.com/mycodespace-ai/devcapsule/actions/runs/48046509197) succeeded: 3,604 hosted unit passes; `652 passed, 17 skipped, 1 deselected` hosted packaging integration. It published [prerelease `v0.3.1-rc7`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc7).
+- Downloaded `devcapsule.pex`, SHA-256 `f029abab96d9a36f3438c207e48864a3347531b16c1bacdd3c60eb25c3010b2c`: checksum file, manifest and `version --json` (`0.3.1rc7` / `v0.3.1-rc7` / `702dc6a2`) agree.
+- Not verified on these bytes: a launch on a rootless host, with the terminal and with PyCharm. That is the owner's acceptance test of this candidate.
+
+## RC7 preflight — 2026-12-08
+
+Since `v0.3.1-rc6` (`12ed099c`), two pull requests merged into `release-0.3.1`: [PR #88](https://github.com/mycodespace-ai/devcapsule/pull/88), records only, and [PR #89](https://github.com/mycodespace-ai/devcapsule/pull/89) (`702dc6a2d0eef6e7f91c3cb4c47a616182e68a73`, reviewed in [PR #90](https://github.com/mycodespace-ai/devcapsule/pull/90)). PR #89 fixes two bugs: [the capsule's session as root under rootless Docker](../../bugs/devcapsule/2026-12-07-rootless-docker-capsule-root-breaks-claude-code-default.md) and [the terminal surface using PyCharm's state and lock](../../bugs/devcapsule/2026-12-07-terminal-surface-uses-pycharm-state-and-lock.md).
+
+**Pre-candidate verification.** On release commit `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73`, `nox -s integration` passed (`644 passed, 26 skipped in 208.62s`), the tests marked `docker` included, recorded in [test-runs.json](test-runs.json). No integration test enters the nested user namespace. The throwaway copy `4PR-10-release-0.3.1` merges into `main` (`93a05cbe`) without conflict. Once the owner merges it, tag `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73` as `v0.3.1-rc7`.
+
+## RC6 preflight — 2026-12-03
+
+Since `v0.3.1-rc5` (`b0eeb374`), [PR #84](https://github.com/mycodespace-ai/devcapsule/pull/84) (`12ed099cc02d45fcd895252ef28b24d523d5917f`, reviewed in [PR #85](https://github.com/mycodespace-ai/devcapsule/pull/85) and [PR #86](https://github.com/mycodespace-ai/devcapsule/pull/86)) merged into `release-0.3.1`, reorganizing `devcapsule project config` into eleven purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) with a rendered syntax diagram in `docs/reference/project-config-syntax.svg` (alongside the post-RC5 [Debian base and package-channel idea](../../pile-of-ideas/2026-12-02-debian-base-and-redistributed-package-channel.md) at `b62ffdeb`).
+
+**Pre-candidate verification.** On release commit `12ed099cc02d45fcd895252ef28b24d523d5917f`, `nox -s integration` passed (`644 passed, 26 skipped in 249.00s`), including `test_project_config_cli.py`, `test_config_syntax_diagram_script.py`, and live Docker `test_all_supported_components_instantiate_live_capsule` (recorded in [test-runs.json](test-runs.json)). [PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87) (`4PR-9-release-0.3.1`) merged cleanly into `main` at `93a05cbe` without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. The candidate history below records `v0.3.1-rc6` publication.
+
+## RC5 preflight — 2026-12-01
+
+Since `v0.3.1-rc4` (`b32ab2fa`), three pull requests merged into `release-0.3.1`:
+- [PR #79](https://github.com/mycodespace-ai/devcapsule/pull/79) (`c226c47d`): refreshes Antigravity CLI to `1.5.20` on `linux-amd64` (`embedded-37`).
+- [PR #80](https://github.com/mycodespace-ai/devcapsule/pull/80) (`4e837df4`, reviewed in [PR #81](https://github.com/mycodespace-ai/devcapsule/pull/81)): adds `devcapsule project init --profile static-web` and `project init` slot value queries (`help`, `list`, `?`).
+- [PR #82](https://github.com/mycodespace-ai/devcapsule/pull/82) (`b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`): sends `User-Agent: DevCapsule-artifact-acquisition` in `acquire_artifact`, fixing `HTTP Error 403: Forbidden` on clean-cache Ubuntu archive `.deb` downloads (`xfce4-terminal`, `graphviz`; see [bug record](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md)).
+
+**Pre-candidate verification.** On release commit `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`, `nox -s integration` passed (`471 passed, 19 skipped in 144.54s`), including `test_all_supported_components_instantiate_live_capsule` (live Docker Xfce Terminal, Graphviz `16.1.1`, Antigravity CLI `1.5.20`, .NET SDK `11.0.100`, and Playwright; recorded in [test-runs.json](test-runs.json)). [PR #83](https://github.com/mycodespace-ai/devcapsule/pull/83) (`4PR-8-release-0.3.1`) merged cleanly into `main` at `6377f785` without reconciliation commits while preserving `main`'s `0.3.2.dev0` version. The candidate history below records `v0.3.1-rc5` publication.
+
+## RC4 preflight — 2026-11-27
+
+**Pre-publication verification.** PR #78 merged into `release-0.3.1` at `b32ab2fad7e56717143c980c05016ccadf66d9c5`. The full build and 460 integration tests passed on that revision, including the live Docker test. Thirteen integration tests skipped. [PR #77](https://github.com/mycodespace-ai/devcapsule/pull/77) carries the candidate and its evidence into main. The owner merged #77 at `86008370`. The candidate history below records publication.
+
+**Initial preflight.** The build at `17f31669` passed, including the documentation contract. Integration had one failure in the live all-components test. Correcting its IDE consent exposed an incompatible symbolic link in the official .NET SDK archive. Component-catalog received the fixture patch and evidence. See the [bug](../../bugs/devcapsule/2026-11-27-dotnet-sdk-archive-blocks-rc4.md) and [test-run record](test-runs.json).
+
+Release source through `19e677c7` includes the recording kit and CLI changes (#50–52, #55), Graphviz and recursive Docker-group correction (#56–57), Xfce Terminal (#62), the Snap Docker guide and project configuration refresh (#69–70), updated website pointer (#73), amd64 catalog upgrades (#74) and host key selection for the SSH proxy (#75). The open host IDE PR #65 is outside this source.
+
+RC4 requires integration on main and a Docker integration run on the candidate revision. The remote main at preflight is `f47c1627`. Release-to-main integration has conflicts in the root README, workstream list, index, maintenance status, release overview and changelog. On November 27 the owner authorized the reconciliation commit on the temporary RC4 PR branch. The conflicts were resolved on the PR copy before #77 merged.
+
 ## RC3 preflight and remaining work — 2026-11-17
 
-Verified release tip `918f9fc7` (PRs #43 and #48 now merged), main `dac6b9d4`
-(PR #42), and no `v0.3.1-rc3` release. Local receipt commit `579d0e6a`
-adds the eight maintenance mails, with no source changes. The owner requested
-rc3; no further tag permission is needed once its prerequisites pass.
+Tag `v0.3.1-rc3` points at release commit
+`918f9fc7239526109c639d40bab2bd8d51d0461a`. The owner merged
+[PR #49](https://github.com/mycodespace-ai/devcapsule/pull/49) into main at
+`0baf70bd6d02365b594cd73501c2ad338de9a50b`. Before the tag push, verified
+release ancestry in main and the candidate gate (`mainline`, no unintegrated
+commits). Main retains version `0.3.2.dev0`, its docs manifest and all three
+main-only documents. The owner authorized the preservation commit on the
+PR copy. The release stays at `0.3.1`; main was not merged into it.
 
-### Before rc3 can be published
+The preflight correction merged through #48. After presentations #43 merged,
+local integration passed with 158 passed and 13 skipped. Main PR #49's final
+hosted checks all passed. The local build still has two inherited gid-0 unit
+failures; those were disclosed, not waived. Syntax, types, conventions,
+smoke, PEX, documentation contract and web console checks passed separately.
 
-- **Correct the integration test's outdated Docker-call expectation.**
-  `nox -s tests` at `579d0e6a`: 3320 passed, two inherited gid-0 failures,
-  1 skipped, 191 deselected, 1 xfailed, 1 xpassed (89.42 s).
-  `nox -s integration`: 154 passed, 2 failed, 12 skipped (68.28 s), using
-  the locally rebuilt PEX. The print-command test forbids the read-only
-  Docker security-options query added by the rootless fix; that failure is
-  not limited to this capsule and would fail candidate CI. The filesystem
-  ownership test assumes uid 0 can chown to gid 1, which this restricted
-  user namespace cannot. The unit failures reject socket gid 0 in the
-  legacy recursive-orchestrator tests. None was waived or marked passed.
-  Correction prepared on `ws-maintenance/0.3.1-rc3-preflight` at `87c35bab`:
-  full integration now passes, **155 passed, 13 skipped** (61.68 s).
-  The newly skipped ownership case lacks its independently probed host
-  permission. The local build still stops at the same two legacy gid-0
-  unit failures; version, syntax, types (351 files) and conventions pass.
-  Correction PR #48 is merged at `918f9fc7`, with hosted checks green.
-- **Propagate the release into main without undoing main-only work.**
-  A clean automatic merge would downgrade `0.3.2.dev0` to `0.3.1`, copy
-  the release-only docs manifest override and delete the November 13 blog,
-  November 8 Mac testing note and November 8 test-improvements work order.
-  The owner approved a preservation commit on the otherwise commit-free
-  PR copy under Release Policy rule 8. `4PR-6-release-0.3.1` preserves
-  main at `0.3.2.dev0`, retaining the new presentation package-data setting.
-  The human merges [main PR #49](https://github.com/mycodespace-ai/devcapsule/pull/49); verify canonical remote ancestry
-  and preserved content before tagging. Never merge main into the release.
-- After those prerequisites, tag the exact release commit, follow the
-  candidate workflow, download its three assets and verify checksum,
-  manifest and reported identity. A failed candidate is not a published or
-  accepted candidate. No candidate exception has been invented.
+The [candidate workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/44004959133)
+passed on attempt 2. The public prerelease assets were downloaded; checksum,
+manifest and executable identity all match the tag. Candidate E2E acceptance
+and the final release remain outstanding.
 
 ### Remaining before final 0.3.1
 
 | Work | Current evidence / next action |
 |---|---|
+| Graphviz component, owner-added to 0.3.1 | PR #56 adds pinned Graphviz 16.1.1 under `/opt/graphviz` on amd64 and arm64. Native offline builds and unprivileged rendering pass on both platforms (Actions `44207529778`); the release merge is recorded at `5c222388`. See maintenance's Graphviz implementation record. |
 | Presentations authoring delivery | **Done:** [PR #43](https://github.com/mycodespace-ai/devcapsule/pull/43) merged at `c8b56a07` with hosted checks green; included in release `918f9fc7` and the main propagation PR. |
 | One blocking bug: this repository's project configuration | Host-side `project init --regenerate` and `config check`, then commit the refreshed manifest/lock before final. The capsule cannot perform the supported host-only write. |
 | All-component freshness review | The owner's November 17 decision extends the review from three agent CLIs to every existing component, for this release too. Record upgraded with evidence, no update needed with reason, or a deferred-update bug targeted at the next release. The old Antigravity hold remains unresolved; the November 9 agent table is not the full sweep. |
@@ -247,6 +292,51 @@ decision here, never a silent replacement.
   final tag; delivery verified.
 
 ## Candidates
+
+### RC6 — published 2026-12-03
+
+[RC6 prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc6) · [Publication workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/47110839042).
+
+The annotated tag `v0.3.1-rc6` points to `12ed099cc02d45fcd895252ef28b24d523d5917f`, validated locally with 644 integration passes and 26 skips. Remote `main` at `93a05cbe` ([PR #87](https://github.com/mycodespace-ai/devcapsule/pull/87)) contains the candidate and the matching passing run; the release gate reported zero unintegrated commits. Hosted source tests passed `3,562 passed, 694 deselected, 1 xfailed, 1 xpassed`, and hosted packaging integration passed `652 passed, 17 skipped, 1 deselected` against the built PEX.
+
+All three public assets were downloaded into `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc6`. `devcapsule.pex.sha256` and `release-manifest.json` match executable SHA-256 `792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`, reporting `0.3.1rc6`, build `v0.3.1-rc6`, and source `12ed099c…`. With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded executable verified `project config --help` (11 purpose-grouped commands), `config show --choices network`, `config add graphviz --offered`, `config set memory 6G --recommended`, and `config forget memory --recommended`.
+
+### RC5 — published 2026-12-02
+
+[RC5 prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc5) · [Publication workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/46779985363).
+
+The annotated tag `v0.3.1-rc5` points to `b0eeb374a2aadbe3deb0e2fecc6059614d1a31ea`, validated locally with 471 integration passes and 19 skips. Remote `main` at `6377f785` ([PR #83](https://github.com/mycodespace-ai/devcapsule/pull/83)) contains the candidate and the matching passing run; the release gate reported zero unintegrated commits. Hosted source tests passed `3,472 passed, 514 deselected, 1 xfailed, 1 xpassed`, and hosted packaging integration passed `479 passed, 10 skipped, 1 deselected` against the built PEX.
+
+All three public assets were downloaded into `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc5`. `devcapsule.pex.sha256` and `release-manifest.json` match executable SHA-256 `3599117c19be673006f40f3dab7474960665dce0ac460436639977c6112bb34f`, reporting `0.3.1rc5`, build `v0.3.1-rc5`, and source `b0eeb374…`. With an empty `DEVCAPSULE_CONFIG_HOME`, the downloaded executable initialized a `static-web` starter project (`--profile static-web` and `--profile '?'`) and downloaded all 13 `xfce4-terminal` Ubuntu archive `.deb` packages from scratch to build `devcapsule-local-xfce4-terminal:c6b6f7c74c8439217cd4`, closing [the Ubuntu archive HTTP 403 bug](../../bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md).
+
+### RC4 — published 2026-11-28
+
+[RC4 prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc4) · [Publication workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/46090756293).
+
+The annotated tag points to `b32ab2fad7e56717143c980c05016ccadf66d9c5`, the release commit validated with 460 integration passes and 13 skips. Remote main at `86008370` contains the candidate and the matching passing run. The release gate reported zero unintegrated commits.
+
+All three public assets were downloaded. The checksum file and manifest agree on executable SHA-256 `18984595fb64ca4966046104dec66575c1526275690ac47ac99795e96065241e`. In an empty directory the executable reported `0.3.1rc4`, build `v0.3.1-rc4` and the tagged source revision. The CLI help smoke passed. The downloaded executable also launched the all-components Xfce Terminal capsule, including the .NET 11.0.100 and Chromium probes. The [test-run record](test-runs.json) identifies the exact artifact. Final acceptance and promotion remain open.
+
+### RC3 — tagged 2026-11-17
+
+- Tag `v0.3.1-rc3` on `918f9fc7239526109c639d40bab2bd8d51d0461a`;
+  main propagation through PR #49 verified before pushing the tag.
+- [Build 44004959133](https://github.com/mycodespace-ai/devcapsule/actions/runs/44004959133)
+  attempt 1 passed 3370 unit tests (194 deselected, 1 xfailed, 1 xpassed)
+  and type checks over 360 files, then failed fetching Python standalone
+  release metadata with HTTP 403, GitHub API rate limit exceeded. No assets
+  were staged. Retried the same workflow and unchanged tag; attempt 2 passed: 3370 unit
+  tests, type checks over 360 files, and packaging integration **167 passed,
+  4 skipped** (104.51 s).
+- [Public prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc3)
+  verified non-draft with all three assets. Downloaded to
+  `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc3`; SHA-256
+  `e45c30f79ed73fd02aeeb17045a9c71d305b7646811aa48035605024a21b07f8`.
+  Checksum file and manifest match. From an empty directory, the executable
+  reports `0.3.1rc3`, build `v0.3.1-rc3`, source `918f9fc7…`; the manifest
+  records `release-0.3.1` and mainline integration with no exceptions.
+  This verifies delivery, not an end-to-end capsule acceptance campaign.
+
 
 ### RC2 — tagged 2026-11-10
 
