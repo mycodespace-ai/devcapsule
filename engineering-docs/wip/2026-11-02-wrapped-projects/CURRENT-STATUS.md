@@ -4,7 +4,7 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: active 2026-12-13. Implementation stacked on #103 at the owner’s direction. Separate Pair Review pending.
+State: paused 2026-12-13. Implementation #104 stacked on design #103. Pair Review #105 merged. Awaiting owner integration.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -112,10 +112,33 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Run the clean build and open the implementation PR against #103's branch.
-Run the [implementation Pair Review](evidence/2026-12-13-nested-git-implementation-review.md)
-with Gemini 4 Carbon High. The owner merges #103 first and the implementation
-into release-0.3.1 after retargeting. The Temurin and Gradle showcase follows.
+Verify the state of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103)
+and [#104](https://github.com/mycodespace-ai/devcapsule/pull/104) before resuming.
+The owner merges the design first. Ensure #104 targets release-0.3.1 after
+that merge, rerun relevant checks on any changed base, then the owner
+merges #104. Verify the website link after propagation to main. Follow
+the acceptance list in the work order on the release candidate. The
+Temurin and Gradle showcase follows the two release slices.
+
+## 2026-12-13 — Implementation Pair Review
+
+Round 1, Gemini 4 Carbon Antigravity reviewed GPT-6.3 Astra Codex's
+b0baf35f on #104. The [review PR](https://github.com/mycodespace-ai/devcapsule/pull/105)
+at ffc9fa9a proved additional cases with real Git. It rejects sibling
+detours, duplicate databases, quoted alternates and extra Docker mount
+collisions. It verifies the root before reading an origin, reloads the
+manifest after migration, keeps other items available on refusal and
+handles an incomplete website mapping in CI. The reviewer reported 180
+focused unit and 143 integration passes, a clean build with 3,853 unit
+passes, one expected failure, one unexpected pass and 511 web console
+passes. The implementor assessed the diff on #105 and merged it as
+b4da861d. No further round. See #104 for final build and integration counts.
+
+A clean recursive clone of b0baf35f without SSH credentials fetched the
+original website pin. A built launcher with a pseudo-terminal and a Docker
+stand-in exercised preview, batch warning, cancellation, confirmation,
+unchanged index and suppressed repeat warning. These checks complement the
+rootless fixture below. Neither release PR was merged by the agent.
 
 ## 2026-12-13 — Implementation
 
@@ -191,7 +214,11 @@ website pin in the reviewer checkout until the mapping ships.
 
 ## Open Threads
 
-- Awaiting the human — the owner merges #103 into release-0.3.1.
+- Awaiting the human — the owner merges #103 then #104 into release-0.3.1.
+- Review proposals left open — consider custom HTTPS ports and leading-dot
+  repository names if needed. Manual .gitmodules edits remain available.
+  Retire the legacy host-daemon test file when working on that suite.
+  Translation of both binds is covered by the new integration fixture.
 - Weighed and resolved — disclose verified writable metadata without a
   separate grant. Preserve or refuse custom paths. No new CLI surface.
 - Deliberately not preserved — the owner's review file stays outside Git.
