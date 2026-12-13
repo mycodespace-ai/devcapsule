@@ -112,11 +112,21 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Finish the nested Git design and its Pair Review first. Implementation gets
+Complete the Gemini 4 Carbon High Pair Review of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103). Implementation gets
 a separate Pair Review after design review. The previous next task follows
 the two release slices.
 
 ## 2026-12-13 — Nested Git support
+
+Design at 1b18b1d6. GPT-6.3 Astra Codex opened #103 against release-0.3.1.
+The full gate passed with 3,790 unit passes, one expected failure, one
+unexpected pass, 250 content pages, PEX smoke and 511 web console passes.
+Clear inherited DEVCAPSULE_NESTED_USER, DEVCAPSULE_CONTAINER_NAME,
+DEVCAPSULE_RECURSIVE_E2E and DOCKER_HOST only for the test process.
+The first run inherited rootless launch state and had 233 failures.
+One remained when the home path for pytest matched a simulated bind.
+The brief gives the passing invocation. The measured scratch fit in /tmp.
+The usual /opt/devcapsule-gate directory is unavailable in this capsule.
 
 The owner selected wrapped-projects, native Git layout, the two mounts,
 website repair and a transitional interactive prompt without new CLI syntax.
@@ -158,6 +168,8 @@ The live record supplied the missing November handoff in this checkout.
   uncommitted.
 
 ## Document Index
+
+- [Design review brief for #103](evidence/2026-12-13-nested-git-design-review.md).
 
 - [Nested Git submodules and raw gitlink migration](../../work-orders/2026-12-13-nested-git-submodules.md), the 0.3.1 design and work order.
 - [the work order](../../work-orders/2026-11-02-wrapped-projects.md): read first.
