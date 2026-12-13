@@ -82,8 +82,12 @@ def test_clone_rerun_and_geometry(tree: Path, tmp_path: Path) -> None:
     assert git(tree, "rev-parse", ":L2") == pin
 
 
-@pytest.mark.parametrize("fault", ["pointer", "reverse", "alternate", "symlink", "name", "commondir", "child"])
-def test_untrusted_git_data(tree: Path, fault: str) -> None:
+@pytest.mark.parametrize("fault", [
+    "pointer", "reverse", "alternate", "quoted_alternate", "sibling_detour",
+    "dangling_parent_git", "empty_parent_git", "shared_database",
+    "symlink", "name", "commondir", "child",
+])
+def test_untrusted_git_data(tree: Path, tmp_path: Path, fault: str) -> None:
     """Reject forged pointers and dependencies that need unverified additional host paths."""
     root = tree / "L2/L3"
     db = Path(git(root, "rev-parse", "--absolute-git-dir"))
@@ -93,6 +97,45 @@ def test_untrusted_git_data(tree: Path, fault: str) -> None:
         git(root, "config", "core.worktree", str(root))
     elif fault == "alternate":
         (db / "objects/info/alternates").write_text("/some/other/objects\n")
+    elif fault == "quoted_alternate":
+        # Git C-unquotes lines starting with '"'; a dummy matching local path must not fool admission.
+        (db / 'objects/"/outside/objects"').mkdir(parents=True)
+        (db / "objects/info/alternates").write_text('"/outside/objects"\n')
+    elif fault == "sibling_detour":
+        (tree / "unmounted_sibling").mkdir()
+        (root / ".git").write_text(f"gitdir: ../../unmounted_sibling/../{db.relative_to(tree)}\n")
+    elif fault == "dangling_parent_git":
+        shutil.rmtree(root / "L4")
+        pin = git(root, "rev-parse", "HEAD")
+        git(tree, "rm", "-rf", "--cached", "-q", "L2")
+        git(tree, "update-index", "--add", "--cacheinfo", f"160000,{pin},L2/L3")
+        (tree / ".gitmodules").write_text('[submodule "forged"]\n\tpath = L2/L3\n\turl = https://example.test/forged.git\n')
+        forged_db = tree / ".git/modules/forged"
+        shutil.copytree(db, forged_db)
+        (root / ".git").write_text("gitdir: ../../.git/modules/forged\n")
+        git(tree, "config", "--file", str(forged_db / "config"), "core.worktree", "../../../L2/L3")
+        (tree / "L2/.git").unlink()
+        (tree / "L2/.git").symlink_to(tmp_path / "missing-target")
+    elif fault == "empty_parent_git":
+        shutil.rmtree(root / "L4")
+        pin = git(root, "rev-parse", "HEAD")
+        git(tree, "rm", "-rf", "--cached", "-q", "L2")
+        git(tree, "update-index", "--add", "--cacheinfo", f"160000,{pin},L2/L3")
+        (tree / "L2/.gitmodules").write_text('[submodule "forged"]\n\tpath = L3\n\turl = https://example.test/forged.git\n')
+        (tree / "L2/.git").unlink()
+        forged_db = tree / "L2/.git/modules/forged"
+        shutil.copytree(db, forged_db)
+        (root / ".git").write_text("gitdir: ../.git/modules/forged\n")
+        git(root, "config", "--file", str(forged_db / "config"), "core.worktree", "../../../L3")
+    elif fault == "shared_database":
+        # A standalone root with core.worktree pointing to a tracked child would share one database across two trees.
+        standalone = seed(tmp_path / "standalone")
+        sub = standalone / "sub"
+        sub.mkdir()
+        (sub / ".git").write_text("gitdir: ../.git\n")
+        git(standalone, "update-index", "--add", "--cacheinfo", "160000," + git(standalone, "rev-parse", "HEAD") + ",sub")
+        git(standalone, "config", "--file", str(standalone / ".git/config"), "core.worktree", "sub")
+        root = standalone
     elif fault == "symlink":
         db.rename(tree / "replacement")
         db.symlink_to(tree / "replacement")
@@ -277,3 +320,119 @@ def test_only_two_relocated_leaves_are_needed(tree: Path, tmp_path: Path) -> Non
     assert git(work / "L4/L5", "status", "--short") == ""
     assert "L4" in git(work, "status", "--short")
     assert git(tree, "status", "--short") == ""
+
+
+def test_suggestion_isolates_child_origin_from_parent_and_symlinks(raw: Path, tmp_path: Path) -> None:
+    """Never inherit a parent origin through an incomplete child .git or follow a symlinked child .git."""
+    git(raw, "remote", "add", "origin", "https://github.com/parent-owner/parent-repo.git")
+    alias_parent = tmp_path / "symlinked-dir"
+    alias_parent.symlink_to(raw.parent, target_is_directory=True)
+    # Accessing the owner repository through an outer symlinked directory still suggests the child's own origin.
+    alias_out = StringIO()
+    assert offer_gitlink_migration(alias_parent / raw.name, tmp_path / "one.checkout.toml", Dialogue(StringIO("4\n"), alias_out, True))
+    assert "https://github.com/org/repo.git" in alias_out.getvalue()
+
+    # Replace child/.git with a symlink to another repository: suggestion must be empty.
+    decoy = seed(tmp_path / "decoy")
+    git(decoy, "remote", "add", "origin", "https://github.com/decoy-owner/decoy-repo.git")
+    shutil.rmtree(raw / "site/.git")
+    (raw / "site/.git").symlink_to(decoy / ".git", target_is_directory=True)
+    _, symlink_out = offer(raw, "1\n")
+    assert "decoy-owner" not in symlink_out and "parent-owner" not in symlink_out
+
+    # Replace child/.git with an empty directory: Git must not fall through to the parent repository's origin.
+    (raw / "site/.git").unlink()
+    (raw / "site/.git").mkdir()
+    _, empty_out = offer(raw, "1\n")
+    assert "parent-owner" not in empty_out
+
+
+def test_conflicted_pin_and_malformed_gitmodules_defer_cleanly(raw: Path) -> None:
+    """Unmerged index conflicts and pathless .gitmodules subsections defer without writing exceptions."""
+    pin = git(raw, "rev-parse", ":site")
+    other_pin = git(raw, "rev-parse", "HEAD")
+    index_lines = f"160000 {pin} 1\tsite\n160000 {other_pin} 2\tsite\n160000 {pin} 3\tsite\n"
+    subprocess.run(["git", "-C", str(raw), "update-index", "--index-info"], input=index_lines, text=True, check=True)
+    ok, conflict_out = offer(raw, "2\nlocal\n")
+    assert ok and "conflict" in conflict_out
+    assert not sidecar(raw.parent / "one.checkout.toml").exists()
+
+    # Restore stage-0 pin and test malformed pathless .gitmodules subsection.
+    git(raw, "read-tree", "HEAD")
+    mapping = raw / ".gitmodules"
+    mapping.write_text('[submodule "site"]\n\tbranch = main\n')
+    git(raw, "add", ".gitmodules")
+    git(raw, "commit", "-qm", "pathless subsection")
+    ok, malformed_out = offer(raw, "1\nhttps://github.com/org/repo.git\ny\n")
+    assert ok and "deferred" in malformed_out
+
+
+def test_registered_missing_url_reprompts_and_cancel_summarizes_kept_edits(raw: Path) -> None:
+    """Choosing keep on a URL-less registration re-prompts, and cancel lists already-applied repairs."""
+    pin = git(raw, "rev-parse", ":site")
+    git(raw, "update-index", "--add", "--cacheinfo", f"160000,{pin},zzz")
+    mapping = raw / ".gitmodules"
+    mapping.write_text('[submodule "site"]\n\tpath = site\n')
+    git(raw, "add", ".gitmodules")
+    git(raw, "commit", "-qm", "two links")
+    ok, output = offer(raw, "2\n1\n\ny\n5\n")
+    assert not ok
+    assert "Repair it or defer" in output
+    assert f"pin {pin[:12]} stays unchanged" in output
+    assert "Confirmed changes kept: site (.gitmodules)." in output
+    assert git(raw, "config", "-f", ".gitmodules", "submodule.site.url") == "https://github.com/org/repo.git"
+
+
+def test_per_item_refusal_continues_to_remaining_gitlinks(raw: Path) -> None:
+    """A staged pin on the first gitlink defers only that item and still offers the second."""
+    pin = git(raw, "rev-parse", ":site")
+    git(raw, "update-index", "--add", "--cacheinfo", f"160000,{pin},aaa")
+    git(raw, "commit", "-qm", "add aaa")
+    # Stage a pin change on 'aaa' while leaving 'site' clean.
+    git(raw, "update-index", "--cacheinfo", "160000," + git(raw, "rev-parse", "HEAD") + ",aaa")
+    ok, output = offer(raw, "1\nhttps://github.com/org/aaa.git\ny\n1\n\ny\n")
+    assert ok
+    assert "deferred for aaa" in output
+    assert git(raw, "config", "-f", ".gitmodules", "submodule.site.url") == "https://github.com/org/repo.git"
+
+
+def test_external_daemon_translates_both_nested_binds_and_refuses_delimiters(tree: Path) -> None:
+    """Containerized launches translate both binds and refuse unmounted metadata or host delimiters."""
+    from devcapsule.host_daemon import HostDaemonError, translate_bind_sources
+    from devcapsule.recursive_dogfood import ContainerInspection, Mount
+
+    root = tree / "L2/L3"
+    plan = inspect_project(root, "/workspace/code", "code")
+    assert plan is not None
+    args = [
+        "--mount", f"type=bind,src={root},dst={plan.workspace}",
+        "--mount", f"type=bind,src={plan.source},dst={plan.destination},bind-recursive=disabled",
+    ]
+    outer = ContainerInspection(
+        identity="outer-id", name="outer", image="img", source_revision=None, network_mode="bridge",
+        mounts=(Mount(source="/host/wrapper", destination=str(tree), kind="bind", writable=True),),
+        upper_directory=None,
+    )
+    translated = translate_bind_sources(args, outer)
+    assert translated == [
+        "--mount", f"type=bind,src=/host/wrapper/L2/L3,dst={plan.workspace}",
+        "--mount", f"type=bind,src=/host/wrapper/{plan.source.relative_to(tree)},dst={plan.destination},bind-recursive=disabled",
+    ]
+
+    # If the outer capsule only mounted L2/L3 without the Git database, translation fails closed.
+    partial = ContainerInspection(
+        identity="outer-id", name="outer", image="img", source_revision=None, network_mode="bridge",
+        mounts=(Mount(source="/host/wrapper/L2/L3", destination=str(root), kind="bind", writable=True),),
+        upper_directory=None,
+    )
+    with pytest.raises(HostDaemonError, match="not backed by any mount"):
+        translate_bind_sources(args, partial)
+
+    # If the translated host path contains a comma, translation refuses before Docker parses fields.
+    comma_host = ContainerInspection(
+        identity="outer-id", name="outer", image="img", source_revision=None, network_mode="bridge",
+        mounts=(Mount(source="/host/bad,dir", destination=str(tree), kind="bind", writable=True),),
+        upper_directory=None,
+    )
+    with pytest.raises(HostDaemonError, match="delimiter"):
+        translate_bind_sources(args, comma_host)

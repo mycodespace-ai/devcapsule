@@ -72,8 +72,8 @@ def _inside(root: Path, name: str) -> Path:
     return current
 
 
-def _relative(start: Path, raw: str, boundary: Path) -> Path:
-    """Resolve lexically without crossing the common ancestor, including transiently."""
+def _relative(start: Path, raw: str, boundary: Path, leaves: tuple[Path, ...] = ()) -> Path:
+    """Resolve lexically without crossing the common ancestor or unmounted siblings."""
     if not raw or raw.startswith("/") or not raw.isprintable():
         _reject(start, "expected a relative Git path")
     current = start
@@ -86,6 +86,8 @@ def _relative(start: Path, raw: str, boundary: Path) -> Path:
             current /= part
             if current.is_symlink():
                 _reject(current, "symlink in Git metadata")
+        if leaves and not any(current.is_relative_to(leaf) or leaf.is_relative_to(current) for leaf in leaves):
+            _reject(start, "path traverses an unmounted sibling directory")
     return current
 
 
@@ -114,9 +116,10 @@ def _database(root: Path) -> Path:
         # A self-contained separate Git directory needs no external bind.
         if ".." not in Path(raw).parts:
             database = _relative(current, raw, current)
+            _check_pair(current, database)
             break
         chain.append(current)
-        parent = next((p for p in current.parents if (p / ".git").exists()), None)
+        parent = next((p for p in current.parents if (p / ".git").exists() or (p / ".git").is_symlink()), None)
         if parent is None:
             _reject(current, "no enclosing superproject proves this pointer (linked worktrees are unsupported)")
         current = parent
@@ -132,12 +135,13 @@ def _database(root: Path) -> Path:
     return database
 
 
-def _check_pair(root: Path, database: Path) -> None:
+def _check_pair(root: Path, database: Path, leaves: tuple[Path, ...] | None = None) -> None:
     common = Path(os.path.commonpath((root, database)))
-    if _relative(root, _pointer(root), common) != database or not database.is_dir():
+    allowed = (root, database) if leaves is None else leaves
+    if _relative(root, _pointer(root), common, allowed) != database or not database.is_dir():
         _reject(root, "gitdir does not name this submodule's database")
     paths = config_values(database / "config", "core.worktree")
-    if len(paths) != 1 or _relative(database, paths[0], common) != root:
+    if len(paths) != 1 or _relative(database, paths[0], common, allowed) != root:
         _reject(root, "core.worktree does not point back to this checkout")
 
 
@@ -153,10 +157,13 @@ def _check_database(root: Path, database: Path) -> None:
     if alternates.exists():
         if not alternates.is_file():
             _reject(root, "invalid object alternates")
-        for raw in alternates.read_text(encoding="utf-8").splitlines():
+        for line in alternates.read_text(encoding="utf-8").split("\n"):
+            raw = line.removesuffix("\r")
             if raw and not raw.startswith("#"):
+                if raw.startswith('"'):
+                    _reject(root, "quoted object alternates are unsupported")
                 other = _relative(objects, raw, database)
-                if not other.is_dir() or (other / "info/alternates").exists():
+                if not other.is_dir() or (other / "info/alternates").exists() or (other / "info/alternates").is_symlink():
                     _reject(root, "missing or chained object alternates")
 
 
@@ -168,9 +175,14 @@ def _inspect(root: Path, configured: str, slug: str) -> GitMount | None:
     plan = None if database.is_relative_to(root) else translate(root, database, configured, slug)
     if marker.is_file():
         _check_pair(root, database)
+    seen: set[Path] = set()
+    leaves = (root, database)
     pending = [(root, database)]
     while pending:
         work, store = pending.pop()
+        if store in seen:
+            _reject(work, "shared or cyclic Git database")
+        seen.add(store)
         _check_database(work, store)
         for link in gitlinks(work):
             if link.stage:
@@ -183,10 +195,10 @@ def _inspect(root: Path, configured: str, slug: str) -> GitMount | None:
                 pending.append((child, gitfile))
             elif gitfile.exists():
                 raw = _pointer(child)
-                target = _relative(child, raw, Path(os.path.commonpath((root, database))))
+                target = _relative(child, raw, Path(os.path.commonpath(leaves)), leaves)
                 if not (target.is_relative_to(root) or target.is_relative_to(database)):
                     _reject(child, "child Git database needs a third bind")
-                _check_pair(child, target)
+                _check_pair(child, target, leaves)
                 pending.append((child, target))
     return plan
 

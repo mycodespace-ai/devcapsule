@@ -1643,17 +1643,56 @@ def build_docker_args(
         if extra.workspace != config.project_mount:
             raise PycharmRunError("Git mount and project paths disagree.")
         target = Path(extra.destination)
-        for index, option in enumerate(args[:-1]):
-            if option != "--mount":
+        workspace = Path(extra.workspace)
+        project_bind = f"type=bind,src={config.project},dst={config.project_mount}"
+        skipped_project_bind = False
+        for spec, existing in _mount_destinations([*args, *config.extra_docker_args]):
+            if not skipped_project_bind and spec == project_bind:
+                skipped_project_bind = True
                 continue
-            for field in args[index + 1].split(","):
-                if field.startswith(("dst=", "target=", "destination=")):
-                    existing = Path(field.split("=", 1)[1])
-                    if target.is_relative_to(existing) or existing.is_relative_to(target):
-                        raise PycharmRunError(f"Git metadata mount conflicts with {existing}.")
+            if target.is_relative_to(existing) or existing.is_relative_to(target):
+                raise PycharmRunError(f"Git metadata mount conflicts with {existing}.")
+            if workspace.is_relative_to(existing):
+                raise PycharmRunError(f"Nested project mount conflicts with {existing}.")
         args.extend(["--mount", f"type=bind,src={extra.source},dst={extra.destination},bind-recursive=disabled"])
     args.extend(config.extra_docker_args)
     return args
+
+
+def _mount_destinations(arguments: Sequence[str]) -> list[tuple[str, Path]]:
+    """Every absolute container destination declared by ``--mount`` or ``-v``/``--volume``."""
+    found: list[tuple[str, Path]] = []
+    index = 0
+    while index < len(arguments):
+        token = arguments[index]
+        spec: str | None = None
+        is_mount = False
+        if token == "--mount" and index + 1 < len(arguments):
+            spec, is_mount, index = arguments[index + 1], True, index + 2
+        elif token.startswith("--mount="):
+            spec, is_mount, index = token.removeprefix("--mount="), True, index + 1
+        elif token in ("-v", "--volume") and index + 1 < len(arguments):
+            spec, index = arguments[index + 1], index + 2
+        elif token.startswith("--volume="):
+            spec, index = token.removeprefix("--volume="), index + 1
+        elif token.startswith("-v") and not token.startswith("--") and len(token) > 2:
+            spec, index = token[2:].removeprefix("="), index + 1
+        else:
+            index += 1
+            continue
+        if is_mount:
+            for field in spec.split(","):
+                if field.startswith(("dst=", "target=", "destination=")):
+                    candidate = Path(field.split("=", 1)[1])
+                    if candidate.is_absolute():
+                        found.append((spec, candidate))
+        else:
+            parts = spec.split(":")
+            raw_target = parts[0] if len(parts) == 1 else parts[1]
+            candidate = Path(raw_target)
+            if candidate.is_absolute():
+                found.append((spec, candidate))
+    return found
 
 
 def _session_log_environment_args(config: PycharmRunConfig, env: Mapping[str, str]) -> list[str]:

@@ -2279,3 +2279,25 @@ def test_nested_project_binds_only_the_selected_git_directory(tmp_path: Path, ro
         f"type=bind,src={project},dst={mount.workspace}",
         f"type=bind,src={database},dst={mount.destination},bind-recursive=disabled",
     }
+
+
+@pytest.mark.parametrize("extra_args", [
+    ["--mount", "type=bind,src=/host/other,dst=/workspace/code"],
+    ["--mount=type=bind,src=/host/other,dst=/workspace/code/L2"],
+    ["--mount", "type=bind,src=/host/other,dst=/workspace/code/.git"],
+    ["--mount", "type=bind,src=/host/other,dst=/workspace/code/.git/modules/L2/modules/L3/hooks"],
+    ["-v", "/host/other:/workspace/code"],
+    ["-v/host/other:/workspace/code/L2:ro"],
+    ["--volume=/host/other:/workspace/code/.git"],
+])
+def test_nested_project_refuses_colliding_extra_mounts(tmp_path: Path, extra_args: list[str]) -> None:
+    """Extra Docker mounts that cover the synthetic anchor, workspace parent or Git metadata are refused."""
+    from devcapsule.git_mounts import GitMount
+
+    project = tmp_path / "outer/L2/L3"
+    database = tmp_path / "outer/.git/modules/L2/modules/L3"
+    mount = GitMount("/workspace/code/L2/L3", database, "/workspace/code/.git/modules/L2/modules/L3")
+    config = replace(_planned_surface_config(tmp_path), project=project, git_mount=mount,
+                     project_mount=mount.workspace, extra_docker_args=extra_args)
+    with pytest.raises(PycharmRunError, match="conflicts with"):
+        build_docker_args(config, _temp_files(tmp_path), {})
