@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-13. RC8 preflight passed on `4a52d1b6` (`638 passed, 18 skipped`, live Docker included), and `4PR-12-release-0.3.1` prepares `main` propagation before tagging `v0.3.1-rc8`. The owner verified `v0.3.1-rc7` (`702dc6a2`, SHA-256 `f029abab…`) on the rootless host on December 8, closing both December 7 bugs. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-13* below is the current list.
+Updated 2026-12-13. `v0.3.1-rc8` is published (`4a52d1b6`, SHA-256 `827e53e4…`); checksum, manifest, `version --json`, and five real-life `project wrap` and nested Git submodule journeys against live rootless Docker and public HTTPS are verified on the downloaded executable. Release acceptance remains open; *Remaining before final 0.3.1 — 2026-12-13* below is the current list.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -23,8 +23,8 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 |---|---|
 | One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
 | Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting ([two-part decision](../../wip/2026-09-18-maintenance/2026-12-09-decision-components-promise-and-published-information.md) merged to `main` in #100: 0.3.1 ships without waiting for the live feed, and its notes say so). |
-| Candidate acceptance and bug verification | The owner verified `v0.3.1-rc7` on the rootless host (terminal and PyCharm), closing both December 7 records. Next: test downloaded `v0.3.1-rc8` bytes in real life on `project wrap` and nested Git submodules, plus at least one E2E run recorded with checksum and selection rationale in `test-runs.json`. |
-| Wrapped projects and nested Git submodules | [PR #103](https://github.com/mycodespace-ai/devcapsule/pull/103) and [PR #104](https://github.com/mycodespace-ai/devcapsule/pull/104) (reviewed in [PR #105](https://github.com/mycodespace-ai/devcapsule/pull/105)) merged into `release-0.3.1` at `4a52d1b6` (`D-0018`): native Git submodule layout, nested Git directory mounts, interactive raw-gitlink migration, and `.gitmodules` mapping for `website` (verified as `type: submodule` at `eb253238…` on GitHub). Real-life verification runs on downloaded `v0.3.1-rc8`. |
+| Candidate acceptance and bug verification | The owner verified `v0.3.1-rc7` on the rootless host, closing both December 7 records. Downloaded `v0.3.1-rc8` (`827e53e4…`) passed five real-life `project wrap` and nested Git submodule journeys on live rootless Docker (`test-runs.json`). Run at least one named `tests/e2e/` suite on the accepted candidate bytes with checksum and selection rationale in `test-runs.json` (*Release Policy* rule 10). |
+| Wrapped projects and nested Git submodules | **Verified on `v0.3.1-rc8`:** [PR #103](https://github.com/mycodespace-ai/devcapsule/pull/103) and [PR #104](https://github.com/mycodespace-ai/devcapsule/pull/104) (reviewed in [PR #105](https://github.com/mycodespace-ai/devcapsule/pull/105)) shipped in `v0.3.1-rc8` (`4a52d1b6`, `D-0018`) and reached `main` via [PR #107](https://github.com/mycodespace-ai/devcapsule/pull/107) (`57b127ee`). Downloaded `v0.3.1-rc8` verified native submodule layout, recursive clone and reruns (`L1 -> L2 -> L3 -> L4`), two-bind `L3` live capsule launch with ancestor isolation, nested `L4` commits and new `L5` submodule across relaunch, untrusted-alternates refusal, interactive PTY raw-gitlink repair, and anonymous HTTPS recursive clone of `v0.3.1-rc8` (`website` at `eb253238…`). |
 | `project config` grammar as data | Owner direction of December 8. Slices 1, 2 ([PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92), `3329b410`, reviewed in #93 and #95) and 3 ([PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96), `8c4b295c`, reviewed in #97) are merged in `release-0.3.1` and propagated to `main` in #99. The owner's ruling remains open on the listed behavior changes (refusing repeated options, `authorize ACCESS none --recommended`, one-row-per-use advanced help, and `--unverified` after `require|offer|drop env`). |
 | `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
 | Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
@@ -35,6 +35,14 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 and four unresolved (one confirmed/blocking, one fixing/major, one
 confirmed/minor, one confirmed/untriaged). The
 table in [bugs.md](bugs.md) contains all fifteen. (One untriaged record filed December 9, `DEVCAPSULE_NESTED_USER` remaining in the session environment, carries `target: none`.)
+
+## RC8 published — 2026-12-13
+
+[PR #107](https://github.com/mycodespace-ai/devcapsule/pull/107) (`4PR-12-release-0.3.1`, reconciled at `a068a0c0`) merged into `main` at `57b127ee`, preserving `0.3.2.dev0` and verifying GitHub's `website` submodule link on `main`. `scripts/release-protocol.py v0.3.1-rc8` passed on a checkout of the tag (`mainline`, `0` unintegrated commits, `0.3.1rc8`). Tag `v0.3.1-rc8` points to `4a52d1b661d94034b0cd35539c0610d037c4737e`.
+
+- [Publication run 49143483296](https://github.com/mycodespace-ai/devcapsule/actions/runs/49143483296) succeeded in `10m19s` (`3,853` hosted unit passes; `637 passed, 18 skipped, 1 deselected` hosted packaging integration passes) and published [prerelease `v0.3.1-rc8`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc8).
+- Downloaded `devcapsule.pex` into `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc8`, SHA-256 `827e53e40ad9701bf110ffa2a419d10969bf53c13908c401afb8be31b576e1c9`: checksum file, manifest, and `version --json` (`0.3.1rc8` / `v0.3.1-rc8` / `4a52d1b6`) agree.
+- Verified five real-life `project wrap` and nested Git submodule journeys on the downloaded `v0.3.1-rc8` executable against isolated `DEVCAPSULE_CONFIG_HOME`, real PTYs, live rootless Docker `29.9.3`, and public GitHub HTTPS (recorded in [test-runs.json](test-runs.json)): (1) `project wrap` native Gitfile layout (`D-0018`), clean foreign tree, recursive collaborator clone (`L1 -> L2 -> L3 -> L4`), clean and dirty `wrap` reruns, and live `L1` capsule launch; (2) live capsule launch at absorbed intermediate submodule `L1/L2/L3` with two host-translated binds (`L3` tree and `.git/modules/L2/modules/alt-L3`), verified ancestor isolation, scoped web console `/api/project/tree`, `project info` / `config show`, nested `L4` commit and new `L5` submodule surviving relaunch, and clean host Git status with unchanged parent pins; (3) refusal of external `objects/info/alternates` before Docker (`exit 2`); (4) interactive PTY raw-gitlink repair writing `.gitmodules` without touching the index or pin and staying quiet on repeat launch; (5) anonymous credential-free HTTPS `git clone --recurse-submodules` of `v0.3.1-rc8` populating `website` at `eb25323894966a240c2d4391bfb0be1cffc5bccc`.
 
 ## RC8 preflight — 2026-12-13
 
@@ -300,6 +308,20 @@ decision here, never a silent replacement.
   final tag; delivery verified.
 
 ## Candidates
+
+### RC8 — published 2026-12-13
+
+[RC8 prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc8) · [Publication workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/49143483296).
+
+The annotated tag `v0.3.1-rc8` points to `4a52d1b661d94034b0cd35539c0610d037c4737e`, validated locally with 638 integration passes and 18 skips (live Docker included). Remote `main` at `57b127ee` ([PR #107](https://github.com/mycodespace-ai/devcapsule/pull/107)) contains the candidate and the matching passing run; the release gate reported zero unintegrated commits. Hosted source tests passed `3,853 passed, 680 deselected, 1 xfailed, 1 xpassed`, and hosted packaging integration passed `637 passed, 18 skipped, 1 deselected` against the built PEX.
+
+All three public assets were downloaded into `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc8`. `devcapsule.pex.sha256` and `release-manifest.json` match executable SHA-256 `827e53e40ad9701bf110ffa2a419d10969bf53c13908c401afb8be31b576e1c9`, reporting `0.3.1rc8`, build `v0.3.1-rc8`, and source `4a52d1b6…`. Against isolated `DEVCAPSULE_CONFIG_HOME`, real PTYs, live rootless Docker `29.9.3`, and public GitHub HTTPS, the downloaded executable passed all five real-life `project wrap` and nested Git submodule journeys (`L1 -> L2 -> L3 -> L4` native layout and reruns, two-bind `L3` capsule launch with ancestor isolation and nested `L4`/`L5` commits surviving relaunch, untrusted-alternates refusal, interactive raw-gitlink repair, and anonymous HTTPS recursive clone of `v0.3.1-rc8`).
+
+### RC7 — published 2026-12-08
+
+[RC7 prerelease](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc7) · [Publication workflow](https://github.com/mycodespace-ai/devcapsule/actions/runs/48046509197).
+
+The annotated tag `v0.3.1-rc7` points to `702dc6a2d0eef6e7f91c3cb4c47a616182e68a73`, validated locally with 644 integration passes and 26 skips. Remote `main` at `906f0123` ([PR #91](https://github.com/mycodespace-ai/devcapsule/pull/91)) contains the candidate and the matching passing run; the release gate reported zero unintegrated commits. Hosted source tests passed `3,604 passed, 694 deselected, 2 xfailed`, and hosted packaging integration passed `652 passed, 17 skipped, 1 deselected`. Downloaded `devcapsule.pex` (`SHA-256: f029abab96d9a36f3438c207e48864a3347531b16c1bacdd3c60eb25c3010b2c`) was verified by the owner on the rootless host with terminal and PyCharm, closing both December 7 rootless bug records.
 
 ### RC6 — published 2026-12-03
 

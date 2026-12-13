@@ -6,6 +6,8 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
+RC8 was published on 2026-12-13 at `4a52d1b6`: `project wrap` preserves Git's native submodule layout (`D-0018`), capsule launches at absorbed nested submodules bind both the selected working tree and its verified writable Git directory, interactive `project run` offers raw-gitlink migration, `.gitmodules` restores the public `website` mapping, and all ordinary and advanced `project config` commands parse from typed grammar values (verified in real life on the downloaded executable).
+
 RC7 was published on 2026-12-08 at `702dc6a2`: on a rootless Docker daemon the capsule's session runs under the host user's IDs, not as root, so Claude Code accepts its seeded permission mode; and a launch with `--ide xfce4-terminal` no longer uses PyCharm's directories or stops on PyCharm's lock.
 
 RC6 was published on 2026-12-03 at `12ed099c`. It replaces the 22 alphabetical `project config` subcommands with 11 purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) and adds the rendered `project-config-syntax.svg` syntax diagram while keeping the earlier spellings accepted under `--help --advanced` (verified on the downloaded executable).
