@@ -4,7 +4,7 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: active 2026-12-13. The owner put nested Git support ahead of the Temurin showcase for 0.3.1.
+State: blocked 2026-12-13. Antigravity returned a non-retryable HTTP 404 in design review. Resume with owner direction and a working Gemini review session.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -112,7 +112,8 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Complete the Gemini 4 Carbon High Pair Review of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103). Implementation gets
+After the owner clears the reviewer blocker, recreate the clean review worktree
+from the PR head and complete the Gemini 4 Carbon High Pair Review of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103). Implementation gets
 a separate Pair Review after design review. The previous next task follows
 the two release slices.
 
@@ -139,6 +140,14 @@ the version stamp. The release direction in topic 11.2 controls over routine
 main synchronization. No merging development changes into this release.
 The live record supplied the missing November handoff in this checkout.
 
+Design and brief pushed at d99149c9 after 3,790 unit passes. Antigravity
+reported `gemini-4-carbon-high` and completed source reads. It exited 3
+after step 34 with HTTP 404, “Requested entity was not found”,
+`retryable: false`, error ID `27757037-0ca2-46b3-8f8b-cb6cde549f4c-34`.
+No report, changes, review PR or implementation. Topic 9.11.10 stops the loop.
+Check the current remote head and CI before resuming. Use a separate clone
+of the website at the pin in the reviewer checkout until the mapping ships.
+
 ## Previous work and queued showcase
 
 1. Done: PR1 (#333) merged into `main` at b3f10b7d on 2026-11-03. The showcase wrapper is
@@ -160,12 +169,14 @@ The live record supplied the missing November handoff in this checkout.
 
 ## Open Threads
 
-- The 0.3.1 decision covers nested Git. The Temurin and Gradle showcase keeps its separate scope.
-- `project-management` has four items waiting in its mailbox from 2026-10-31; this session
-  left them untaken because the owner directed it to open this workstream instead.
-- The owner's checkout carries an uncommitted 0.3.0 migration of the dogfood manifest and lock
-  (schema 2) and an IDE module file change; they are not this workstream's and travel
-  uncommitted.
+- Awaiting the human — clear the Gemini service blocker or direct a new
+  review attempt. Do not start implementation before design review settles.
+- Weighed and unresolved — the proposed approval for writable Git metadata
+  and treatment of custom mounts still need independent review. The Temurin
+  and Gradle showcase stays queued behind this release work.
+- Deliberately not preserved — raw provider logs stay outside Git. Removed
+  the clean reviewer worktree. The design branch holds the adapted draft.
+  The original checkout retains its unrelated lock change and spike-test.
 
 ## Document Index
 
