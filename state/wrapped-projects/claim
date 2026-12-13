@@ -1,5 +1,5 @@
 who: Costin Cozianu
-branch: ws-wrapped-projects/nested-git-design
-slice: PR #103: assess owner-supplied Gemini review and revise nested Git design
-since: 2026-12-13T14:20:41+00:00
-expires: 2026-12-14T02:20:41+00:00
+branch: ws-wrapped-projects/nested-git
+slice: 0.3.1 implementation of #103: native wrap, nested mounts, interactive migration, website and Gemini review
+since: 2026-12-13T14:26:42+00:00
+expires: 2026-12-14T02:26:42+00:00
