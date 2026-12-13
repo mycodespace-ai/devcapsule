@@ -4,9 +4,9 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-13. Owner selected project-management. Four intake items await prioritization.
+State: active 2026-12-13. Synchronized with main. All four requests routed for the first release after 0.3.1.
 
-Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@94a29cb6eedb
+Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
 
 Branch association: `ws-project-management/coordination`
 
@@ -23,21 +23,24 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
 
-### Resumed 2026-12-13
+### Synchronized and scheduled four requests on 2026-12-13
 
-Selected the registered branch in a separate clean checkout. The previous
-status matched the published handoff. No open bug is owned here. Received
-two maintenance messages at 25ade54e. The intake now holds the two November
-requests and two December requests. Receipt assigns no priority or release.
-The old rc3 handoff is historical. Maintenance reports rc7 in its December 8
-publication. Five ideas are visible on fetched main.
+Merged origin/main at 74f17355 in e7de398f with owner approval. Preserved
+the project-management row, main's other rows and both sets of index links.
+Read the local Graphviz smoke and canonical remote changes. No open bug is
+owned here. The November rc3 handoff is historical.
 
-Synchronization proposed under topic 9.2. The pushed branch is 196 commits
-behind origin/main at 74f17355. WORKFLOW-LOCAL.md changed the Graphviz
-smoke guidance and canonical remote rule. Merge preview reported conflicts
-only in CURRENT-STATUS.md and index.md. No synchronization executed during
-selection. Validation covers the records and whitespace under the existing
-planning exception.
+The owner reserved the four requests for the first release after 0.3.1.
+The [December 13 backlog](coordination-backlog.md#first-release-after-031--december-13-decisions)
+records the original requests and delivery commits. The intake is empty.
+
+- Component-catalog leads the IDE refactor because the catalog should drive
+  selection and help consistently.
+- Maintenance leads the local build optimization with workflow-improvements
+  because check selection and the written validation rules must agree.
+- Capsule-webconsole owns HTML viewing and isolation on its Files page.
+- Component-upgrades leads the agent-requested trial and recovery with
+  contained-display handling supervisor exit and restart coordination.
 
 ### Dispatched `gh`, `gcloud`, and version-upgrades sweep to `component-catalog`, 2026-11-25
 
@@ -340,12 +343,16 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Synchronize with current canonical main before substantive planning.
-Keep this workstream's row and preserve both sets of documentation links.
-Review the four pending requests against the accepted backlog and its
-release triggers when the owner selects the next planning task.
+At successor scope selection, bind the four requests to the chosen version,
+check the owners' plans and preserve the existing upgrade commitment. During
+0.3.1 triage check maintenance's treatment of the local build criterion.
 
 ## Validation And Checkout State
+
+Verified all four original requests and six deliveries against their Git
+objects. Reviewed both conflict resolutions and checked the changed records
+and links. The product tree matches fetched main. Used the planning-only
+validation exception for this checkpoint.
 
 ### Intake outcomes and rewritten questions, 2026-11-17
 
@@ -444,13 +451,10 @@ The owner's saved edits remain outside project-management commits:
 
 ## Open Threads
 
-- Pending intake received December 13 — rendering HTML from the console
-  Files page and letting an agent request a recoverable configuration trial
-  and restart. Neither item has a priority or release assignment.
-- The November deferrals below still stand. The two newer ideas on main
-  cover Debian package distribution and CLI grammar diagrams.
-
-- **Awaiting triage later (owner deferred):** two remaining intake items (`2026-11-18-component-catalog-localize-ide-additions.md` and `2026-11-24-maintenance-optimize-no-change-builds.md`) and three `pile-of-ideas/` items (`2026-11-10-dogfood-machinery-out-of-the-adopter-executable.md`, `2026-11-10-tiling-desktop-with-the-ide-on-the-side.md`, `2026-11-13-advertise-the-processes-we-proved-as-reusable-assets.md`).
+- The successor version and ordering remain open. Maintenance still needs
+  to reconcile the local build criterion with the new schedule.
+- The five ideas in `engineering-docs/pile-of-ideas/` remain separate from
+  this decision. No design choices for HTML preview or trial restart were made.
 - **Dispatched 2026-11-25 (`0.3.1`):** `component-catalog` tasks for `gh`, `gcloud`, and the all-component version-upgrades sweep (`4b79f034b446`, `f8937ecd8833`, `3967e9e0264c`), plus `maintenance`-owned bug `engineering-docs/bugs/devcapsule/2026-11-25-launcher-lacks-base-image-compatibility-contract-and-enforcement.md` (`68f79193`, heads-up `2f32027378be`).
 - **Integration pending:** `ws-project-management/coordination` holds the new bug record (`68f79193`) and intake #1 disposition (`f0ca35ac`) to integrate into `main` on next `project-management` PR.
 - The successor upgrade commitment and all November 17 notes remain binding.

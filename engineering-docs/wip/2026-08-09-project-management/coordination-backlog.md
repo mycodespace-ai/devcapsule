@@ -7,6 +7,26 @@ its own release commitment. Older undecided entries gain no V1 commitment
 merely by appearing here. An assigned item is carried by its owning workstream;
 this list retains only the coordination obligation.
 
+## First release after 0.3.1 — December 13 decisions
+
+The owner moved all four requests to the immediate successor of 0.3.1.
+At successor scoping, bind them to its version and check the recipients'
+plans. Their order remains open. This leaves the existing
+[upgrade commitment](2026-11-16-decision-upgrades-next-release.md) unchanged
+and adds no release gate. The first workstream listed leads each task.
+
+| Original request | Responsible workstreams | Coordination goal | Mail commit |
+|---|---|---|---|
+| [Simplify adding an IDE](https://github.com/mycodespace-ai/devcapsule/blob/e4ece4aa3eb8aab59bc43184ec46fd2badddda6d/engineering-docs/wip/2026-08-09-project-management/intake/2026-11-18-component-catalog-localize-ide-additions.md) | `component-catalog` | Use the Xfce Terminal change as the baseline for removing duplicate wiring. | `7a0e4841443b` |
+| [Skip unaffected local build steps](https://github.com/mycodespace-ai/devcapsule/blob/e4ece4aa3eb8aab59bc43184ec46fd2badddda6d/engineering-docs/wip/2026-08-09-project-management/intake/2026-11-24-maintenance-optimize-no-change-builds.md) | `maintenance` with `workflow-improvements` | Align local validation rules with the checks selected by changed inputs. | `0c87cb61fd9d` |
+| [Render HTML in the Files page](https://github.com/mycodespace-ai/devcapsule/blob/e4ece4aa3eb8aab59bc43184ec46fd2badddda6d/engineering-docs/wip/2026-08-09-project-management/intake/2026-12-07-maintenance-files-page-renders-html.md) | `capsule-webconsole` | Support viewing built pages while protecting the console token. | `77c0fcd1e820` |
+| [Try an agent-proposed configuration after restart](https://github.com/mycodespace-ai/devcapsule/blob/e4ece4aa3eb8aab59bc43184ec46fd2badddda6d/engineering-docs/wip/2026-08-09-project-management/intake/2026-12-13-maintenance-agent-configuration-trial.md) | `component-upgrades` with `contained-display` | Coordinate launcher recovery with the supervisor so a failed trial preserves the previous environment. | `02ffde67faed` |
+
+Maintenance owns the [Markdown-only build bug](../../bugs/devcapsule/2026-11-10-markdown-only-changes-run-the-python-unit-suite.md).
+Its record still targets 0.3.1. The December 13 handoff asks maintenance
+to reconcile open criterion 2 with the new schedule and retain the evidence
+for the hosted fix. Current local validation rules stay in force.
+
 ## Decisions On 2026-11-25
 
 - **`gh` (GitHub CLI) and `gcloud` (Google Cloud CLI) components (`release-0.3.1`):** Owner directed adding `gh` and `gcloud` as available optional catalog components targeting `release-0.3.1` (superseding the 2026-11-17 item 9 manual-only deferral for `gh`). Delivered to `component-catalog` via `upstream/coordination` (`2026-11-25-project-management-gh-cli-component.md` at `4b79f034b446`, `2026-11-25-project-management-gcloud-cli-component.md` at `f8937ecd8833`).
