@@ -19,6 +19,17 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Blog entry on the grammar of `project config`, with Pair Review — 2026-12-13
+
+On `ws-maintenance/blog-config-grammar`, from `main` at `9f986636`. The owner asked for a blog entry reviewing PRs #92 to #98 and its publication against `main`.
+
+- **Delivered:** `engineering-docs/blog/2026-12-13-one-grammar-instead-of-seven.md`, in [PR #101](https://github.com/mycodespace-ai/devcapsule/pull/101). The owner reviewed the draft and released it; `draft: true` is removed.
+- **Pair Review, PR101.1:** Antigravity with Gemini 4 Carbon (`gemini-4-carbon-high`, high effort), on the owner's direction, for clarity and for language that does not read as model output. Delivered [PR #102](https://github.com/mycodespace-ai/devcapsule/pull/102) in 13 minutes. Accepted at `c97d1d15` without a round. The reviewer found one error of the draft: the 14-test removal `7a92a61c` shipped in #96, not #98. The implementor corrected three overstatements of the review after the merge.
+- **Second check, at the owner's request:** Claude Code with Claude Fable 5.2 compared the entry with the sources and edited its language. Corrected: the 211 s integration run belongs to the gate after review #93, not to slice 1 before review; the lede's "roughly 170 integration tests" had no source; no record says that the owner directed #98 or the 14-test commit to go without review; the note proposed `Lit`, not `Flag`; the console's scope check and the diagram read `CONFIG` only; five of the seven places read the grammar, not all seven. Added the `authorize ACCESS none --recommended` change to the list for users.
+- **Proposals not implemented, from PR #102:** embed the syntax diagram next to the `_IDE` example; show one `config ide --help` block with its `forms:` section.
+- **Awaiting the human:** the merge of PR #101 into `main`.
+
+
 ## Components: our promise to the developer, and what stands behind it — 2026-12-10
 
 On `ws-maintenance/compatibility-feed-note`. The draft of 2026-12-09 about the feed's hosting became [a decision in two parts](2026-12-09-decision-components-promise-and-published-information.md) in the session with the owner. Part 1 starts from what the user is promised. Its section 2 lists the owner's twelve rulings; the details around them were written by the author on the owner's instruction to finish the specification, and stand until the owner changes them.
