@@ -35,6 +35,7 @@ lines of provenance:
 
 ## Entries
 
+- [One grammar instead of seven](2026-12-13-one-grammar-instead-of-seven.md) — how PRs #92 to #98 replaced seven hand-kept copies of the `project config` syntax with one typed grammar, moved its proof from integration to unit tests, and what the reviews found; draft for owner review.
 - [Adventures in How not What: fourteen help screens to update Codex](2026-11-20-fourteen-help-screens-to-update-codex.md) — a developer and their agent could not find how to update one component from `--help`; where the gap came from on 2026-09-21, why three reviews never saw it, and six proposals starting with a cold read by a fresh agent.
 - [We upgraded Codex. It started the old server.](2026-11-19-codex-started-the-old-server.md) — how a saved home changed the model picker after an upgrade, and the cost of fixing it in DevCapsule; draft for owner review.
 - [Choosing an agent environment, November 2026](2026-11-18-comparing-agent-environments.md)

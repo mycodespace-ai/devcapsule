@@ -261,6 +261,7 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Development Blog
 
+- [One grammar instead of seven](engineering-docs/blog/2026-12-13-one-grammar-instead-of-seven.md) — PRs #92 to #98: the `project config` command line as one typed grammar, its effect on code, tests and test run time, and what the cross-model reviews caught; draft for owner review.
 - [Adventures in How not What: fourteen help screens to update Codex](engineering-docs/blog/2026-11-20-fourteen-help-screens-to-update-codex.md) — the undiscoverable component update path, its origin, how it passed review, and proposals to catch the next one.
 - [We upgraded Codex. It started the old server.](engineering-docs/blog/2026-11-19-codex-started-the-old-server.md) — reproducing a missing model across an image upgrade with a saved home; draft for owner review.
 - [Choosing an agent environment, November 2026](engineering-docs/blog/2026-11-18-comparing-agent-environments.md)
