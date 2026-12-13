@@ -1,6 +1,5 @@
 ---
 description: "In one day, pull requests #92 to #98 moved `devcapsule project config` onto one typed grammar. What it did to the code, the tests and the test run, and what it cost."
-draft: true
 ---
 # One grammar instead of seven
 
@@ -125,4 +124,4 @@ The experiment answered the question it was set: for a command group with more t
 
 ## About this entry
 
-Drafted on 2026-12-13 by Claude Code (Claude Opus 5.5) at the product owner's request, for the owner's editorial pass. Sources, all on `main`: the design note `engineering-docs/design-notes/devcapsule/2026-12-07-cli-grammar-as-data-and-test-synthesis.md`, the three review briefs under `engineering-docs/wip/2026-09-18-maintenance/evidence/2026-12-09-config-grammar/`, the maintenance status file and the 0.3.1 changelog as of [`93ee6c1c`](https://github.com/mycodespace-ai/devcapsule/commit/93ee6c1c), the merge of #98, and the commit history. The line counts are `git diff --numstat` from the first parent of [`3329b410`](https://github.com/mycodespace-ai/devcapsule/commit/3329b410), the merge of #92, to `93ee6c1c`. The test counts and durations are quoted from the gate runs recorded in the status file; I did not rerun them for this entry. The three slices were written by Claude Code with Claude Fable 5.2 and reviewed by Antigravity with Gemini 4 Carbon. They merged into `release-0.3.1`, which reached `main` through [#99](https://github.com/mycodespace-ai/devcapsule/pull/99).
+Drafted on 2026-12-13 by Claude Code (Claude Opus 5.5) at the product owner's request. The owner reviewed it and released it. Sources, all on `main`: the design note `engineering-docs/design-notes/devcapsule/2026-12-07-cli-grammar-as-data-and-test-synthesis.md`, the three review briefs under `engineering-docs/wip/2026-09-18-maintenance/evidence/2026-12-09-config-grammar/`, the maintenance status file and the 0.3.1 changelog as of [`93ee6c1c`](https://github.com/mycodespace-ai/devcapsule/commit/93ee6c1c), the merge of #98, and the commit history. The line counts are `git diff --numstat` from the first parent of [`3329b410`](https://github.com/mycodespace-ai/devcapsule/commit/3329b410), the merge of #92, to `93ee6c1c`. The test counts and durations are quoted from the gate runs recorded in the status file; I did not rerun them for this entry. The three slices were written by Claude Code with Claude Fable 5.2 and reviewed by Antigravity with Gemini 4 Carbon. They merged into `release-0.3.1`, which reached `main` through [#99](https://github.com/mycodespace-ai/devcapsule/pull/99).
