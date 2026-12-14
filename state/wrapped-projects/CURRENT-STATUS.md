@@ -130,7 +130,7 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Complete round 1 on [#113](https://github.com/mycodespace-ai/devcapsule/pull/113).
+Complete round 2 on [#113](https://github.com/mycodespace-ai/devcapsule/pull/113).
 Check the partner's diff and evidence. Repeat the full gate on the
 combined branch. Notify maintenance about the overlap fix.
 
@@ -161,6 +161,13 @@ integration tests and the full local gate at 5a2b6e44. A disposable
 wrapper with java, Eclipse, both grants and an explicit reason recorded
 all three sources with the packaged CLI. The catalog rejects jdk before
 registration.
+
+Round 1 at 1215a39b separated catalog checks from the entry layer and
+covered grants between sources. Fable compared 4,594 lines. All 112
+differences were the intended early refusal of --unverified on environment
+declarations. The implementor reproduced a misleading missing-answer
+remedy and late failure on mixed or versioned none. Round 2 requests
+corrections to both.
 
 ## 2026-12-14 — Multi-source wrap
 
@@ -299,6 +306,7 @@ website pin in the reviewer checkout until the mapping ships.
 
 ## Document Index
 
+- [Review round 2 on missing answers and first initialization](evidence/2026-12-14-wrap-grammar-round-2.md).
 - [Review round 1 on unordered alternatives and named reasons](evidence/2026-12-14-wrap-grammar-round-1.md).
 - [Wrap grammar review](evidence/2026-12-14-wrap-grammar-review.md).
 
