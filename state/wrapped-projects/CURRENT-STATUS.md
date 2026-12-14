@@ -130,8 +130,8 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Implement multiple URL and directory operands, retire `--java` and run
-Pair Review. Revisit the showcase after the JDK provider ships.
+Await Pair Review of #111 and assess the diff. The owner merges into
+release-0.3.1. Verify the showcase after the JDK provider ships.
 
 ## 2026-12-13 — Implementation Pair Review
 
@@ -239,6 +239,7 @@ website pin in the reviewer checkout until the mapping ships.
   its unrelated lock change and spike-test.
 
 ## Document Index
+- [Multi-source wrap review brief](evidence/2026-12-14-wrap-sources-review.md).
 
 - [Java component order](../../work-orders/2026-12-14-java-component.md).
 
