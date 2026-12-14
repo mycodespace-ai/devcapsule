@@ -1,5 +1,5 @@
 who: Costin Cozianu
-branch: ws-component-catalog/gcloud
-slice: Implement gcloud optional component for release-0.3.1
-since: 2026-12-14T12:17:35+00:00
-expires: 2026-12-15T00:17:35+00:00
+branch: ws-component-catalog/gh
+slice: Implement gh (GitHub CLI) optional component for release-0.3.1 with Codex gpt-6.3-astra Pair Review
+since: 2026-12-14T13:08:16+00:00
+expires: 2026-12-15T01:08:16+00:00
