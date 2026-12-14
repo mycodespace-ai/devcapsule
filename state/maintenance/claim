@@ -1,0 +1,5 @@
+who: Costin Cozianu
+branch: ws-maintenance/ubuntu-snapshot
+slice: Start the launcher log before materialization and expose preparing attempts to diagnose
+since: 2026-12-14T17:09:07+00:00
+expires: 2026-12-15T05:09:07+00:00
