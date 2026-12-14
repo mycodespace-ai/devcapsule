@@ -14,7 +14,7 @@ from devcapsule.host_daemon import daemon_architecture
 from devcapsule.platforms import Platform
 from devcapsule.images.build import BuildxImageBuilder, ImageBuildSpec
 from devcapsule.images.compatibility import (
-    INSTALLER_SERVICES, IncompatibleBase, LauncherRequirements, check_base,
+    INSTALLER_SERVICES, IncompatibleBase, LauncherRequirements, absent_optional_services, check_base,
 )
 from devcapsule.images.metadata import inspect_local_image
 from devcapsule.materialization import (
@@ -65,25 +65,36 @@ class MissingInstaller(CliError):
         super().__init__(message)
 
 
-def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, base: ImageDetails) -> None:
+def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, base: ImageDetails) -> tuple[str, ...]:
+    """Refuse a base that lacks a mandatory need; return warnings for absent optional services."""
     from devcapsule.configuration.file_formats import legacy_lock
     providers = dict(selected.lock.get("capability-providers") or {})
-    if legacy_lock(selected.lock) and "capabilities" in selected.manifest:
-        # Legacy locks predate provider evidence, and personal pins add evidence
-        # for local choices alone. Keep the recorded component choices and
-        # recover the services supplied directly by the original base.
+    optional: tuple[str, ...] = ()
+    omitted: tuple[str, ...] = ()
+    alternatives: dict[str, tuple[str, ...]] = {}
+    if "capabilities" in selected.manifest:
         from devcapsule.configuration.capabilities import CapabilityPolicy, LocalCapabilities
         from devcapsule.configuration.capability_selection import matrix_for
         policy = CapabilityPolicy.read(selected.manifest).departing(selected.departures)
         local = LocalCapabilities.read(selected.checkout)
-        matrix = matrix_for(selected.lock)
-        for name in (*policy.required, *local.selected):
-            if name in matrix.capabilities() and not matrix.providers(name):
-                providers.setdefault(name, [])
+        if legacy_lock(selected.lock):
+            # Legacy locks predate provider evidence, and personal pins add evidence
+            # for local choices alone. Keep the recorded component choices and
+            # recover the services supplied directly by the original base.
+            matrix = matrix_for(selected.lock)
+            for name in (*policy.required, *local.selected):
+                if name in matrix.capabilities() and not matrix.providers(name):
+                    providers.setdefault(name, [])
+        if policy.optional:
+            # A local selection makes an optional name mandatory; it is checked above.
+            matrix = matrix_for(selected.lock)
+            optional = tuple(name for name in policy.optional if name not in local.selected)
+            omitted = local.without
+            alternatives = {name: matrix.providers(name) for name in optional if name in matrix.capabilities()}
     artifacts = locked.ancillary_artifacts
     needs = LauncherRequirements.for_formation(providers, frozenset(a.artifact_format for a in artifacts))
     try:
-        check_base(base.labels, needs)
+        contract = check_base(base.labels, needs)
     except IncompatibleBase as exc:
         message = (
             f"Cannot use base {base.reference!r}: {exc}. "
@@ -95,6 +106,12 @@ def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, b
             if INSTALLER_SERVICES.get(artifact.artifact_format) in exc.missing:
                 raise MissingInstaller(artifact.url, message) from exc
         raise CliError(message) from exc
+    return tuple(
+        f"Warning: optional {name!r} is unavailable: base {base.reference!r} ({contract.identity}) "
+        "does not supply it. The launch continues without that enhancement; "
+        "select a base that declares this service to use it."
+        for name in absent_optional_services(contract, optional, alternatives, omitted)
+    )
 
 
 def realize_environment(
@@ -180,7 +197,10 @@ def realize_environment(
         expected_identity=expected_base_identity,
     )
     # This must precede display decisions, artifact acquisition and even a cache hit.
-    _check_launcher_base(selected, locked, base)
+    warnings = _check_launcher_base(selected, locked, base)
+    if report is not None:
+        for warning in warnings:
+            report(warning)
     if report is not None and local_authorization:
         report(
             f"Base selection: local override {base_reference} ({base.identity}); "

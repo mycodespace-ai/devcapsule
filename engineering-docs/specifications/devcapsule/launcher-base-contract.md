@@ -34,6 +34,12 @@ that built the base is provenance. It never sets a launch requirement.
    If a missing installer affects only an optional component, project run
    can omit that enhancement with a warning and check the reduced plan again.
    A mandatory dependency always blocks the run.
+   An optional name that only the base can supply is a different case. When
+   the checked contract lacks it, warn with the name, the image and the
+   effect, then continue. Give no warning for a name that a component
+   provides, a name this launcher does not know, or a name the checkout
+   omitted. A locally selected name is mandatory. See
+   [R-CONFIG-001](../../requirements/product/r-config-001-conservative-writers-tolerant-readers.md).
 4. Refuse an incompatible selection with its reference, the failed requirement,
    the observed value and a recovery path. Leave the project lock and
    checkout choices unchanged. See [launcher updates](../../../docs/updates/launcher-updates.md).

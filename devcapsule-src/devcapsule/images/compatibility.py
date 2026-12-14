@@ -2,20 +2,24 @@
 
 ``LauncherRequirements`` describes the minimum interface for one formation.
 ``check_base`` returns the established contract or raises ``IncompatibleBase``.
+``absent_optional_services`` names the optional enhancements that contract lacks.
 The caller separately checks platform, image kind, schema and identity.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping, Sequence
+from typing import Collection, Iterable, Mapping, Sequence
 
 from .contract import (
     EMBEDDED_RUNTIME, FAMILY_LABEL, LAUNCHER_SUPPLIED_RUNTIME, RECIPE_VERSION_LABEL,
     RUNTIME_LABEL, SERVICES_LABEL, BaseContract, BaseImage,
 )
 
-__all__ = ["INSTALLER_SERVICES", "MINIMUM_RECIPES", "IncompatibleBase", "LauncherRequirements", "check_base"]
+__all__ = [
+    "INSTALLER_SERVICES", "MINIMUM_RECIPES", "IncompatibleBase", "LauncherRequirements",
+    "absent_optional_services", "check_base",
+]
 
 # Both recipes existed at the oldest retained pin, with the same boot interface.
 MINIMUM_RECIPES = {"ubuntu-24.04": 5, "nvidia-cuda-devel": 5}
@@ -85,3 +89,25 @@ def check_base(labels: Mapping[str, str], needs: LauncherRequirements) -> BaseCo
             f"(found {', '.join(sorted(services))})", missing,
         )
     return BaseContract(family, contract.recipe, services, contract.display, runtime)
+
+
+def absent_optional_services(
+    contract: BaseContract,
+    optional: Iterable[str],
+    alternatives: Mapping[str, Sequence[str]],
+    omitted: Collection[str],
+) -> tuple[str, ...]:
+    """Name the optional enhancements that only a base supplies and this base lacks.
+
+    ``contract`` is the result of ``check_base`` for the selected image.
+    ``alternatives`` gives the components that can provide each optional name
+    the launcher knows. An empty sequence marks a service of the base itself.
+    A name with components is not a base matter. A name absent from
+    ``alternatives`` is unknown and stays opaque. A name in ``omitted`` was
+    declined for this checkout. The result is sorted. It is a reason to warn,
+    never to refuse.
+    """
+    return tuple(sorted(
+        name for name in set(optional) - set(omitted)
+        if name in alternatives and not alternatives[name] and name not in contract.services
+    ))

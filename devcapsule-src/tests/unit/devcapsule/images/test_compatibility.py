@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from devcapsule.images.compatibility import IncompatibleBase, LauncherRequirements, check_base
+from devcapsule.images.compatibility import (
+    IncompatibleBase, LauncherRequirements, absent_optional_services, check_base,
+)
 
 
 def labels(recipe: str = "11") -> dict[str, str]:
@@ -116,3 +118,39 @@ def test_explicit_services_cannot_be_filled_from_another_image(recipe: str) -> N
         check_base(labels(recipe), needs)
 
     assert error.value.missing == {"docker-cli", "java"}
+
+
+CATALOG = {"docker-cli": (), "java": (), "maven": (), "node": (), "postgresql-client": (), "codex-agent": ("codex",)}
+
+
+@pytest.mark.parametrize(
+    ("optional", "omitted", "absent"),
+    [
+        pytest.param(("docker-cli",), (), ("docker-cli",), id="absent-service"),
+        pytest.param(
+            ("postgresql-client", "java", "maven", "docker-cli"), (),
+            ("docker-cli", "java", "maven", "postgresql-client"), id="sorted",
+        ),
+        pytest.param(("node",), (), (), id="supplied-service"),
+        pytest.param(("codex-agent",), (), (), id="component-provider"),
+        pytest.param(("future-tool",), (), (), id="unknown-name"),
+        pytest.param(("docker-cli", "java"), ("docker-cli",), ("java",), id="local-omission"),
+        pytest.param((), (), (), id="nothing-optional"),
+    ],
+)
+def test_only_an_absent_optional_base_service_is_named(
+    optional: tuple[str, ...], omitted: tuple[str, ...], absent: tuple[str, ...],
+) -> None:
+    """Names a base cannot be blamed for are left out: supplied, component-provided, unknown or declined."""
+    contract = check_base(labels(), LauncherRequirements())
+
+    assert absent_optional_services(contract, optional, CATALOG, omitted) == absent
+
+
+def test_optional_services_are_read_from_the_checked_contract() -> None:
+    """A historical base without a services label still supplies its baseline to optional needs."""
+    old = labels("9")
+    del old["devcapsule.base.services"]
+    contract = check_base(old, LauncherRequirements())
+
+    assert absent_optional_services(contract, ("java", "docker-cli"), CATALOG, ()) == ()

@@ -200,3 +200,47 @@ def test_missing_installer_names_the_artifact_it_would_install(
 
     assert (getattr(error.value, "url", None) == npm[0]) is names_artifact
     assert isinstance(error.value, MissingInstaller) is names_artifact
+
+
+@pytest.mark.parametrize(
+    ("services", "without", "warned"),
+    [
+        pytest.param("python", [], True, id="absent"),
+        pytest.param("python,docker-cli", [], False, id="supplied"),
+        pytest.param("python", ["docker-cli"], False, id="declined-locally"),
+    ],
+)
+def test_absent_optional_base_service_warns_and_the_launch_continues(
+    tmp_path: Path, services: str, without: list[str], warned: bool,
+) -> None:
+    """A usable base without an optional service is reported once by name and changes no configuration."""
+    from copy import deepcopy
+    from dataclasses import replace
+
+    from devcapsule.configuration.file_formats import canonical_digest
+    from devcapsule.configuration.trust import HomeTrust
+    from devcapsule.environment_realization import realize_environment
+    from tests.test_environment_realization import CANONICAL_IMAGE, base_image, completed_image, resolved_project
+
+    selected = resolved_project(tmp_path)
+    selected.manifest["capabilities"] = {"required": ["python"], "optional": ["docker-cli", "codex-agent", "future-tool"]}
+    selected.lock["capability-providers"] = {"python": []}
+    selected.checkout["authorization"]["base-image"]["lock-digest"] = canonical_digest(selected.lock)
+    if without:
+        selected.checkout["capabilities"] = {"without": without}
+    before = deepcopy(selected)
+    base = base_image("local:custom")
+    actual = replace(base, labels={**base.labels, "devcapsule.base.services": services})
+    reports: list[str] = []
+
+    realized = realize_environment(
+        selected, base_override=actual.reference, root=tmp_path, trust=HomeTrust(),
+        obtain_image=lambda ref: actual, materialize=lambda **kwargs: (CANONICAL_IMAGE, False),
+        inspect_image=lambda ref: None, require_image=lambda ref: completed_image(), report=reports.append,
+    )
+
+    assert realized.base == actual
+    assert selected == before
+    warnings = [line for line in reports if line.startswith("Warning:")]
+    assert len(warnings) == (1 if warned else 0)
+    assert all("'docker-cli'" in line and "'local:custom' (ubuntu-24.04@6)" in line for line in warnings)
