@@ -19,6 +19,34 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Base image metadata tests — 2026-12-14
+
+The November 25 launcher/base assignment remains open for 0.3.1.
+R-COMPAT-001, R-RUNTIME-001 and R-CONSOLE-001 apply. The image records
+the builder release and source revision for provenance. A rebuild with a
+different release can carry the same contract.
+
+Under `devcapsule-src/tests/`, 14 new unit cases in
+`unit/devcapsule/images/test_contract.py` and
+`unit/devcapsule/test_materialization.py` cover unreadable recipes,
+legacy defaults, service declarations, console fallback and invalid
+managed-base labels. Five cases in `integration/test_base_image_metadata.py`
+passed with `pytest -m integration`. They feed final Dockerfile labels
+from both recipes, with and without contained display, to the base
+validator and contract, console and display readers. The separate Docker
+test of installed software was outside this check. The local
+`nox -s build` passed with 3,883 Python tests and 511 web console tests
+passing. The convention check reported zero breaches.
+
+### Open threads for launcher compatibility
+
+The launcher checks management, schema, kind, platform and any pinned
+identity. A successful check alone says nothing about required services.
+Specify which capabilities each launcher needs and how to handle missing
+or unknown declarations on older images. Then test refusal and optional
+degradation across pinned, local and cached launches. No support cutoff
+was chosen. Keep the release branch on its own history.
+
 ## Local build optimization moved to the first release after 0.3.1 — 2026-12-14
 
 The owner's December 14 decision supersedes the efficiency portion of
