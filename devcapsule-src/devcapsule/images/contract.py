@@ -46,6 +46,16 @@ WEBCONSOLE_LABEL = "devcapsule.base.webconsole"
 # process monitor its pages need. A base before 11 has no console the launcher
 # should announce, label or not.
 WEBCONSOLE_RECIPE = 11
+WEBCONSOLE_ROOT = "/opt/devcapsule-webconsole"
+
+
+def _recipe_number(value: str | None) -> int | None:
+    if not value or not value.isascii() or not value.isdecimal():
+        return None
+    try:
+        return int(value)
+    except ValueError:  # Python bounds the number of decimal digits in untrusted input.
+        return None
 
 
 @dataclass(frozen=True)
@@ -77,8 +87,11 @@ def web_console_availability(labels: Mapping[str, str]) -> WebConsoleAvailabilit
     family = labels.get(FAMILY_LABEL)
     version = labels.get(RECIPE_VERSION_LABEL)
     base = f"{family}@{version}" if family and version else None
-    recipe = int(version) if version and version.isdigit() else None
-    available = bool(labels.get(WEBCONSOLE_LABEL)) and recipe is not None and recipe >= WEBCONSOLE_RECIPE
+    recipe = _recipe_number(version)
+    available = (
+        bool(family) and labels.get(WEBCONSOLE_LABEL) == WEBCONSOLE_ROOT
+        and recipe is not None and recipe >= WEBCONSOLE_RECIPE
+    )
     return WebConsoleAvailability(available=available, base=base)
 
 CONTAINED_DISPLAY = "contained"
@@ -184,12 +197,13 @@ class BaseImage:
         """
         family = labels.get(FAMILY_LABEL)
         version = labels.get(RECIPE_VERSION_LABEL)
-        if not family or not version or not version.isdigit():
+        recipe = _recipe_number(version)
+        if not family or recipe is None:
             raise ValueError(f"{reference} carries no DevCapsule base recipe labels")
         labelled = labels.get(SERVICES_LABEL)
         contract = BaseContract(
             family=family,
-            recipe=int(version),
+            recipe=recipe,
             services=frozenset(part for part in labelled.split(",") if part) if labelled else services,
             display=labels.get(DISPLAY_LABEL, HOST_X11_ONLY_DISPLAY),
             runtime=labels.get(RUNTIME_LABEL, EMBEDDED_RUNTIME),

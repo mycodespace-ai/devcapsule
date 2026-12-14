@@ -1,7 +1,7 @@
 ---
 description: Where to find a newer DevCapsule launcher, how to install it, and what stays untouched when you upgrade.
 weight: 2
-updated: 2026-10-30
+updated: 2026-12-14
 ---
 # Launcher updates
 
@@ -29,3 +29,39 @@ stops and asks, as
 describes. When the launcher creates `settings.toml`, it records its release in
 `minimum-devcapsule`. Later writes preserve an existing minimum. A launcher
 older than that minimum refuses commands that load the home, including reads.
+
+
+## Will my existing base image work?
+
+**Keep your current base when you upgrade the launcher.** Their release
+numbers can differ. For example, an updated launcher can still use a
+base built by an earlier release. DevCapsule checks the image before it downloads
+project tools or reuses a saved environment.
+
+Run `devcapsule images list` to see local images. In `ubuntu-24.04@11`,
+the name identifies the operating system family and 11 is the recipe
+number. This launcher understands the Ubuntu 24.04 family and the
+experimental NVIDIA CUDA family from recipe 5 onward. The base must also
+supply the tools your project needs. For example, installing Codex needs
+Node and npm.
+
+| What you see | What to do |
+| --- | --- |
+| Your IDE opens without a web console | Keep working. The console needs recipe 11 or later with the console installed. [Select a newer base](../configuration/local-base.md) if you need it. |
+| The desktop opens without a panel | Middle-click or right-click the desktop for the window list. |
+| DevCapsule asks about host X11 | The base lacks a private desktop. Choose a base with a contained display to keep your host session private. Approve X11 only if you intend to share that session. |
+| DevCapsule refuses the base | Read the missing requirement and the image it found. Check your selection with `devcapsule project config show`. |
+
+If you chose a local image, you can return to the project's published
+base from the project directory. The first command approves the exact
+image pinned by the project for this checkout.
+
+```sh
+devcapsule project config authorize base-image default
+devcapsule project run
+```
+
+If the project pin itself is incompatible, [select a compatible local
+base](../configuration/local-base.md) or [install the previous launcher](../getting-started/install.md)
+from its release page. Tell the maintainer which requirement failed.
+These steps leave your team's shared lock untouched.

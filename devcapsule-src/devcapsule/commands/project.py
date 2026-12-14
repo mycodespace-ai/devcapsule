@@ -98,7 +98,9 @@ from devcapsule.configuration.nodes import (
     PROVIDER_HOST_DIRECTORY,
     build_node_registry,
 )
-from devcapsule.environment_realization import realize_environment, required_local_image, omit_unavailable_optional
+from devcapsule.environment_realization import (
+    MissingInstaller, omit_unavailable_optional, realize_environment, required_local_image,
+)
 from devcapsule.materialization import ArtifactUnavailable, NotOnThisMachine
 from devcapsule.display_client import select_display_transport
 from devcapsule.images.contract import WebConsoleAvailability, web_console_availability
@@ -2761,7 +2763,7 @@ class ProjectRunCommand(Command):
                         f"{missing} --print-command prints the command of an environment that is already here. "
                         f"Launch once with {launch}, then print."
                     ) from missing
-                except ArtifactUnavailable as exc:
+                except (ArtifactUnavailable, MissingInstaller) as exc:
                     smaller = omit_unavailable_optional(selected, exc.url)
                     if smaller is None:
                         raise

@@ -13,6 +13,9 @@ from devcapsule.compat import CliError
 from devcapsule.host_daemon import daemon_architecture
 from devcapsule.platforms import Platform
 from devcapsule.images.build import BuildxImageBuilder, ImageBuildSpec
+from devcapsule.images.compatibility import (
+    INSTALLER_SERVICES, IncompatibleBase, LauncherRequirements, check_base,
+)
 from devcapsule.images.metadata import inspect_local_image
 from devcapsule.materialization import (
     ImageDetails,
@@ -52,6 +55,43 @@ ImageLookup = Callable[[str], ImageDetails | None]
 ImageRequirement = Callable[[str], ImageDetails]
 ImageBuild = Callable[[ImageBuildSpec], None]
 Materialize = Callable[..., tuple[str, bool]]
+
+
+class MissingInstaller(CliError):
+    """The selected base lacks a tool needed to install a locked artifact."""
+
+    def __init__(self, url: str, message: str) -> None:
+        self.url = url
+        super().__init__(message)
+
+
+def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, base: ImageDetails) -> None:
+    providers = selected.lock.get("capability-providers")
+    if providers is None and "capabilities" in selected.manifest:
+        # Legacy locks predate provider evidence. Keep their component choices
+        # and recover just the services supplied directly by the original base.
+        from devcapsule.configuration.capabilities import CapabilityPolicy, LocalCapabilities
+        from devcapsule.configuration.capability_selection import matrix_for
+        policy = CapabilityPolicy.read(selected.manifest).departing(selected.departures)
+        local = LocalCapabilities.read(selected.checkout)
+        matrix = matrix_for(selected.lock)
+        providers = {name: [] for name in (*policy.required, *local.selected)
+                     if name in matrix.capabilities() and not matrix.providers(name)}
+    artifacts = locked.ancillary_artifacts
+    needs = LauncherRequirements.for_formation(providers or {}, frozenset(a.artifact_format for a in artifacts))
+    try:
+        check_base(base.labels, needs)
+    except IncompatibleBase as exc:
+        message = (
+            f"Cannot use base {base.reference!r}: {exc}. "
+            "For a local override, restore the project pin with "
+            "'devcapsule project config authorize base-image default'. "
+            "Otherwise select a compatible base or use the launcher that supported this lock."
+        )
+        for artifact in artifacts:
+            if INSTALLER_SERVICES.get(artifact.artifact_format) in exc.missing:
+                raise MissingInstaller(artifact.url, message) from exc
+        raise CliError(message) from exc
 
 
 def realize_environment(
@@ -136,6 +176,8 @@ def realize_environment(
         platform=locked.platform,
         expected_identity=expected_base_identity,
     )
+    # This must precede display decisions, artifact acquisition and even a cache hit.
+    _check_launcher_base(selected, locked, base)
     if report is not None and local_authorization:
         report(
             f"Base selection: local override {base_reference} ({base.identity}); "
@@ -258,7 +300,7 @@ def component_formations(component_id: str) -> tuple[ImageDetails, ...]:
 
 
 def omit_unavailable_optional(selected: ResolvedProject, url: str) -> ResolvedProject | None:
-    """Derive a smaller run after a download failure, preserving mandatory closure.
+    """Derive a smaller run after a download or installer failure, preserving mandatory closure.
 
     No file changes and no integrity exception is caught. Returning None means
     the failed artifact is mandatory (including developer-selected tools).

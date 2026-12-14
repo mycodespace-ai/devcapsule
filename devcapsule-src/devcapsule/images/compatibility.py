@@ -1,0 +1,85 @@
+"""Launcher requirements for an inspected base, independent of Docker and the CLI.
+
+``LauncherRequirements`` describes the minimum interface for one formation.
+``check_base`` returns the established contract or raises ``IncompatibleBase``.
+The caller separately checks platform, image kind, schema and identity.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Mapping
+
+from .contract import (
+    EMBEDDED_RUNTIME, FAMILY_LABEL, LAUNCHER_SUPPLIED_RUNTIME, RECIPE_VERSION_LABEL,
+    RUNTIME_LABEL, SERVICES_LABEL, BaseContract, BaseImage,
+)
+
+# Both recipes existed at the oldest retained pin, with the same boot interface.
+MINIMUM_RECIPES = {"ubuntu-24.04": 5, "nvidia-cuda-devel": 5}
+# Before the services label, these tools shipped in the Ubuntu recipe.
+# Freeze the historical set here. New build defaults must never expand it.
+_LEGACY_SERVICES = frozenset({"python", "docker-cli", "node", "java", "maven", "postgresql-client"})
+INSTALLER_SERVICES = {"npm-package": "node", "python-wheel": "python"}
+
+
+@dataclass(frozen=True)
+class LauncherRequirements:
+    """Services supplied directly by the base and tools needed to install components."""
+
+    services: frozenset[str] = frozenset()
+
+    @classmethod
+    def for_formation(
+        cls, providers: Mapping[str, list[str]], artifact_formats: frozenset[str],
+    ) -> LauncherRequirements:
+        """Use the resolved mandatory and locally selected closure, after optional omissions."""
+        direct = {name for name, components in providers.items() if not components}
+        installers = {INSTALLER_SERVICES[kind] for kind in artifact_formats if kind in INSTALLER_SERVICES}
+        return cls(frozenset(direct | installers))
+
+
+class IncompatibleBase(ValueError):
+    """The selected base cannot establish a mandatory launch requirement."""
+
+    def __init__(self, reason: str, missing: frozenset[str] = frozenset()) -> None:
+        super().__init__(reason)
+        self.missing = missing
+
+
+def check_base(labels: Mapping[str, str], needs: LauncherRequirements) -> BaseContract:
+    """Check the selected image itself, without trusting a tag, a builder or a previous formation."""
+    family = labels.get(FAMILY_LABEL) or "?"
+    version = labels.get(RECIPE_VERSION_LABEL) or "?"
+    found = f"{family}@{version}"
+    minimum = MINIMUM_RECIPES.get(family)
+    if minimum is None:
+        supported = " or ".join(f"{name}@{number}+" for name, number in MINIMUM_RECIPES.items())
+        raise IncompatibleBase(f"requires {supported}, found {found}")
+    required = f"{family}@{minimum}+"
+    try:
+        contract = BaseImage.from_labels(found, labels).contract
+    except ValueError as exc:
+        raise IncompatibleBase(f"requires {required}, found invalid recipe {found}") from exc
+    if contract.recipe < minimum:
+        raise IncompatibleBase(f"requires {required}, found {found}")
+
+    # Recipe 5 embedded its executable. Materialization replaces it and the
+    # boot command. Recipe 6 expected our executable before it named that ABI.
+    expected = EMBEDDED_RUNTIME if contract.recipe == 5 else LAUNCHER_SUPPLIED_RUNTIME
+    runtime = labels.get(RUNTIME_LABEL, expected if contract.recipe <= 6 else "")
+    if runtime != expected:
+        raise IncompatibleBase(f"{found} requires runtime {expected}, found {runtime or 'no runtime label'}")
+
+    services = contract.services
+    if SERVICES_LABEL not in labels and contract.recipe < 10:
+        services = _LEGACY_SERVICES
+    elif not services:
+        raise IncompatibleBase(f"{found} requires a services declaration, found none")
+    missing = needs.services - services
+    if missing:
+        raise IncompatibleBase(
+            f"{found} lacks required services {', '.join(sorted(missing))} "
+            f"(found {', '.join(sorted(services))})", missing,
+        )
+    return BaseContract(family, contract.recipe, services, contract.display, runtime)

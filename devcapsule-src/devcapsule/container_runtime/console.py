@@ -22,6 +22,7 @@ import socket
 import sys
 from typing import Callable
 
+from devcapsule.images.contract import WEBCONSOLE_ROOT as CONSOLE_ROOT
 from devcapsule.webconsole_bundle import LAUNCHER_WEBCONSOLE_PATH, PACKAGE_NAME
 
 from .contract import RuntimePlan
@@ -40,7 +41,6 @@ __all__ = [
 ]
 
 CONSOLE_CHILD = "console"
-CONSOLE_ROOT = "/opt/devcapsule-webconsole"
 """Where the base image installs the console: a hash-pinned venv and the package."""
 CONSOLE_PYTHON = f"{CONSOLE_ROOT}/venv/bin/python"
 LAUNCHER_CONSOLE_SOURCE = LAUNCHER_WEBCONSOLE_PATH

@@ -13,6 +13,7 @@ import time
 from typing import Any, Callable, Mapping, Sequence
 
 from devcapsule.build_info import current_build_info
+from devcapsule.images.contract import web_console_availability
 from devcapsule.host_daemon import daemon_is_rootless
 from devcapsule.launch.pycharm import DockerMode, PycharmRunOptions
 from devcapsule.launch.pycharm._launcher import (
@@ -23,9 +24,9 @@ from devcapsule.launch.pycharm._launcher import (
     prepare_temp_runtime_files,
 )
 from devcapsule.container_runtime.contract import CONTAINED_DISPLAY_TRANSPORT, RuntimePlan, RuntimePlanError
-from devcapsule.display_client import display_url, select_display_transport
+from devcapsule.display_client import display_url, has_contained_display, select_display_transport
 from devcapsule.environment_realization import realize_environment
-from devcapsule.materialization import RUNTIME_PLAN_PATH as SUCCESSOR_RUNTIME_PLAN_PATH
+from devcapsule.materialization import ImageDetails, RUNTIME_PLAN_PATH as SUCCESSOR_RUNTIME_PLAN_PATH
 from devcapsule.configuration.capability_selection import lock_platform
 from devcapsule.configuration.storage import (
     atomic_write,
@@ -154,7 +155,15 @@ def launch_successor(
         raise RecursiveSuccessorError("recursive preflight is not ready for successor launch")
 
     selected = fresh_resolved_project(checkout)
-    realized = realize_environment(selected)
+
+    def require_display(base: ImageDetails) -> None:
+        answer = selected.resolution.get("authorization", {}).get("host-x11")
+        if not has_contained_display(base.labels) and answer is not True:
+            raise RecursiveSuccessorError(
+                "The base has no contained desktop. Explicitly authorize host-x11 or select a base with a desktop."
+            )
+
+    realized = realize_environment(selected, prepare_base=require_display)
     rootless_docker = daemon_is_rootless()
     runtime_plan = (
         project_runtime_plan(selected, realized.locked, uid=0, gid=0, user="root")
@@ -170,7 +179,7 @@ def launch_successor(
         name=name,
         run_id=run_id,
         source_revision=source_revision,
-        image_labels=realized.image.labels,
+        image_labels=realized.base.labels,
         rootless_docker=rootless_docker,
     )
     config = build_run_config(options, env)
@@ -479,7 +488,7 @@ def _resolved_run_options(
     name: str,
     run_id: str,
     source_revision: str,
-    image_labels: Mapping[str, str] | None = None,
+    image_labels: Mapping[str, str],
     rootless_docker: bool = False,
 ) -> PycharmRunOptions:
     runtime = selected.resolution.get("runtime", {})
@@ -510,7 +519,7 @@ def _resolved_run_options(
     # The successor chooses its display the way `project run` does: from the
     # image's display stack and the checkout's recorded host-x11 answer.
     display_transport, _reason = select_display_transport(
-        image_labels or {}, host_x11_answer=authorization.get("host-x11")
+        image_labels, host_x11_answer=authorization.get("host-x11")
     )
     return PycharmRunOptions(
         project=selected.root,
@@ -540,6 +549,7 @@ def _resolved_run_options(
         additional_environment=successor_runtime_environment(run_id),
         enable_host_browser=True,
         display_transport=display_transport,
+        web_console=web_console_availability(image_labels),
         secret_environment=tuple(sorted(str(value) for value in secret_environment.values())),
         extra_docker_args=[
             "--pull=never",

@@ -58,3 +58,25 @@ def test_console_path_alone_cannot_establish_console_availability(recipe: str | 
     availability = web_console_availability(labels)
 
     assert not availability.available
+
+
+@pytest.mark.parametrize(
+    ("family", "recipe", "path"),
+    [
+        ("", "11", "/opt/devcapsule-webconsole"),
+        ("ubuntu-24.04", "²", "/opt/devcapsule-webconsole"),
+        ("ubuntu-24.04", "11", "/unexpected"),
+        ("ubuntu-24.04", "10", "/opt/devcapsule-webconsole"),
+    ],
+)
+def test_console_requires_a_recognizable_installation(family: str, recipe: str, path: str) -> None:
+    """A label must identify the console installation the runtime can actually start."""
+    labels = {
+        "devcapsule.base.recipe": family,
+        "devcapsule.base.recipe-version": recipe,
+        "devcapsule.base.webconsole": path,
+    }
+
+    availability = web_console_availability(labels)
+
+    assert not availability.available

@@ -142,6 +142,7 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Specifications
 
+- [Launcher and base image contract](engineering-docs/specifications/devcapsule/launcher-base-contract.md)
 - [The content–website contract, version 1](engineering-docs/specifications/product/content-website-contract.md)
 - [IDE profile prototypes](engineering-docs/specifications/product/ide-profile-prototypes.md)
 - [DevCapsule V1 state and persistence](engineering-docs/specifications/product/state-and-persistence.md)
