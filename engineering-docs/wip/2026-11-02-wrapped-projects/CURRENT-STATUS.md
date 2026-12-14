@@ -328,6 +328,7 @@ website pin in the reviewer checkout until the mapping ships.
 
 ## Document Index
 
+- [Reconcile Git diagnostic review with full command reporting](evidence/2026-12-14-wrap-git-add-round-1.md).
 - [Git refusal diagnostics review](evidence/2026-12-14-wrap-git-add-review.md).
 - [Review round 2 on missing answers and first initialization](evidence/2026-12-14-wrap-grammar-round-2.md).
 - [Review round 1 on unordered alternatives and named reasons](evidence/2026-12-14-wrap-grammar-round-1.md).
