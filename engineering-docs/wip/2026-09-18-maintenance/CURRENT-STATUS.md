@@ -45,6 +45,39 @@ R-COMPAT-001, R-RUNTIME-001, R-CONSOLE-001 and R-CONFIG-001 apply.
   suite without recipe metadata. After correcting that fixture all 109
   tests in that module passed. Integration covered 14 cases offline.
 
+### Pair Review of [#108](https://github.com/mycodespace-ai/devcapsule/pull/108)
+
+[Review brief](evidence/2026-12-14-launcher-base-review.md).
+Claude Code with Claude Fable 5.2 delivered
+[#109](https://github.com/mycodespace-ai/devcapsule/pull/109).
+The first review found that a personal pin on a legacy lock can leave
+only partial provider evidence. The fix recovers mandatory direct services
+and adds tests for installer failures and optional retries.
+
+- [Round 1](evidence/2026-12-14-launcher-base-round-1.md) resolved the
+  host-dependent decimal parser. The reader now limits recipe numbers to
+  nine ASCII digits. The boundary tests passed with Python conversion
+  limits of 640 and 0 as well as the default.
+- [Round 2](evidence/2026-12-14-launcher-base-round-2.md) applied
+  R-CONFIG-001 to optional direct services missing from the selected base.
+- [Round 3](evidence/2026-12-14-launcher-base-round-3.md) addressed warning
+  delivery after a retry and without a progress reporter.
+
+Accepted at `0365f0b2` and merged into the implementation branch at
+`0981ca8d`. The two contract unit modules passed 59 cases and the metadata
+and capability-policy integration modules passed 128 cases. The review
+gate passed 3,934 Python and 511 web console tests. Recursive warning
+forwarding was checked by inspection. Retry delivery was tested at the
+realization boundary. No live capsule, image build or candidate qualification
+was part of this PR.
+
+The post-merge `nox -s build` passed on the implementation branch. The
+Python suite passed 3,934 cases with one expected failure and one unexpected
+pass. Coverage for `images/compatibility.py` was 50 of 50 statements and
+12 of 12 branches. The 511 console tests, type checks, 250-page content
+contract and PEX smoke passed. Both integration modules passed again
+(128 cases). The clean, merged reviewer worktree and branch were removed.
+
 ## Base image metadata tests — 2026-12-14
 
 The November 25 launcher/base assignment remains open for 0.3.1.
@@ -64,7 +97,7 @@ test of installed software was outside this check. The local
 `nox -s build` passed with 3,883 Python tests and 511 web console tests
 passing. The convention check reported zero breaches.
 
-### Open threads for launcher compatibility
+### Earlier open threads for launcher compatibility (addressed in PR #108)
 
 The launcher checks management, schema, kind, platform and any pinned
 identity. A successful check alone says nothing about required services.
@@ -5541,6 +5574,8 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
+Owner review and merge of [#108](https://github.com/mycodespace-ai/devcapsule/pull/108) into `release-0.3.1`. Recheck the release tip after the merge.
+
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Verify the workspace symlink and nested-user fix in a fresh session on the next downloaded candidate. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
@@ -6399,6 +6434,14 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 14, launcher contract. The owner merges #108 into release-0.3.1.
+At release acceptance verify a real older base and recursive console and
+display behavior. Reconcile the original November 25 bug record with
+project management when available here. Follow-ups from Pair Review
+are to isolate recursive consent and legacy service recovery for direct
+unit tests, tailor recovery text by selection and shorten oversized label
+diagnostics. Review logs, scratch and synthetic probe files stay local.
 
 December 14. The [RC8 run](../../releases/v0.3.1/test-runs.json) was diagnostic.
 The local launcher restored the original logical path. Tools that resolve
