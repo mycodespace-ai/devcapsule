@@ -1,0 +1,91 @@
+---
+status: confirmed
+severity: untriaged
+target: 0.3.1
+owner: wrapped-projects
+opened: 2026-12-14
+requirements: [R-PRODUCT-001, R-WRAP-001, R-PRODUCT-002]
+---
+
+# Converting a checkout to a submodule changes the capsule project path
+
+## Reproduction and impact
+
+Start a standalone checkout on Linux x86-64. Save a Codex session and
+create a Python virtual environment with a console script. Stop the
+capsule. Register the same directory as a submodule at
+`myProjects/devcapsule` and absorb its Git directory. Recreate the
+capsule with the same project configuration and persistent home.
+
+On 0.3.1 RC8 the owner found an empty Codex `/resume` picker. All 16
+previous sessions still had files under the same Codex home. They
+recorded the original working directory, `/workspace/<id>`. The new
+session recorded `/workspace/<id>/myProjects/devcapsule`. The existing
+`devcapsule` and `nox` scripts still named the interpreter under the
+old path. That interpreter path no longer existed.
+
+## Expected behavior and cause
+
+Preserve the original project path across this transition. The launcher
+uses the old path as a common ancestor of the two mounts and appends the
+relative checkout path in [translate](../../../devcapsule-src/devcapsule/git_mounts.py).
+This matches the [original mount design](../../work-orders/2026-12-13-nested-git-submodules.md)
+but breaks continuity for tools that save absolute paths. The owner
+requested path preservation on December 14.
+
+## RC8 reproduction and symlink experiment, December 14
+
+The downloaded [RC8 executable](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc8)
+matched SHA-256 `827e53e40ad9701bf110ffa2a419d10969bf53c13908c401afb8be31b576e1c9`.
+The test used Linux x86-64, rootless Docker 29.9.3, the contained
+`xfce4-terminal` desktop, Git 2.43.0 and Python 3.12.3. Each launch
+used `project run` with the same isolated home and checkout. The test
+copied Codex CLI 0.177.4 into that home and drove the real TUI through
+a PTY. It saved a local prompt with the provider offline. This tests
+transcript recovery without an account or a model response.
+
+1. Initialize a standalone project with slug `path-probe` and an
+   initialized `website` submodule. Create a venv and save a prompt.
+   The default picker showed one session. Stop the capsule.
+2. Register the existing checkout at `myProjects/sample` and run
+   `git submodule absorbgitdirs` in the parent. Relaunch unchanged.
+   The default picker showed zero sessions. `codex resume --all`
+   showed one. The existing `.venv/bin/pip` failed to start.
+3. Use a disposable project configuration with the mount destination
+   `/project-layout/myProjects/sample`. The image root is read-only.
+   Give the test capsule a 1 MiB tmpfs at `/workspace`. After startup,
+   create the following link inside the capsule. RC8 does not create it.
+
+   ```sh
+   ln -s /project-layout/myProjects/sample /workspace/path-probe
+   ```
+
+4. Enter the link. The existing `.venv/bin/pip --version` worked.
+   The test committed an edit in `website` and its new pin in the project. Both commits
+   and the edit were visible outside. Docker showed only the two expected
+   project binds. The parent sentinel and parent Git config were absent.
+   After recreation, both commits remained visible and pip worked with the restored link.
+5. In a separate Codex home, save a prompt under the original directory.
+   Move that directory aside. From the physical project directory, open
+   plain Codex and use `/resume` with the default Cwd filter. It showed
+   zero sessions. Restore only the link and repeat. It showed one session.
+   Selecting it restored the original prompt. No `--cd` flag was needed.
+
+The link restored access in this test. Bash `pwd -L` retained the old
+name. `pwd -P`, Python `os.getcwd()` and `git rev-parse --show-toplevel`
+reported the physical destination. The resumed thread's indexed directory
+also became the physical destination. A symlink alone does not provide
+an identical physical working directory. Test IDE identity and automated
+link creation before adopting this approach. No launcher change shipped.
+
+## Verification and close criteria
+
+Repeat the transition and a restart with the same saved state. Check
+the terminal, IDE and agent working directories. Plain Codex must find
+and resume the prior session without changing scope. Existing console
+scripts must run without rebuilding. Verify Git reads and writes in the
+project and an initialized descendant from inside and outside. Preserve
+the two verified host mounts and parent isolation under
+[D-0018](../../decisions/product/d-0018-native-git-submodule-layout.md).
+Check for regressions in custom destinations. Keep the issue open until
+the launcher delivers this behavior.

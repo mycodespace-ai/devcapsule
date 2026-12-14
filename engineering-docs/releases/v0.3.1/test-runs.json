@@ -211,6 +211,18 @@
       "date": "2026-12-13",
       "result": "passed: 637 passed, 18 skipped, 1 deselected in 307.88s (hosted); all 5 local real-life wrap and nested Git submodule journeys passed",
       "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/49143483296 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc8. Hosted source unit tests passed 3,853 passed, 680 deselected, 1 xfailed, 1 xpassed in 188.00s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json (0.3.1rc8 / v0.3.1-rc8 / 4a52d1b6). Local real-life verification on the downloaded PEX passed: (1) project wrap preserved native Git submodule pointer files (D-0018), left foreign L2 untouched, survived recursive collaborator clone (L1 -> L2 -> L3 -> L4) plus clean and dirty wrap reruns, and launched a live L1 xfce4-terminal capsule reporting 0.3.1rc8 and recursive submodule status; (2) live capsule launch at absorbed intermediate submodule L1/L2/L3 mounted exactly two host-translated workspace binds (L3 working tree and L1/.git/modules/L2/modules/alt-L3), enforced strict ancestor isolation (L1/L2 files and databases absent, web console /api/project/tree scoped to L3), verified project info and config show, committed inside L4 and added a nested L5 submodule inside L4, survived capsule relaunch, and preserved host Git readability and unchanged parent pins; (3) forged external alternates refused before Docker (exit 2); (4) interactive PTY raw-gitlink repair wrote .gitmodules without touching the index or pin and stayed quiet on repeat launch; (5) credential-free anonymous HTTPS recursive clone of v0.3.1-rc8 materialized website at eb25323894966a240c2d4391bfb0be1cffc5bccc with clean git status."
+    },
+    {
+      "kind": "e2e",
+      "source-revision": "4a52d1b661d94034b0cd35539c0610d037c4737e",
+      "candidate-tag": "v0.3.1-rc8",
+      "candidate-sha256": "827e53e40ad9701bf110ffa2a419d10969bf53c13908c401afb8be31b576e1c9",
+      "tests": "Manual project run before and after git submodule absorbgitdirs. Follow-up symlink experiment with an existing venv, Codex /resume and nested Git commits. Selected to reproduce the owner's path regression.",
+      "environment": "Linux x86-64, rootless Docker 29.9.3, xfce4-terminal image sha256:42eef7c8f0014a0eeb2c74950f20224481622eb53e6daeb078cfa60b546d6223, Git 2.43.0, Python 3.12.3, Codex CLI 0.177.4 with offline provider",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-14",
+      "result": "failed on RC8 after conversion. A manual symlink restored the default picker and pip. The physical directory still changed.",
+      "evidence": "engineering-docs/bugs/devcapsule/2026-12-14-submodule-changes-project-path.md. The default Cwd filter showed zero sessions without the alias and one with it. The original prompt reopened. Project and child commits persisted. Docker stop ended the sessions with 143. The test container and fixture were removed."
     }
   ]
 }

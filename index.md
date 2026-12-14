@@ -328,6 +328,7 @@ history; record current decisions in the active documents above.
 ## Bugs
 
 - [An upgraded Codex starts an older runtime in a recreated capsule](engineering-docs/bugs/devcapsule/2026-12-13-codex-upgrade-starts-older-runtime.md)
+- [Converting a checkout to a submodule changes the capsule project path](engineering-docs/bugs/devcapsule/2026-12-14-submodule-changes-project-path.md)
 - [Ubuntu archive `.deb` artifact downloads fail with `HTTP Error 403: Forbidden`](engineering-docs/bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md)
 - [Inside a capsule on another machine, `devcapsule` warns on `/home/devcapsule/.cache/pex` and aborts with `Permission denied` reading `/etc/devcapsule/home/settings.toml`](engineering-docs/bugs/devcapsule/2026-11-15-in-capsule-devcapsule-fails-on-mounted-settings-and-pex-cache.md)
 - [Markdown-only changes run the whole Python unit suite: the hosted path filter lists too few non-inputs, and the local gate has no filter](engineering-docs/bugs/devcapsule/2026-11-10-markdown-only-changes-run-the-python-unit-suite.md)
