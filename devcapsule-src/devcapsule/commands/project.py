@@ -46,6 +46,7 @@ from devcapsule.commands.framework import (
 )
 from devcapsule.cli_grammar import Match, Mismatch, former_options, parse
 from devcapsule.configuration.config_grammar import ADVANCED, CONFIG
+from devcapsule.configuration.wrap_grammar import WRAP
 from devcapsule.components.catalog import COMPONENTS
 from devcapsule.commands._versions import VersionsGroup
 from devcapsule.commands._upgrade_prompt import offer_upgrades
@@ -702,22 +703,11 @@ def _add_owner_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
-class ProjectWrapCommand(Command):
+class ProjectWrapCommand(GrammarCommand):
+    grammar = WRAP
     name = "wrap"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.CREATES_HERE
     help = "Wrap one or more Git checkouts or URLs as submodules. Initialize or extend a schema 2 project."
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("sources", nargs="+", metavar="DIR_OR_URL",
-                            help="Existing Git checkout inside the wrapper (keep it in place), or URL to clone. "
-                                 "Separate sources from --set, --authorize or --bind values with --.")
-        parser.add_argument("--path", metavar="NAME", help="Target directory for one URL. Defaults to the repository name.")
-        parser.add_argument("--upstream", metavar="URL", help="For a single fork, record the upstream URL. Direct changes to the fork.")
-        parser.add_argument("--require", action="append", default=[], metavar="CAPABILITY",
-                            help="A tool the project requires, such as java or 'java>=17'. Repeatable.")
-        _add_owner_options(parser)
-        add_carrier_options(parser)
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -727,7 +717,15 @@ class ProjectWrapCommand(Command):
         from devcapsule.presentation_authoring import KIT_ASSETS, install_project_skills
         from devcapsule.platforms import Platform
         from devcapsule.resolution_matrix import MATRICES
+        from devcapsule.configuration.capabilities import requirement
         matrix = MATRICES[Platform.current()]
+        # Reject unknown tools before registering any of the user's checkouts.
+        for value in arguments.require:
+            name, _ = requirement(value)
+            if name.lower() != "none":
+                matrix.canonical_name(name)
+        for capability in arguments.capabilities:
+            matrix.canonical_name(capability)
         ide = matrix.canonical_name(arguments.ide) if arguments.ide is not None and arguments.ide.strip().lower() != "none" else None
         answers = tuple(
             ProvidedAnswer(family=answer.family, name=answer.name, value=answer.value, justification=answer.justification)

@@ -85,19 +85,28 @@ emulated project run natively.
 ### `wrap`
 
 ```text
-devcapsule project wrap [--path NAME] [--upstream URL] [--require CAPABILITY]...
-                        [--ide IDE] [--with CAPABILITY]...
-                        [--name NAME] [--slug SLUG] [--creator CREATOR] [--project-mount PATH]
-                        [--unverified] [--set NAME VALUE]... [--authorize NAME VALUE]... [--bind NAME VALUE]...
-                        [--] DIR_OR_URL [DIR_OR_URL ...]
+devcapsule project wrap [options] DIR_OR_URL [DIR_OR_URL ...]
 ```
+
+[![Project wrap syntax. Supply one or more checkout directories or clone URLs. Repeatable options are marked in the table.](project-wrap-syntax.svg)](project-wrap-syntax.svg)
+
+[Graphviz source](project-wrap-syntax.dot)
 
 Run at the wrapper's Git root. Combine existing Git checkout directories
 inside the wrapper with URLs to clone. A new local registration uses its
 `origin` and current commit, preserving local work. Absolute paths outside
 the wrapper and bare repositories are clone sources. Git retains its native
-layout. Use `--` after the last group of `--set`, `--authorize` or `--bind`
-values before the sources.
+layout.
+
+Each `--set`, `--bind` or `--authorize` takes a name and a value.
+The sources can follow the value directly. For a project recommendation
+with an explicit justification, put `--` before the sources so the last
+word of the option is clearly the reason.
+
+```bash
+devcapsule project wrap --require java --ide eclipse --authorize host-x11 true library client
+devcapsule project wrap --authorize host-browser true "Read local documentation" -- library client
+```
 
 For one URL, `--path` sets the destination. For one fork, `--upstream`
 identifies the original repository. New sources default to learning

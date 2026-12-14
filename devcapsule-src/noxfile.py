@@ -42,12 +42,13 @@ def check_distribution_version(session: nox.Session) -> None:
 
 
 def check_config_syntax_diagram(session: nox.Session) -> None:
-    """Fail when the syntax diagram of ``project config`` in ``docs/reference`` is not what its grammar gives.
+    """Fail when the syntax diagram of ``project config`` or ``project wrap`` in ``docs/reference`` is not what its grammar gives.
 
     The check compares text and needs no Graphviz; rendering does:
     ``python scripts/config_syntax_diagram.py``.
     """
-    session.run("python", str(PROJECT_ROOT / "scripts" / "config_syntax_diagram.py"), "--check")
+    for options in ((), ("--wrap",)):
+        session.run("python", str(PROJECT_ROOT / "scripts" / "config_syntax_diagram.py"), "--check", *options)
 
 
 def check_shell_syntax(session: nox.Session) -> None:

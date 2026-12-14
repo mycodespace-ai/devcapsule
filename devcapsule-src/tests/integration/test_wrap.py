@@ -566,3 +566,41 @@ def test_failed_update_of_a_credentialed_registration_withholds_git_output(tmp_p
     with pytest.raises(ProjectConfigurationError, match="output is withheld.*shareable address") as error:
         wrap_project(request(root, "one"))
     assert "s3cret" not in str(error.value)
+
+
+def test_unknown_capability_after_two_grants_leaves_the_three_checkouts_unregistered(tmp_path: Path) -> None:
+    """The reported invocation reaches capability validation without staging its sources."""
+    root = wrapper(tmp_path)
+    url = upstream(tmp_path, "one")
+    names = ["AOC2024", "AOC2025", "AlgoMavenAggregatorProject"]
+    for name in names:
+        git(root, "clone", url, name)
+    result = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap",
+                             "--require", "jdk", "--ide", "eclipse", "--authorize", "host-x11", "true",
+                             "--authorize", "host-browser", "true", *names], text=True, capture_output=True)
+    assert result.returncode != 0 and "jdk" in result.stderr and "java" in result.stderr
+    assert "required: DIR_OR_URL" not in result.stderr
+    assert not (root / ".gitmodules").exists() and not git(root, "ls-files")
+
+
+@pytest.mark.parametrize("justify", [False, True])
+def test_two_authorizations_and_three_sources_reach_the_checkout(tmp_path: Path, justify: bool) -> None:
+    """Valid grants and all three pins survive parsing, with or without a recommendation reason."""
+    root = wrapper(tmp_path)
+    url = upstream(tmp_path, "one")
+    names = ["AOC2024", "AOC2025", "AlgoMavenAggregatorProject"]
+    for name in names:
+        git(root, "clone", url, name)
+    last = ["host-browser", "true", "Read documentation", "--"] if justify else ["host-x11", "true"]
+    command = [sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap",
+               "--creator", "https://example.test", "--require", "java", "--ide", "eclipse",
+               "--authorize", "base-image", "default"]
+    if justify:
+        command.extend(["--authorize", "host-x11", "true"])
+    subprocess.run([*command, "--authorize", *last, *names], text=True, capture_output=True, check=True)
+    assert set(load_toml(root / ".devcapsule/devcapsule.toml")["sources"]) == set(names)
+    record, = (tmp_path / "config").rglob("devcapsule.checkout.toml")
+    grants = load_toml(record)["authorization"]
+    assert grants["host-x11"]["value"] is True
+    if justify:
+        assert grants["host-browser"]["value"] is True

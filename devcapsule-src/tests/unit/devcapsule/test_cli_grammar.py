@@ -407,3 +407,28 @@ def test_former_options_are_those_a_refusal_names_and_no_use_takes(
     """``--thick`` is named by a refusal of ``spray`` only; the options that the refusals of ``paint`` name
     are options of its uses, so it has no former option."""
     assert former_options(command) == expected
+
+
+def test_repeated_scalar_and_compound_options_keep_occurrences_in_order() -> None:
+    """The option declaration owns its arity, leaving following words for the repeated position."""
+    cmd = CommandSyntax("paint", (Track(Seq((
+        Opt(Option("--color", "NAME", "colors", repeatable=True)),
+        Opt(Option("--set", "KEY", "settings", additional=("VALUE",), repeatable=True)),
+        Many1(Arg("surfaces", ("SURFACE",))),
+    ))),))
+    result = parse(Grammar("tool", (Section("Work", (cmd,)),)), cmd,
+                   ["--color", "red", "--set", "a", "1", "--color=blue", "--set", "b", "2", "floor", "roof"])
+    assert result.values == {"colors": ("red", "blue"), "settings": (("a", "1"), ("b", "2")), "surfaces": ("floor", "roof")}
+
+
+def test_incomplete_compound_option_does_not_consume_the_next_flag() -> None:
+    """A missing value names the option and both expected fields."""
+    cmd = CommandSyntax("paint", (Track(Seq((Option("--set", "KEY", "setting", additional=("VALUE",)), Opt(QUIET)))),))
+    with pytest.raises(Mismatch, match="--set: expected KEY VALUE"):
+        parse(Grammar("tool", (Section("Work", (cmd,)),)), cmd, ["--set", "color", "--quiet"])
+
+
+def test_repeated_option_in_the_synopsis_marks_the_whole_group() -> None:
+    """The ellipsis repeats an occurrence, not an arbitrary number of trailing values."""
+    expr = Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier="WHY", repeatable=True))
+    assert tokens(expr) == ("[--grant NAME VALUE [WHY]]...",)
