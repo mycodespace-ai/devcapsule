@@ -1445,3 +1445,44 @@ def test_a_look_without_fetching_does_not_rebuild_a_boot_configuration(tmp_path:
         )
 
     assert builds == []
+
+
+def test_eclipse_java_lock_preserves_browser_and_native_dependencies() -> None:
+    """Parsing an Eclipse lock keeps its Java archive, recipe and both sets of dependencies."""
+    import tomllib
+    from devcapsule.platforms import Platform
+    from devcapsule.resolution_matrix import MATRICES
+
+    formation = MATRICES[Platform.LINUX_AMD64].resolve(["eclipse-ide", "java", "browser-automation"])
+    document = tomllib.loads(formation.render_lock())
+
+    environment = parse_locked_environment(document)
+
+    assert environment.component_id == "eclipse"
+    assert environment.artifact.variant == "java"
+    assert "/eclipse-java-" in environment.artifact.url
+    assert environment.artifact.url.endswith("-R-linux-gtk-x86_64.tar.gz")
+    assert environment.recipe_id == "eclipse-local-materialization"
+    assert {item.component_id for item in environment.ancillary_artifacts} == {"playwright", "eclipse"}
+    assert all(item.artifact_format == "deb-package" for item in environment.ancillary_artifacts
+               if item.component_id == "eclipse")
+
+
+def test_eclipse_installs_native_dependencies_offline(tmp_path: Path) -> None:
+    """The Eclipse surface exports its installation and installs staged Debian packages offline."""
+    package = LockedArtifactDeclaration(
+        "eclipse", "1.0", "https://example.test/lib.deb", "b" * 64, "/tmp/lib.deb", artifact_format="deb-package",
+    )
+    spec = surface_materialization_spec(
+        base_reference="fixture", base_identity="sha256:base", image="fixture",
+        surface_root=tmp_path, component_template=tmp_path / "template.json",
+        ancillary_files=((tmp_path / "lib.deb", package),), native_package_directory=tmp_path / "packages",
+        artifact=ArtifactSpec("1.0", "https://example.test/eclipse.tar.gz", "a" * 64, "java"),
+        platform="linux-amd64", component_id="eclipse", recipe_id="eclipse-local-materialization",
+    )
+    build = spec.build_plan()
+    assert not build.apt_packages
+    install, = (step.args[-1] for step in build.exec_steps if "dpkg --install" in step.args[-1])
+    assert package.sha256 + ".deb" in install
+    assert "apt-get" not in repr(build)
+    assert build.stages[0].exports == ("/opt/eclipse",)

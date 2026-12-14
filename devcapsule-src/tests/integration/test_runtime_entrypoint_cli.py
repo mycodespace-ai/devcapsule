@@ -93,8 +93,8 @@ def write_plan(tmp_path: Path, logs: dict[str, object]) -> Path:
 def run_entrypoint(tmp_path: Path, plan: Path, job: Sequence[str]) -> subprocess.CompletedProcess[str]:
     """Start the entrypoint on ``plan``, headless when ``job`` is given, and wait for it.
 
-    The process starts in ``tmp_path`` with a search path and one graphics
-    setting, and nothing else of the caller's environment.
+    The process starts in ``tmp_path`` with a search path, a graphics setting
+    and a launcher request. This non-root process needs no namespace change.
     """
     if not hasattr(signal, "sigwaitinfo") or not hasattr(signal, "sigtimedwait"):
         pytest.skip("the capsule supervisor requires POSIX sigwaitinfo and sigtimedwait")
@@ -103,7 +103,10 @@ def run_entrypoint(tmp_path: Path, plan: Path, job: Sequence[str]) -> subprocess
     return subprocess.run(
         [sys.executable, "-m", "devcapsule.container_runtime.entrypoint", str(plan), *(("--", *job) if job else ())],
         cwd=tmp_path,
-        env={"PATH": os.defpath, "PYTHONDONTWRITEBYTECODE": "1", "LIBGL_ALWAYS_SOFTWARE": "0"},
+        env={
+            "PATH": os.defpath, "PYTHONDONTWRITEBYTECODE": "1", "LIBGL_ALWAYS_SOFTWARE": "0",
+            "DEVCAPSULE_NESTED_USER": f"{os.geteuid()}:{os.getegid()}",
+        },
         capture_output=True, text=True, timeout=120, check=False,
     )
 
@@ -143,6 +146,16 @@ def test_the_job_runs_in_the_project_with_the_sessions_environment(tmp_path: Pat
     assert headless.environment["HOME"] == str(tmp_path / "home")
     assert headless.environment["XDG_RUNTIME_DIR"] == f"/tmp/devcapsule-runtime-{os.geteuid()}"
     assert headless.environment["PYCHARM_PROPERTIES"] == str(tmp_path / "idea.properties")
+
+
+def test_nested_user_request_stops_before_the_job(headless: FinishedSession) -> None:
+    """A job does not inherit the launcher's one-time namespace request."""
+    assert "DEVCAPSULE_NESTED_USER" not in headless.environment
+
+
+def test_nested_user_request_stops_before_the_ide(interactive: FinishedSession) -> None:
+    """An IDE and the programs it starts must not receive the one-time namespace request."""
+    assert "DEVCAPSULE_NESTED_USER" not in interactive.environment
 
 
 def test_the_job_gets_the_graphics_defaults_and_keeps_the_setting_the_process_had(headless: FinishedSession) -> None:

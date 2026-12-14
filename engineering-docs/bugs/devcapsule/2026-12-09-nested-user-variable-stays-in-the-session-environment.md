@@ -1,7 +1,7 @@
 ---
-status: confirmed
+status: fixed
 severity: untriaged
-target: none
+target: 0.3.1
 owner: maintenance
 opened: 2026-12-09
 requirements: [R-PRODUCT-001]
@@ -24,7 +24,7 @@ SupervisorError: cannot run the session as the host user in a nested user namesp
 
 With the variable removed, `env -u DEVCAPSULE_NESTED_USER`, the suite passes.
 
-## Cause
+## Cause in RC7 and RC8
 
 `DEVCAPSULE_NESTED_USER` is the launcher's message to the entrypoint. It is
 given with `docker run --env`. `run` in
@@ -43,7 +43,7 @@ a program of this project that reads the variable gets a request that was
 never addressed to it. The project's own gate is the first such program:
 `nox -s build` fails in a capsule of the release it gates.
 
-## What a fix should settle
+## Original verification target
 
 - The entrypoint removes the variable from its environment once it has
   read it, before it starts a child. A test of the supervisor's child
@@ -51,14 +51,33 @@ never addressed to it. The project's own gate is the first such program:
 - Whether the legacy test should read the environment at all is a
   separate matter of the *Host Inputs* rules.
 
-## Workaround
+## Workaround for affected builds
 
 Run the gate with the variable removed:
 `env -u DEVCAPSULE_NESTED_USER .venv/bin/python -m nox -s build`.
 
-## Disposition
+## Release fix and verification on 2026-12-14
 
-Filed by `maintenance` on the slice branch `ws-maintenance/config-grammar`,
-where it was met. Not fixed there: that slice changes the command line of
-`project config` and nothing else. Severity and target are the owner's to
-set.
+The owner assigned local build reliability to maintenance for 0.3.1
+(receipt `0420d950`). Severity remains for the owner to rate.
+
+On release source `350ede38`, the legacy Eclipse test substituted a root
+effective UID and called the real entrypoint inside pytest. In this capsule
+`unshare` succeeded and the write to `/proc/self/uid_map` failed. The
+process then reported unmapped UID 65534. Of 241 failures, 227 were later
+account lookups for that UID. The other failures were the Eclipse case,
+one mount fixture collision and 12 overlong Unix socket paths under a
+long explicit pytest base. The last two causes are independent of identity.
+
+The entrypoint now consumes the launch request before preparing children.
+The Eclipse unit test asks `Session.children` for the foreground command
+with an explicit caller and capsule identity. It never changes the runner's
+identity. Tests for discovery use supplied package listings. Tests of the
+actual entrypoint run in a subprocess with an explicit environment.
+Both the job and IDE stand-ins inherited the request before the change.
+Both now run without it. These tests run as an ordinary user and do not
+exercise kernel namespace creation.
+
+Before closure, launch a fresh rootless capsule with the next candidate.
+Verify the expected UID and GID, the absence of the request in the IDE and
+a job, and an ordinary `nox -s build` without environment workarounds.

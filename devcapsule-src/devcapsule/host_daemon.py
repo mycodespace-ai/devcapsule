@@ -19,6 +19,9 @@ empty directory.
 
 The daemon's architecture is the other fact about it a launch needs: a daemon
 of another architecture than the capsule platform runs it under emulation.
+
+Public operations include in_container, docker_socket, socket_is_external,
+requires_translation, current_container, host_path and translate_bind_sources.
 """
 
 from __future__ import annotations

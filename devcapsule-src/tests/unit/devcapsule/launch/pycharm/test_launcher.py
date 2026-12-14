@@ -69,6 +69,7 @@ from devcapsule.launch.session_logs import SESSION_LOG_DESTINATION, mark_session
 from devcapsule.materialization import RUNTIME_PLAN_PATH
 from devcapsule.platforms import HostOs, Platform
 from devcapsule.project import plan_project
+from devcapsule.recursive_dogfood import ContainerInspection, Mount
 from devcapsule.runtime_configuration import (
     CHANNEL_PATH,
     CONFIGURATION_PATH,
@@ -2360,3 +2361,38 @@ def test_nested_project_refuses_colliding_extra_mounts(tmp_path: Path, extra_arg
                      project_mount=mount.workspace, extra_docker_args=extra_args)
     with pytest.raises(PycharmRunError, match="conflicts with"):
         build_docker_args(config, _temp_files(tmp_path), {})
+
+
+def staging_container(*directories: Path) -> ContainerInspection:
+    """Only explicitly named directories are mounted, regardless of the runner's home."""
+    return ContainerInspection(
+        identity="c" * 64, name="outer", image="sha256:" + "a" * 64,
+        source_revision=None, network_mode="host", upper_directory=None,
+        mounts=tuple(Mount(source="/host/data", destination=str(directory), kind="bind", writable=True)
+                     for directory in directories),
+    )
+
+
+def test_staging_moves_off_a_container_local_tmpfs(tmp_path: Path) -> None:
+    """Staging moves into the mounted data home if the runtime directory is private."""
+    data = tmp_path / "data"
+    env = {"HOME": str(tmp_path), "XDG_RUNTIME_DIR": "/tmp/private", "XDG_DATA_HOME": str(data)}
+    staged = launcher.host_backed_runtime_environment(env, staging_container(data))
+    assert staged["XDG_RUNTIME_DIR"] == str(data / "devcapsule" / "launch-staging")
+    assert Path(staged["XDG_RUNTIME_DIR"]).is_dir()
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_visible_runtime_directory_is_kept(tmp_path: Path, external: bool) -> None:
+    """A host launch or an already mounted runtime directory needs no restaging."""
+    runtime = tmp_path / "runtime"
+    env = {"HOME": str(tmp_path), "XDG_RUNTIME_DIR": str(runtime)}
+    container = staging_container(runtime) if external else None
+    assert launcher.host_backed_runtime_environment(env, container) == env
+
+
+def test_unmountable_staging_fails_loudly(tmp_path: Path) -> None:
+    """Without any mounts the daemon cannot see the data home, wherever pytest put it."""
+    env = {"HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "nowhere")}
+    with pytest.raises(PycharmRunError, match="not backed by any mount"):
+        launcher.host_backed_runtime_environment(env, staging_container())

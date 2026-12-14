@@ -32,11 +32,12 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 | All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
 | Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
 
-On December 14, [sixteen records](bugs.md) target 0.3.1. Eleven are
-closed. Five remain open (one confirmed/blocking, one fixing/major,
-one confirmed/minor, one confirmed/untriaged and one fixed/untriaged). The December 9
-[nested-user environment issue](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
-still has no target and is outside this count.
+On December 14, [seventeen records](bugs.md) target 0.3.1. Eleven are
+closed. Six remain open (one confirmed/blocking, one fixing/major,
+one confirmed/minor, one confirmed/untriaged and two fixed/untriaged).
+The [nested-user fix](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
+needs a fresh rootless session on the next candidate. Check the user IDs,
+the child environment and the local build without overrides.
 
 ## RC8 published — 2026-12-13
 

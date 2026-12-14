@@ -1,4 +1,8 @@
-"""Translated PyCharm launcher for DevCapsule."""
+"""Translated PyCharm launcher for DevCapsule.
+
+Public launch preparation includes host_backed_runtime_environment, which
+chooses staging from the supplied environment and container mounts.
+"""
 
 from __future__ import annotations
 
@@ -61,6 +65,7 @@ from ...display_client import (
     print_only_opener,
     watch_display_ready,
 )
+from ...recursive_dogfood import ContainerInspection
 from ...host_daemon import (
     current_container,
     in_container,
@@ -390,9 +395,9 @@ def run_pycharm(options: PycharmRunOptions, env: Mapping[str, str] | None = None
     """Run PyCharm through the translated Python launcher."""
 
     try:
-        runtime_env = host_backed_runtime_environment(
-            dict(os.environ if env is None else env)
-        )
+        launch_env = dict(os.environ if env is None else env)
+        container = current_container(launch_env) if requires_translation(launch_env) else None
+        runtime_env = host_backed_runtime_environment(launch_env, container)
         with host_open_bridge(
             runtime_env,
             enabled=options.enable_host_browser,
@@ -808,7 +813,9 @@ def describe_run_command(command: list[str], config: PycharmRunConfig,
     return render_command(redact_environment(command, names), comments)
 
 
-def host_backed_runtime_environment(env: Mapping[str, str]) -> dict[str, str]:
+def host_backed_runtime_environment(
+    env: Mapping[str, str], container: ContainerInspection | None,
+) -> dict[str, str]:
     """Stage transient launch files where an external daemon can read them.
 
     The launcher writes an Xauthority, passwd/group, and runtime plan and binds
@@ -823,9 +830,8 @@ def host_backed_runtime_environment(env: Mapping[str, str]) -> dict[str, str]:
     if homes.chosen_by == "DEVCAPSULE_CONFIG_HOME":
         runtime_env["XDG_RUNTIME_DIR"] = str(homes.state / "runtime")
         Path(runtime_env["XDG_RUNTIME_DIR"]).mkdir(mode=0o700, parents=True, exist_ok=True)
-    if not requires_translation(runtime_env):
+    if container is None:
         return runtime_env
-    container = current_container(runtime_env)
     existing = runtime_env.get("XDG_RUNTIME_DIR")
     if existing and is_host_backed(Path(existing), container):
         return runtime_env

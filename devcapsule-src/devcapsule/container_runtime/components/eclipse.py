@@ -5,6 +5,8 @@ from pathlib import Path
 
 from ..contract import RuntimePlan, RuntimePlanError
 
+__all__ = ["EclipseLaunch", "plan"]
+
 
 @dataclass(frozen=True)
 class EclipseLaunch:
