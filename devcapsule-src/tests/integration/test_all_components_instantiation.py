@@ -290,7 +290,7 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
             assert latest_pins["antigravity-cli"]["version"] in outputs["antigravity-cli"]
             assert latest_pins["dotnet-sdk"]["version"] in outputs["dotnet-sdk"]
             assert latest_pins["gcloud"]["version"] in outputs["gcloud"]
-            assert latest_pins["gh"]["version"] in outputs["gh"]
+            assert outputs["gh"].startswith(f"gh version {latest_pins['gh']['version']} ")
             assert latest_pins["graphviz"]["version"] in outputs["graphviz"]
             assert latest_pins["postgresql-client"]["version"] in outputs["postgresql-client"]
 
