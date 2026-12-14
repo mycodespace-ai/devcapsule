@@ -876,6 +876,34 @@ def test_validate_base_image_accepts_matching_managed_base() -> None:
     validate_base_image(details, platform="linux-amd64", expected_identity="sha256:base")
 
 
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("devcapsule.image.managed", None),
+        ("devcapsule.image.managed", "false"),
+        ("devcapsule.metadata.version", None),
+        ("devcapsule.metadata.version", "unknown"),
+        ("devcapsule.image.kind", None),
+        ("devcapsule.image.kind", "materialized"),
+    ],
+)
+def test_validate_base_image_requires_managed_base_metadata(key: str, value: str | None) -> None:
+    """Even without a pinned identity, a base must declare management, a known schema and the base kind."""
+    labels = {
+        "devcapsule.image.managed": "true",
+        "devcapsule.metadata.version": "1",
+        "devcapsule.image.kind": "base",
+    }
+    if value is None:
+        del labels[key]
+    else:
+        labels[key] = value
+    details = image_details("base:local", labels)
+
+    with pytest.raises(CliError, match="base:local.*metadata-v1 base image"):
+        validate_base_image(details, platform="linux-amd64", expected_identity=None)
+
+
 def test_validate_base_image_rejects_identity_mismatch() -> None:
     """``validate_base_image`` raises ``CliError`` when ``details.identity`` differs from ``expected_identity``."""
     details = image_details(

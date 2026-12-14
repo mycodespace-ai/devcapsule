@@ -16,6 +16,10 @@ line, or requiring a runtime vocabulary older launchers cannot execute opens
 a new family, and nothing validated on the old family carries over. D-0007
 already validates component versions per family; this module names the rule
 the matrix applies.
+
+Use ``BaseImage.from_labels`` to read a contract and its provenance,
+``BaseContract.accepts`` and ``BaseContract.extends`` to compare contracts,
+and ``web_console_availability`` to decide whether to offer the console.
 """
 
 from __future__ import annotations
