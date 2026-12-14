@@ -1,9 +1,10 @@
 ---
-status: fixed
+status: closed
 severity: minor
 target: 0.3.1
 owner: wrapped-projects
 opened: 2026-12-14
+closed: 2026-12-14
 requirements: [R-WRAP-001]
 ---
 
@@ -22,11 +23,16 @@ diagnostic. Reversing the formats reproduces it too. An existing wrapper
 index lock also led to incorrect ignore advice. All three new regression
 cases failed before the change.
 
-On ws-wrapped-projects/wrap-sources, check object formats when Git
-refuses to stage a local source and ask Git whether the path is ignored.
-The owner requested the exact invocation and full error output. Show
-the quoted command and preserve both streams, withholding credentials.
-Close once the tests show that both format combinations explain the
-incompatible pin, an unrelated failure preserves Git's reason, a real
-ignore rule retains its advice and the batch leaves all pins and the
-wrapper index alone. This change never rewrites repositories.
+The fix on ws-wrapped-projects/wrap-sources shows the quoted command
+and full error output before any advice. It withholds credentials.
+On staging failure it compares repository object formats for local
+checkouts and asks Git whether the destination is ignored. Additional
+probes that exit unsuccessfully cannot replace the original diagnostic.
+
+Validated on 209613b7 with 100 focused unit tests and 109 integration
+tests. Both format combinations explained the incompatible pin.
+Real ignore rules retained the advice. A locked index preserved Git's
+error on both an existing checkout and a clone destination. Refused
+batches left the wrapper index and source pins alone. A 35-line
+diagnostic survived intact. This closes the reporting defect. The
+owner's underlying Git refusal still needs host evidence.

@@ -4,7 +4,7 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: active 2026-12-14. Reviewing Git registration diagnostics on #111.
+State: paused 2026-12-14. Git diagnostic review complete. Owner to merge #111 into release-0.3.1.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -130,17 +130,36 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Finish the review of Git registration diagnostics on #111. The owner
-encountered a third checkout with a verified HEAD that Git would not
-stage. A mixed-format fixture reproduced the error. The host checkout
-is outside this capsule. Check the owner's reply before attributing a
-cause. No changes to the host repositories.
+Check for host evidence on the third checkout. The incorrect ignore
+advice is fixed. The host cause is open. Do not infer a format mismatch
+from Git's wording alone.
 
 Verify whether the owner merged [#111](https://github.com/mycodespace-ai/devcapsule/pull/111)
 into release-0.3.1 and whether component-catalog delivered the JDK. After
 integration, check mixed-source wrap on the downloaded release candidate.
 Verify the showcase when the provider is available. Confirm the guided
 migration entry point with the owner before changing it.
+
+## 2026-12-14 — Git registration diagnostics
+
+The owner reported a valid checkout that the wrapper's Git could not
+stage. Mixed object formats reproduced the refusal on Git 2.43.0.
+The owner requested the full command and error output. Wrap prints
+the quoted command, retains multiline output, withholds credentials
+and only recommends checking ignore rules when Git confirms an exclusion.
+The reporting [bug](../../bugs/devcapsule/2026-12-14-wrap-git-add-diagnostics.md)
+is closed.
+
+Claude Fable 5.2 in Claude Code separated the decision from Git output
+and added missing clone-destination tests at d8654b11. Round 1 reconciled
+that work with full diagnostics at a5c720a2. Both pairs passed 96 focused
+unit and 109 integration cases. Accepted [#114](https://github.com/mycodespace-ai/devcapsule/pull/114)
+and merged it into #111 at b81e7bf9. Covered additional credential
+prefixes at 209613b7. The final run passed 100 focused tests and 109
+integration cases. Full build passed with 4100 Python passes, one expected
+failure, one unexpected pass and 511 web console passes. Replayed a quoted
+command with a space and apostrophe in the path and recovered every line.
+Removed the temporary review checkout and branch.
 
 ## 2026-12-14 — CLI grammar and wrap
 
@@ -300,6 +319,10 @@ website pin in the reviewer checkout until the mapping ships.
 ## Open Threads
 
 - Awaiting the owner on #111. No automatic release merge.
+- #114 left the actual host refusal open. Check Git versions, object
+  formats, ref storage and the unabridged error. Host data was unavailable
+  in this capsule. No remote format probe for URLs or automatic conversion.
+  The three directory names deliberately replay the owner's report.
 - #113 follow-ups for consideration include validating answer names and
   values before registration, including an empty justification, and
   improving the layout of help for long options. The owner chose named
