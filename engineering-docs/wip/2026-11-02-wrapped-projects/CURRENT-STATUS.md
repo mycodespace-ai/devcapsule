@@ -130,18 +130,44 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Finish the follow-up review of the wrap grammar. The owner reproduced
-a missing DIR_OR_URL with two authorizations and three checkouts and
-requested the shared syntax object and generated drawing. With java,
-Eclipse and both grants the rebuilt CLI wrapped all three interactively.
-The catalog rejects jdk before registration. A separate maintenance
-issue covers overlapping derivations in the older config grammar.
+Complete round 2 on [#113](https://github.com/mycodespace-ai/devcapsule/pull/113).
+Check the partner's diff and evidence. Repeat the full gate on the
+combined branch. Notify maintenance about the overlap fix.
 
 Verify whether the owner merged [#111](https://github.com/mycodespace-ai/devcapsule/pull/111)
 into release-0.3.1 and whether component-catalog delivered the JDK. After
 integration, check mixed-source wrap on the downloaded release candidate.
 Verify the showcase when the provider is available. Confirm the guided
 migration entry point with the owner before changing it.
+
+## 2026-12-14 — CLI grammar and wrap
+
+The owner reproduced a missing DIR_OR_URL with two authorizations and
+three checkouts. Wrap now uses the shared grammar and generated drawing.
+The owner requires unordered EBNF. The parser rejects a second complete
+reading. Both diagram checks validate their grammars, including advanced
+config, and report a concrete witness and both readings on overlap.
+Validation expands finite choices and walks positional suffix pairs
+until they repeat, so it has no list length cutoff. The multiword
+`env` prefix is reserved in require, offer and drop. The maintenance
+bug record remains in the owner's separate release checkout.
+
+Claude Fable 5.2 reproduced a lost directory between grants on #113 at
+5d10bb05. The owner's named `--justify` supersedes the proposed refusal
+of bare words after a reason. Keep all source words. The implementor
+reconciled #113 at aba089d3, retaining terminal isolation and coverage
+for help and diagrams. The implementor passed 282 focused tests, 193
+integration tests and the full local gate at 5a2b6e44. A disposable
+wrapper with java, Eclipse, both grants and an explicit reason recorded
+all three sources with the packaged CLI. The catalog rejects jdk before
+registration.
+
+Round 1 at 1215a39b separated catalog checks from the entry layer and
+covered grants between sources. Fable compared 4,594 lines. All 112
+differences were the intended early refusal of --unverified on environment
+declarations. The implementor reproduced a misleading missing-answer
+remedy and late failure on mixed or versioned none. Round 2 requests
+corrections to both.
 
 ## 2026-12-14 — Multi-source wrap
 
@@ -280,6 +306,8 @@ website pin in the reviewer checkout until the mapping ships.
 
 ## Document Index
 
+- [Review round 2 on missing answers and first initialization](evidence/2026-12-14-wrap-grammar-round-2.md).
+- [Review round 1 on unordered alternatives and named reasons](evidence/2026-12-14-wrap-grammar-round-1.md).
 - [Wrap grammar review](evidence/2026-12-14-wrap-grammar-review.md).
 
 - [Review round 1 on URL credentials](evidence/2026-12-14-wrap-sources-round-1.md).
