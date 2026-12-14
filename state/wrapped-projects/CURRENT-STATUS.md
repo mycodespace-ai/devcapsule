@@ -4,7 +4,7 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: active 2026-12-14. Reviewing the grammar follow-up for #111 on release-0.3.1.
+State: paused 2026-12-14. Pair Review complete. Owner to merge #111 into release-0.3.1.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -130,10 +130,6 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Complete round 2 on [#113](https://github.com/mycodespace-ai/devcapsule/pull/113).
-Check the partner's diff and evidence. Repeat the full gate on the
-combined branch. Notify maintenance about the overlap fix.
-
 Verify whether the owner merged [#111](https://github.com/mycodespace-ai/devcapsule/pull/111)
 into release-0.3.1 and whether component-catalog delivered the JDK. After
 integration, check mixed-source wrap on the downloaded release candidate.
@@ -166,8 +162,23 @@ Round 1 at 1215a39b separated catalog checks from the entry layer and
 covered grants between sources. Fable compared 4,594 lines. All 112
 differences were the intended early refusal of --unverified on environment
 declarations. The implementor reproduced a misleading missing-answer
-remedy and late failure on mixed or versioned none. Round 2 requests
-corrections to both.
+remedy and late failure on mixed or versioned none. Round 2 at fbd0faca corrected both. Initialization takes the reason
+syntax from the wrap grammar for its remedy. Direct init retains its own
+spelling. Only a sole unversioned none on first initialization bypasses
+the catalog. The implementor passed 297 focused tests and 104 integration
+tests before merging [#113](https://github.com/mycodespace-ai/devcapsule/pull/113)
+at b636fd4c. Both assessments and acceptance are on that PR.
+
+After aligning a continuation at ceb89d99 the full local gate passed with
+4083 Python passes, one expected failure, one unexpected pass and 511
+console passes. Both diagram checks, type checks, conventions, 250 content
+pages and the executable smoke passed. Repeated the 297 focused and 202
+integration tests on the combined branch. The PEX recorded the three
+sources, both grants, Eclipse and the browser reason in disposable
+fixtures. Confirmed the missing-answer remedy and no registrations for
+jdk, mixed none and versioned none. Sent the verification request to
+maintenance on coordination at c6b097805435. The temporary review checkout
+and branch are gone.
 
 ## 2026-12-14 — Multi-source wrap
 
@@ -283,6 +294,11 @@ website pin in the reviewer checkout until the mapping ships.
 ## Open Threads
 
 - Awaiting the owner on #111. No automatic release merge.
+- #113 follow-ups for consideration include validating answer names and
+  values before registration, including an empty justification, and
+  improving the layout of help for long options. The owner chose named
+  reasons in wrap. Bare words, including URL-shaped ones, are sources.
+  Direct init retains its own syntax. No automatic change to other commands.
 - #112 follow-ups to consider separately include clearing a saved fork
   upstream, distinguishing colon-bearing directory names, moving remaining
   Git probes out of the planner and adding uniform retry advice to existing
