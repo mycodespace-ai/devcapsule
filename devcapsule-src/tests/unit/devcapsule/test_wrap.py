@@ -1,11 +1,12 @@
 """Naming and guidance contracts independent of the Git executable."""
+import subprocess
 from typing import Any, Callable, Mapping
 
 import pytest
 
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.sources import WrappedSource, WrappedSources
-from devcapsule.wrap import carries_credential, check_tools, render_agents, render_readme, repository_name, shareable_origin
+from devcapsule.wrap import carries_credential, check_tools, git_failure, render_agents, render_readme, repository_name, shareable_origin
 
 
 @pytest.mark.parametrize("url, name", [
@@ -183,3 +184,29 @@ def test_none_is_an_unknown_tool_on_an_initialized_wrapper(spelling: str) -> Non
     """Extending a wrapper has no reading of none, so the catalog refuses it with the other unknown names."""
     with pytest.raises(ProjectConfigurationError, match=f"unknown tool '{spelling}'"):
         check_tools((spelling,), (), _two_tool_catalog, initialized=True)
+
+
+def test_git_failure_keeps_the_quoted_command_and_all_output() -> None:
+    """A path containing spaces stays one argument and the diagnostic extends past twenty lines."""
+    args = ["git", "-C", "/my wrapper", "add", "--dry-run", "--", "one room"]
+    lines = "\n".join(f"  diagnostic {i}" for i in range(35))
+    failure = subprocess.CompletedProcess(args, 128, stdout="extra context\n", stderr=f"error\n\n{lines}\n")
+    assert git_failure(failure) == (
+        "This command: git -C '/my wrapper' add --dry-run -- 'one room'\n"
+        f"Failed with:\nerror\n\n{lines}\nextra context"
+    )
+
+
+def test_git_failure_redacts_credentials_in_the_command_and_diagnostic() -> None:
+    """A URL rewritten by Git can differ from the one on the command line."""
+    args = ["git", "submodule", "add", "--", "https://example.test/one?token=first-secret", "one"]
+    failure = subprocess.CompletedProcess(args, 1, stderr="fatal: 'https://name:some'second-secret@example.test/one'\nlast line")
+    result = git_failure(failure)
+    assert "first-secret" not in result and "second-secret" not in result
+    assert result.startswith("This command: git submodule add -- ") and result.endswith("\nlast line")
+
+
+def test_git_failure_without_output_reports_exit_status() -> None:
+    """An empty error stream still leaves the user a command and a reason for failure."""
+    failure = subprocess.CompletedProcess(["git", "status"], 128, "", "")
+    assert git_failure(failure) == "This command: git status\nFailed with:\nGit exited with status 128 without output."

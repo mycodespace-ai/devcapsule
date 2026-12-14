@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import shlex
 import subprocess
 from typing import Any, Callable, Mapping, Sequence, TextIO
 
@@ -27,7 +28,7 @@ from devcapsule.configuration.storage import load_toml
 from devcapsule.configuration.wrap_grammar import WRAP
 
 __all__ = ["repository_name", "shareable_origin", "carries_credential", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER",
-           "render_agents", "render_readme", "check_tools"]
+           "render_agents", "render_readme", "check_tools", "git_failure"]
 
 # The first line of every file wrap writes: the one it may rewrite.
 GUIDANCE_MARKER = "<!-- Written by `devcapsule project wrap`; regenerated on every wrap. Keep your own notes in another file. -->"
@@ -129,7 +130,9 @@ def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, ou
 def _require_repository_root(root: Path) -> None:
     completed = _git(root, "rev-parse", "--show-toplevel", check=False)
     if completed.returncode != 0:
-        raise ProjectConfigurationError(f"{root} is not a Git repository; 'git init' there first, then wrap.")
+        raise ProjectConfigurationError(
+            f"{git_failure(completed)}\n\n{root} is not a Git repository; 'git init' there first, then wrap."
+        )
     top = Path(completed.stdout.strip()).resolve()
     if top != root:
         raise ProjectConfigurationError(f"Wrap at the repository's top level, {top}, where the manifest lives; {root} is inside it.")
@@ -274,24 +277,29 @@ def _check_add(root: Path, source: _Source) -> None:
     if not result.returncode:
         return
 
-    # A child can resolve HEAD even when the parent cannot encode that commit as a gitlink.
+    # Report the original command even when an explanatory probe fails.
+    advice = _add_advice(root, source)
+    raise ProjectConfigurationError(
+        f"{git_failure(result)}\n\nGit cannot add {path} to the wrapper. {advice}Nothing was registered."
+    )
+
+
+def _add_advice(root: Path, source: _Source) -> str:
+    """Only give specific advice when Git confirms the cause."""
+    path = source.path
     if source.local:
-        outer = git(root, "rev-parse", "--show-object-format").strip()
-        inner = git(root / path, "rev-parse", "--show-object-format").strip()
-        if inner != outer:
-            raise ProjectConfigurationError(
-                f"{path} uses {inner} but the wrapper uses {outer}. Git cannot store that commit as a submodule pin. "
-                "Use a wrapper with the same Git object format as its sources. "
-                "Keep sources with different formats in separate wrappers. Nothing was registered."
-            )
-    detail = (result.stderr.strip().splitlines() or ["no reason given"])[0].rstrip(":. ")
+        # A child can resolve HEAD even when the parent cannot encode that commit as a gitlink.
+        outer = _git(root, "rev-parse", "--show-object-format", check=False)
+        inner = _git(root / path, "rev-parse", "--show-object-format", check=False)
+        if not (inner.returncode or outer.returncode) and inner.stdout != outer.stdout:
+            return (f"{path} uses {inner.stdout.strip()} but the wrapper uses {outer.stdout.strip()}. "
+                    "Git cannot store that commit as a submodule pin. "
+                    "Keep sources with different Git object formats in separate wrappers. ")
     if _git(root, "check-ignore", "--quiet", "--", path, check=False).returncode == 0:
-        advice = "Check the wrapper's ignore rules. "
-    elif source.local:
-        advice = f"HEAD resolved inside {path}, but the wrapper could not stage it. "
-    else:
-        advice = ""
-    raise ProjectConfigurationError(f"Git cannot add {path} to the wrapper ({detail}). {advice}Nothing was registered.")
+        return "Check the wrapper's ignore rules. "
+    if source.local:
+        return f"HEAD resolved inside {path}, but the wrapper could not stage it. "
+    return ""
 
 
 def _operand(root: Path, value: str, override: str | None) -> tuple[str, str | None]:
@@ -387,16 +395,9 @@ def _add_submodule(root: Path, source: _Source) -> str:
     if source.registered:
         secret = carries_credential(url)
         if not (root / path / ".git").exists():
-            try:
-                _git(root, "submodule", "update", "--init", "--", path)
-            except ProjectConfigurationError as exc:
-                if not secret:
-                    raise
-                # Git can repeat the address in its own message.
-                raise ProjectConfigurationError(
-                    f"git submodule update failed for {path}. Its address in .gitmodules carries a credential, so Git's "
-                    "output is withheld. Replace it with a shareable address, then rerun wrap."
-                ) from None
+            update = _git(root, "submodule", "update", "--init", "--", path, check=False)
+            if update.returncode:
+                raise ProjectConfigurationError(git_failure(update, withhold_output=secret))
         if secret:
             return (f"Kept the submodule {path}. Its address in .gitmodules carries a credential and is not shown. "
                     "Replace it with a shareable address before committing.")
@@ -405,17 +406,32 @@ def _add_submodule(root: Path, source: _Source) -> str:
         _git(root, "submodule", "add", "--", url, path)
     except ProjectConfigurationError as exc:
         raise ProjectConfigurationError(
-            f"{exc}. Git may have left a partial submodule at {path}. No files were removed. "
+            f"{exc}\n\nGit may have left a partial submodule at {path}. No files were removed. "
             "Earlier submodules remain. Inspect the path, .gitmodules and Git's modules directory, then rerun wrap."
         ) from exc
     action = "Registered the existing checkout" if source.local else "Added the submodule"
     return f"{action} {path} from {url}."
 
 
+def git_failure(result: subprocess.CompletedProcess[str], *, withhold_output: bool = False) -> str:
+    """Show the reproducible Git invocation and its diagnostic, preserving multiline output."""
+    command = shlex.join(_shown(arg) for arg in result.args)
+    if withhold_output:
+        detail = ("Git's output is withheld because the address in .gitmodules carries a credential. "
+                  "Replace it with a shareable address, then rerun wrap.")
+    else:
+        streams = [stream.rstrip("\n") for stream in (result.stderr, result.stdout) if stream]
+        detail = "\n".join(streams) or f"Git exited with status {result.returncode} without output."
+        # Git can quote an address from a config rewrite even for a clean command line.
+        address = r"""(?<![\w+.-])(?:[a-zA-Z][\w+.-]*://|[^\s'"/:@]+:[^\s'"/:@]+@)\S+"""
+        detail = re.sub(address, lambda match: _shown(match.group()), detail)
+    return f"This command: {command}\nFailed with:\n{detail}"
+
+
 def _git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    completed = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
+    completed = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, errors="replace")
     if check and completed.returncode != 0:
-        raise ProjectConfigurationError(f"git {' '.join(args)} failed: {completed.stderr.strip() or completed.stdout.strip()}")
+        raise ProjectConfigurationError(git_failure(completed))
     return completed
 
 
