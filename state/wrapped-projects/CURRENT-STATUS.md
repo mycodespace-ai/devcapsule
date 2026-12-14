@@ -4,7 +4,7 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: paused 2026-12-14. Pair Review complete. Owner to merge #111 into release-0.3.1.
+State: active 2026-12-14. Reviewing Git registration diagnostics on #111.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -129,6 +129,12 @@ The owner added Gradle as a component the same day (amendment 10): a `gradle` ca
 Gradle and the terminal.
 
 ## Next Resumable Task
+
+Finish the review of Git registration diagnostics on #111. The owner
+encountered a third checkout with a verified HEAD that Git would not
+stage. A mixed-format fixture reproduced the error. The host checkout
+is outside this capsule. Check the owner's reply before attributing a
+cause. No changes to the host repositories.
 
 Verify whether the owner merged [#111](https://github.com/mycodespace-ai/devcapsule/pull/111)
 into release-0.3.1 and whether component-catalog delivered the JDK. After
@@ -322,6 +328,7 @@ website pin in the reviewer checkout until the mapping ships.
 
 ## Document Index
 
+- [Git refusal diagnostics review](evidence/2026-12-14-wrap-git-add-review.md).
 - [Review round 2 on missing answers and first initialization](evidence/2026-12-14-wrap-grammar-round-2.md).
 - [Review round 1 on unordered alternatives and named reasons](evidence/2026-12-14-wrap-grammar-round-1.md).
 - [Wrap grammar review](evidence/2026-12-14-wrap-grammar-review.md).
