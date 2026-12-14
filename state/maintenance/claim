@@ -1,0 +1,5 @@
+who: Costin Cozianu
+branch: ws-maintenance/ubuntu-snapshot
+slice: Restore checksum-pinned Ubuntu package downloads on HTTP 404 in 0.3.1
+since: 2026-12-14T16:26:17+00:00
+expires: 2026-12-15T04:26:17+00:00
