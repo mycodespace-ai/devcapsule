@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active 2026-11-30; fast-forwarded `ws-component-catalog/version-upgrades` to `origin/release-0.3.1` (`7ba21368`, after PR #78 and RC4 merged), re-checked all 14 catalog components on `linux-amd64`, and upgraded `antigravity-cli` (`1.5.17` → `1.5.20`, matrix `embedded-37`) targeting `release-0.3.1`; `gh` and `gcloud` queued next
+State: active 2026-12-14; implemented `gcloud` (Google Cloud CLI `595.0.0`, matrix `embedded-38`) on `ws-component-catalog/gcloud` off `origin/release-0.3.1` (`a1aedaf8`) with offline Docker smoke on `linux-amd64`, pinned `linux-arm64` archive, rapid-channel freshness probe, isolated `CLOUDSDK_CONFIG` slot, and optional `CLOUDSDK_AUTH_ACCESS_TOKEN` binding; ready for PR into `release-0.3.1`; `gh` queued next for 0.3.1 and IDE localization queued for the first release after 0.3.1
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-component-catalog/version-upgrades` from `origin/release-0.3.1` (`7ba21368`). Previous `ws-component-catalog/rc4-sdk-links` integrated through PR #78 and `ws-component-catalog/version-upgrades` slice through PR #74.
+Branch association: `ws-component-catalog/gcloud` from `origin/release-0.3.1` (`a1aedaf8`). Previous `ws-component-catalog/version-upgrades` integrated through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
 
 Integration target: `release-0.3.1`
 
@@ -34,6 +34,13 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+- 2026-12-14. Implemented `gcloud` (Google Cloud CLI `595.0.0`, Apache-2.0) on `ws-component-catalog/gcloud` forked from `origin/release-0.3.1` (`a1aedaf8`), advancing the embedded matrix to `embedded-38` (commit `e86d48b8`):
+  - **Artifacts and materialization:** Pinned official `dl.google.com` archives for `linux-amd64` (`74261a12…`) and `linux-arm64` (`3b18e617…`) in `devcapsule/components/gcloud_pin.py`. Added `GcloudComponent` (`devcapsule/components/gcloud.py`) with offline contribution-stage unpacking (`gcloud-archive-v1`) exporting `/opt/gcloud`, adding `/opt/gcloud/bin` to `PATH`, and setting `CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK=1`. Kept `gcloud` strictly separate from the unselected Gemini CLI.
+  - **Persistence and auth boundary (`R-PRODUCT-002`, `R-SCOPE-001`):** Host `~/.config/gcloud` and host ADC files are never mounted by default. Configuration and interactive credentials live in checkout-scoped mode `0700` state slot `gcloud/config` at `/home/devcapsule/.gcloud`, exposed through `CLOUDSDK_CONFIG`. Declared optional secret binding `gcloud/access-token` (`CLOUDSDK_AUTH_ACCESS_TOKEN`).
+  - **Freshness probe:** Added `GcloudDiscovery` (`devcapsule/components/gcloud_discovery.py`) reading `https://dl.google.com/dl/cloudsdk/channels/rapid/components-2.json` via a caller-supplied reader, plus the baseline entry in `component-status/policy-v1.json`.
+  - **Catalog, locks, tests, and docs:** Wired `gcloud` into `components/catalog.py`, `profiles.py` (`CAPABILITY_DESCRIPTIONS`), and `resolution_matrix.py` (`embedded-38`, verified `linux-amd64` edge, unverified `linux-arm64` pin until native arm64 smoke runs). Regenerated all 12 golden locks. Added unit tests (`test_gcloud.py`, `test_gcloud_discovery.py`, `test_materialization.py`), integration and Docker smoke tests (`test_gcloud_component.py`, `test_resolution_matrix.py`, `test_all_components_instantiation.py`), and user docs (`docs/configuration/capabilities.md`, `docs/updates/component-freshness.md`).
+  - **Intake acknowledged:** Took and acknowledged `2026-12-13-project-management-localize-ide-additions.md` (make adding a selectable IDE a local change, using PR #62 to identify duplicated lists and wiring). Kept it out of `0.3.1` and placed it in the successor backlog for the first release after `0.3.1`.
 
 - 2026-11-30. Fast-forwarded `ws-component-catalog/version-upgrades` to `origin/release-0.3.1` (`7ba21368`, after PR #78 merged into `release-0.3.1` at `b32ab2fa` / `v0.3.1-rc4` and propagated to `main` via PR #77 at `86008370`). Re-checked all 14 catalog components against live upstream discovery channels for `release-0.3.1` (`embedded-36` → `embedded-37`):
   - **1 component upgraded on `linux-amd64`:**
@@ -301,11 +308,19 @@ No release or website publishing.
 
 ## Planned Next Step
 
-1. Open and merge the `ws-component-catalog/version-upgrades` → `release-0.3.1` pull request for the `linux-amd64` catalog refresh (`embedded-37`, `antigravity-cli` `1.5.20`), or continue directly with `gh` and `gcloud` on this branch per owner direction.
-2. Implement `gh` (GitHub CLI) and `gcloud` (Google Cloud CLI) as available optional components targeting `release-0.3.1`.
-3. Existing rollback, pin recovery, and proposal-export questions remain in Open Threads.
+1. Owner reviews and merges `ws-component-catalog/gcloud` into `release-0.3.1` (PR for `gcloud` `595.0.0`, matrix `embedded-38`).
+2. Implement `gh` (GitHub CLI) as an available optional component targeting `release-0.3.1` (if still scheduled for 0.3.1).
+3. First release after `0.3.1`: localize selectable IDE additions (`2026-12-13-project-management-localize-ide-additions.md`, using Xfce Terminal PR #62 to remove duplicated lists and wiring).
+4. Existing rollback, pin recovery, and proposal-export questions remain in Open Threads.
 
 ## Validation And External State
+
+- `gcloud` `595.0.0` (`ws-component-catalog/gcloud`, 2026-12-14):
+  - **Live Docker smoke (`linux-amd64`):** `tests/integration/test_gcloud_component.py::test_gcloud_materializes_offline_and_runs_isolated_as_non_root` built the contribution stage offline (`network=none`) on the pinned `recipe-11` base, verified `Google Cloud SDK 595.0.0`, ran as `uid/gid 1000:1000`, verified `gcloud config set project` wrote to `CLOUDSDK_CONFIG` without creating `~/.config/gcloud`, and removed `/opt/gcloud/.build` and scratch image.
+  - **Live freshness probe:** `GcloudComponent().discovery_channel().check(...)` queried `https://dl.google.com/dl/cloudsdk/channels/rapid/components-2.json` for `linux-amd64` and `linux-arm64`; reported `595.0.0` current (`available`, no candidates) and offered `595.0.0` for `590.0.0`.
+  - **Automated checks:** `mypy` passed (412 files, 0 issues); `validate_unittests_follow_conventions.py` passed (0 breaches; 110 convention files); `config_syntax_diagram.py --check` passed; unit suite passed **3,919** tests (1 pre-existing legacy failure in `tests/test_recursive_host.py::test_staging_cleans_up_after_preparation_failure` caused by running as `uid=0` inside this rootless capsule, where `chmod 0o500` does not raise `PermissionError`); advisory diff coverage **100%** on changed lines and **100%** line/branch coverage on `gcloud.py`, `gcloud_discovery.py`, and `gcloud_pin.py`; `nox -r -s smoke`, `docs-contract` (website submodule uninitialized), `webconsole` (511 passed), `pex` (44s), and offline `tests/integration/` (**643 passed, 28 skipped**) all passed.
+  - **Not validated:** Native `linux-arm64` runtime smoke (pin stays unverified on `linux-arm64`), and full live all-components IDE container launch (`test_all_components_instantiation.py::test_all_supported_components_instantiate_live_capsule`).
+  - **External/local state:** Temporary `/opt/devcapsule-gate/gcloud-probe` removed; verified amd64 archive cached under `/opt/devcapsule-gate/gcloud-cache`; local `devcapsule-src/.venv` created; PyCharm edits to `.idea/modules.xml` and `.idea/project.iml` remain uncommitted and outside Git.
 
 - The rebased `v0.3.1-local-linux-x86_64` executable passed the amd64 browser
   smoke on the published base: two independent tab shells in the checkout,
