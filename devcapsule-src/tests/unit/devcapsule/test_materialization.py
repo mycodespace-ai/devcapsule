@@ -16,6 +16,7 @@ import pytest
 from devcapsule.compat import CliError
 from devcapsule.components import LockedArtifactDeclaration
 from devcapsule.components.gcloud import GcloudComponent
+from devcapsule.components.gh import GhComponent
 from devcapsule.components.graphviz import GraphvizComponent
 from devcapsule.images.build import ExecStep, ImageBuildSpec
 from devcapsule.materialization import (
@@ -841,6 +842,69 @@ def test_gcloud_contribution_stages_verified_archive_and_exports_only_opt_gcloud
     assert stage.exports == ("/opt/gcloud",)
     assert ("PATH", "/opt/gcloud/bin:${PATH}") in plan.env
     assert ("CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK", "1") in plan.env
+
+
+def test_gh_contribution_stages_verified_archive_and_exports_only_opt_gh(tmp_path: Path) -> None:
+    """GitHub CLI stages its pinned archive under /opt/gh/.build, runs its unpack recipe, and exports only /opt/gh."""
+    pycharm_source = tmp_path / "pycharm.tar.gz"
+    pycharm_spec = artifact(pycharm_source, hashlib.sha256(fixture_archive(pycharm_source)).hexdigest())
+    archive_bytes = b"gh-archive-fixture"
+    archive_path = tmp_path / "gh.tar.gz"
+    archive_path.write_bytes(archive_bytes)
+    gh = GhComponent().locked_artifacts(
+        {
+            "version": "2.107.0",
+            "platform": "linux-amd64",
+            "delivery-policy": "local-materialization",
+            "build-recipe": "gh-archive-v1",
+            "url": archive_path.as_uri().replace("file://", "https://example.test/"),
+            "sha256": hashlib.sha256(archive_bytes).hexdigest(),
+        },
+        "linux-amd64",
+    )
+    gh_local = (
+        LockedArtifactDeclaration(
+            component_id=gh[0].component_id,
+            version=gh[0].version,
+            url=archive_path.as_uri(),
+            sha256=gh[0].sha256,
+            destination=gh[0].destination,
+            artifact_format=gh[0].artifact_format,
+            permissions=gh[0].permissions,
+            environment=gh[0].environment,
+        ),
+    )
+    recipe = GhComponent().build_recipe("2.107.0", "linux-amd64")
+    plans = []
+    staged: dict[str, bytes] = {}
+    built: dict[str, ImageDetails] = {}
+
+    def build(build_spec: ImageBuildSpec) -> None:
+        plan = build_spec.build_plan()
+        plans.append(plan)
+        for stage in plan.stages:
+            for group in stage.plan.file_groups:
+                staged.update({item.destination: item.source.read_bytes() for item in group})
+        built[plan.image] = image_details(plan.image, dict(plan.labels))
+
+    ensure_materialized_surface(
+        base_reference="base:debug",
+        base_identity="sha256:base",
+        platform="linux-amd64",
+        artifact=pycharm_spec,
+        ancillary_artifacts=gh_local,
+        cache_root=tmp_path / "cache",
+        inspect_image=built.get,
+        build=build,
+    )
+
+    plan, = plans
+    stage, = (item for item in plan.stages if item.name == "gh")
+    assert staged == {"/opt/gh/.build/gh.tar.gz": archive_bytes}
+    assert stage.plan.exec_steps == tuple(ExecStep(command) for command in recipe.commands)
+    assert stage.exports == ("/opt/gh",)
+    assert ("PATH", "/opt/gh/bin:${PATH}") in plan.env
+    assert ("GH_NO_UPDATE_NOTIFIER", "1") in plan.env
 
 
 def test_deb_surface_installs_the_pinned_main_package_and_dependency_together(tmp_path: Path) -> None:
