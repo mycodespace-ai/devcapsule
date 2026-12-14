@@ -158,17 +158,24 @@ def test_a_tool_the_catalog_does_not_know_is_refused(require: tuple[str, ...], s
 
 
 @pytest.mark.parametrize("spelling", ["none", "None"])
-def test_none_requires_nothing_only_before_initialization(spelling: str) -> None:
-    """The first initialization reads none as no requirement; the catalog is asked about the other names only."""
+def test_none_alone_requires_nothing_before_initialization(spelling: str) -> None:
+    """The first initialization reads a sole none as no requirement; the catalog is asked about the selected tools only."""
     asked: list[str] = []
 
     def catalog(name: str) -> str:
         asked.append(name)
         return _two_tool_catalog(name)
 
-    check_tools((spelling, "java>=17"), ("node",), catalog, initialized=False)
+    check_tools((spelling,), ("node",), catalog, initialized=False)
 
-    assert asked == ["java", "node"]
+    assert asked == ["node"]
+
+
+@pytest.mark.parametrize("require", [("none", "java"), ("java", "none"), ("none>=17",)])
+def test_none_beside_a_tool_or_with_a_minimum_is_an_unknown_tool_before_initialization(require: tuple[str, ...]) -> None:
+    """Only none by itself and without a minimum means no requirement; any other use is asked of the catalog."""
+    with pytest.raises(ProjectConfigurationError, match="unknown tool 'none'"):
+        check_tools(require, (), _two_tool_catalog, initialized=False)
 
 
 @pytest.mark.parametrize("spelling", ["none", "None"])

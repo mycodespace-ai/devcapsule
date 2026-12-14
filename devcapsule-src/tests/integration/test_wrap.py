@@ -641,3 +641,62 @@ def test_unknown_requirement_on_an_initialized_wrapper_registers_nothing(tmp_pat
     assert result.returncode != 0 and repr(tool) in result.stderr
     assert git(root, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$").split()[1::2] == ["one"]
     assert git(root, "status", "--porcelain") == before + "\n?? second/"
+
+
+def _cli(root: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    """The real command line at ``root`` without a terminal, so initialization reports what it cannot ask."""
+    return subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), *arguments],
+                          text=True, capture_output=True, stdin=subprocess.DEVNULL)
+
+
+def test_wrap_reports_a_missing_reason_in_its_own_spelling(tmp_path: Path) -> None:
+    """The remedy for a recommendation without a reason is the --justify form that wrap's grammar reads."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    result = _cli(root, "wrap", "--creator", "https://example.test", "--require", "java", "--ide", "eclipse",
+                  "--authorize", "base-image", "default", "--authorize", "host-browser", "true", "one")
+    assert result.returncode != 0
+    assert 'host-browser (justification): --authorize host-browser true --justify "JUSTIFICATION"' in result.stderr
+    assert result.stderr.count("--justify") == 1
+
+
+def test_wrap_gives_no_reason_advice_for_another_missing_answer(tmp_path: Path) -> None:
+    """A failure that is not a missing reason names its own remedy and never the reason syntax."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    result = _cli(root, "wrap", "--creator", "https://example.test", "--require", "java", "--ide", "eclipse", "one")
+    assert result.returncode != 0 and "base-image: --authorize base-image" in result.stderr
+    assert "--justify" not in result.stderr and "JUSTIFICATION" not in result.stderr
+
+
+def test_direct_init_keeps_its_positional_reason_spelling(tmp_path: Path) -> None:
+    """Init reads the reason as the third word of --authorize and reports a missing one that way."""
+    root = wrapper(tmp_path)
+    result = _cli(root, "init", "--creator", "https://example.test", "--require", "java", "--ide", "eclipse",
+                  "--authorize", "base-image", "default", "--authorize", "host-browser", "true")
+    assert result.returncode != 0
+    assert 'host-browser (justification): --authorize host-browser true "JUSTIFICATION"' in result.stderr
+    assert "--justify" not in result.stderr
+
+
+@pytest.mark.parametrize("require", [["--require", "none", "--require", "java"], ["--require", "none>=17"]])
+def test_none_beside_a_tool_or_with_a_minimum_registers_nothing_on_a_first_wrap(tmp_path: Path, require: list[str]) -> None:
+    """Only a sole none without a minimum means no requirement; any other use is refused before Git changes."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    result = _cli(root, "wrap", "--creator", "https://example.test", "--ide", "eclipse",
+                  "--authorize", "base-image", "default", *require, "one")
+    assert result.returncode != 0 and "'none'" in result.stderr
+    assert not (root / ".gitmodules").exists() and not git(root, "ls-files")
+    assert not (root / ".devcapsule").exists()
+
+
+def test_first_wrap_with_a_sole_none_initializes_without_tools(tmp_path: Path) -> None:
+    """A first wrap that requires none registers its source and declares no required tool."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    result = _cli(root, "wrap", "--creator", "https://example.test", "--ide", "eclipse",
+                  "--authorize", "base-image", "default", "--require", "none", "one")
+    assert result.returncode == 0, result.stderr
+    manifest = load_toml(root / ".devcapsule/devcapsule.toml")
+    assert manifest["capabilities"]["required"] == [] and set(manifest["sources"]) == {"one"}
