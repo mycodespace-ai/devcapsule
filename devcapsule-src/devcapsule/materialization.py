@@ -365,7 +365,9 @@ _UBUNTU_POOL = re.compile(
 )
 
 
-def open_artifact(spec: ArtifactSpec, opener: Callable[[str], BinaryIO]) -> BinaryIO:
+def open_artifact(
+    spec: ArtifactSpec, opener: Callable[[str], BinaryIO], *, report: Callable[[str], None] | None = None,
+) -> BinaryIO:
     """Open the locked URL first. Only a missing Ubuntu package gets a snapshot retry.
 
     A snapshot serves the same pool path for both Ubuntu archive hosts.
@@ -383,6 +385,8 @@ def open_artifact(spec: ArtifactSpec, opener: Callable[[str], BinaryIO]) -> Bina
 
     for stamp in _UBUNTU_SNAPSHOTS:
         url = f"https://snapshot.ubuntu.com/ubuntu/{stamp}/{package[1]}"
+        if report is not None:
+            report(f"HTTP 404. Trying Ubuntu snapshot {stamp}")
         try:
             return opener(url)
         except URLError as error:
@@ -395,7 +399,9 @@ def open_artifact(spec: ArtifactSpec, opener: Callable[[str], BinaryIO]) -> Bina
     raise ArtifactUnavailable(spec.url, "\n".join(attempts))
 
 
-def acquire_artifact(spec: ArtifactSpec, root: Path) -> Acquisition:
+def acquire_artifact(
+    spec: ArtifactSpec, root: Path, *, report: Callable[[str], None] | None = None,
+) -> Acquisition:
     algorithm = "sha256"
     expected = spec.sha256
     if not expected and spec.integrity is not None:
@@ -411,8 +417,10 @@ def acquire_artifact(spec: ArtifactSpec, root: Path) -> Acquisition:
         expected = _validated_sha256(expected, "Artifact SHA-256")
     destination = root / "artifacts" / algorithm / expected
     lock = root / "locks" / "artifacts" / f"{expected}.lock"
-    with _exclusive_lock(lock):
+    with _exclusive_lock(lock, report):
         if destination.is_file():
+            if report is not None:
+                report("Verifying cached file")
             if _file_digest(destination, algorithm) == expected:
                 return Acquisition(destination, False)
             destination.unlink()
@@ -425,10 +433,16 @@ def acquire_artifact(spec: ArtifactSpec, root: Path) -> Acquisition:
                 prefix=f".{destination.name}.", suffix=".download", dir=destination.parent, delete=False
             ) as output:
                 temporary_path = Path(output.name)
-                with open_artifact(spec, urlopen) as response:
+                if report is not None:
+                    report("Downloading")
+                with open_artifact(spec, urlopen, report=report) as response:
+                    next_update = 64
                     while chunk := response.read(1024 * 1024):
                         digest.update(chunk)
                         output.write(chunk)
+                        if report is not None and output.tell() >= next_update * 1024 * 1024:
+                            report(f"Downloading ({next_update} MiB received)")
+                            next_update += 64
             actual = digest.hexdigest()
             if actual != expected:
                 raise CliError(f"Artifact digest mismatch: expected {expected}, received {actual}.")
@@ -875,7 +889,7 @@ def ensure_materialized_surface(
     image = canonical_image_name(descriptor, component_id)
     identity = formation_identity(descriptor)
     say = report or (lambda _message: None)
-    with _exclusive_lock(cache_root / "locks" / "materializations" / f"{identity}.lock"):
+    with _exclusive_lock(cache_root / "locks" / "materializations" / f"{identity}.lock", report):
         existing = inspect_image(image)
         if existing is not None:
             _verify_materialized_labels(existing, descriptor=descriptor, canonical_name=image)
@@ -919,17 +933,30 @@ def ensure_materialized_surface(
                 "and builds it; nothing was downloaded or built now."
             )
         _explain_materialization(say, descriptor, image, component_id, list_formations)
-        acquisition = acquire_artifact(artifact, cache_root)
+        total = 1 + len(ancillary_artifacts)
+
+        def obtain(index: int, component: str, spec: ArtifactSpec) -> Acquisition:
+            # Only show filenames for recognized public packages. Other URLs
+            # can carry private paths, credentials or signed query strings.
+            package = _UBUNTU_POOL.fullmatch(spec.url)
+            name = package[1].rsplit("/", 1)[-1] if package else component
+
+            def progress(action: str) -> None:
+                say(f"[{index}/{total}] {action} — {name}")
+
+            return acquire_artifact(spec, cache_root, report=progress if report else None)
+
+        acquisition = obtain(1, component_id, artifact)
         ancillary_acquisitions = tuple(
             (
-                acquire_artifact(
-                    ArtifactSpec(item.version, item.url, item.sha256, item.component_id),
-                    cache_root,
-                ),
+                obtain(index, item.component_id, ArtifactSpec(item.version, item.url, item.sha256, item.component_id)),
                 item,
             )
-            for item in ancillary_artifacts
+            for index, item in enumerate(ancillary_artifacts, start=2)
         )
+        downloaded = int(acquisition.downloaded) + sum(a.downloaded for a, _ in ancillary_acquisitions)
+        say(f"Verified {total} {'artifact' if total == 1 else 'artifacts'} "
+            f"({downloaded} downloaded, {total - downloaded} cached).")
         work_root = cache_root / "work"
         work_root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="devcapsule-materialize-", dir=work_root) as temporary_value:
@@ -937,6 +964,7 @@ def ensure_materialized_surface(
             if profile.deb_package:
                 surface_root = acquisition.path
             else:
+                say(f"Preparing the unpacked {component_id} archive.")
                 try:
                     surface_root = unpacked_tree(
                         cache_root, artifact.sha256,
@@ -952,6 +980,7 @@ def ensure_materialized_surface(
                         raise CliError(
                             f"The verified {component_id} archive does not contain {probe}."
                         )
+            say(f"Staging {component_id} files for Docker.")
             template_path = temporary / "component-runtime-template.json"
             template_path.write_text(
                 canonical_json(component_runtime_template(component_id)) + "\n", encoding="utf-8"
@@ -977,6 +1006,7 @@ def ensure_materialized_surface(
                     webconsole_root = extract_webconsole_bundle(runtime_pex, temporary / "webconsole")
                 except WebconsoleBundleError as exc:
                     raise CliError(f"Cannot unpack the launcher web console from {runtime_pex}: {exc}") from exc
+            say(f"Building Docker image {image}.")
             build(
                 surface_materialization_spec(
                     base_reference=base_reference,
@@ -997,10 +1027,12 @@ def ensure_materialized_surface(
                     runtime_command=runtime_command,
                 )
             )
+        say(f"Checking Docker image {image}.")
         completed = inspect_image(image)
         if completed is None:
             raise CliError(f"Docker build completed without creating canonical image {image!r}.")
         verify_materialized_image(completed, descriptor=descriptor, canonical_name=image)
+        say(f"Docker image {image} is ready.")
         _report_prior_formations(say, image, component_id, list_formations)
         return image, True
 
@@ -1473,10 +1505,15 @@ def _verify_materialized_labels(
 
 
 @contextmanager
-def _exclusive_lock(path: Path) -> Iterator[None]:
+def _exclusive_lock(path: Path, report: Callable[[str], None] | None = None) -> Iterator[None]:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b") as stream:
-        fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+        try:
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if report is not None:
+                report("Waiting for another process to release the cache lock")
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
         try:
             yield
         finally:

@@ -38,6 +38,12 @@ SHA-256 and were reused on a second acquisition. The reported file was
 A deliberately incorrect digest left no cached or partial download.
 These checks cover package acquisition on both architectures.
 
+The owner also reported long silences after the first Eclipse formation
+message. A reproduced checkout locked 66 native dependencies. The launcher
+now logs each acquisition and snapshot retry before the request. Long
+steps repeat with elapsed time every ten seconds during project launch.
+
+Check progress during acquisition and image preparation.
 Close after a downloaded release candidate acquires Eclipse from an empty
 cache with the original project lock. Snapshot retention is external.
 If all dates miss, report the attempted locations and fail the download.

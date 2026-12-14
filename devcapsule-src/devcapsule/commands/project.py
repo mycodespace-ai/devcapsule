@@ -29,7 +29,7 @@ import termios
 import shlex
 from typing import TYPE_CHECKING, Any, Callable, ClassVar, Mapping, NoReturn, Sequence
 
-from devcapsule.launch.command_output import preparation_diagnostics
+from devcapsule.launch.command_output import launch_progress, preparation_diagnostics
 from devcapsule.commands.framework import (
     STABLE_JSON_HELP,
     CarrierAnswer,
@@ -2757,7 +2757,8 @@ class ProjectRunCommand(Command):
                         realized = realize_environment(selected, report=print, prepare_base=prepare_display,
                                                        trust=staged_trust, fetch=False)
                     else:
-                        realized = realize_environment(selected, report=print, prepare_base=prepare_display)
+                        with launch_progress() as report:
+                            realized = realize_environment(selected, report=report, prepare_base=prepare_display)
                     break
                 except NotOnThisMachine as missing:
                     launch = shlex.join(["devcapsule", "project", "--path", str(root), "run"])

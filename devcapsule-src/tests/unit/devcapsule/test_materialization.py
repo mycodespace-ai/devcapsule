@@ -229,10 +229,13 @@ def test_open_artifact_recovers_the_exact_pool_path_after_a_missing_build(archiv
             raise _http_error(url, 404)
         return io.BytesIO(b"package")
 
-    with open_artifact(spec, store) as response:
+    reports: list[str] = []
+    with open_artifact(spec, store, report=reports.append) as response:
         assert response.read() == b"package"
     assert requests[0] == spec.url and len(set(requests)) == len(requests) == 3
-    for url in requests[1:]:
+    assert len(reports) == 2
+    for url, message in zip(requests[1:], reports, strict=True):
+        assert "404" in message and url.split("/")[4] in message
         assert re.fullmatch(r"https://snapshot\.ubuntu\.com/ubuntu/\d{8}T\d{6}Z/" + re.escape(path), url)
 
 
@@ -992,6 +995,42 @@ def test_deb_surface_installs_the_pinned_main_package_and_dependency_together(tm
         inspect_image=built.get, build=build,
     )
     assert created
+
+
+def test_materialization_logs_each_transfer_cache_check_and_build_phase(tmp_path: Path) -> None:
+    """The launcher names each step before blocking and keeps private download locations out of progress."""
+    terminal = tmp_path / "private-path.deb"
+    terminal.write_bytes(b"terminal")
+    surface = ArtifactSpec("1", terminal.as_uri(), sha256_file(terminal), None)
+    root = tmp_path / "cache"
+    package = b"library"
+    digest = hashlib.sha256(package).hexdigest()
+    cached = root / "artifacts" / "sha256" / digest
+    cached.parent.mkdir(parents=True)
+    cached.write_bytes(package)
+    dep = LockedArtifactDeclaration("xfce4-terminal", "1", _ARCHIVE + _POOL, digest,
+                                    "/tmp/dependency.deb", artifact_format="deb-package")
+    messages: list[str] = []
+    built: dict[str, ImageDetails] = {}
+
+    def build(spec: ImageBuildSpec) -> None:
+        assert messages[-1].startswith("Building Docker image")
+        plan = spec.build_plan()
+        built[plan.image] = image_details(plan.image, dict(plan.labels))
+
+    ensure_materialized_surface(
+        base_reference="base:test", base_identity="sha256:base", platform="linux-amd64",
+        component_id="xfce4-terminal", recipe_id="xfce4-terminal-deb", recipe_version="1",
+        artifact=surface, ancillary_artifacts=(dep,), cache_root=root,
+        inspect_image=built.get, build=build, report=messages.append,
+    )
+    assert messages[0].startswith("[1/2] Downloading") and "xfce4-terminal" in messages[0]
+    assert messages[1].startswith("[2/2] Verifying cached") and messages[1].endswith(_POOL.split("/")[-1])
+    assert "1 downloaded, 1 cached" in messages[2]
+    assert "Staging" in messages[3]
+    assert messages[-2].startswith("Checking Docker image")
+    assert messages[-1].endswith("is ready.")
+    assert all(terminal.name not in message and "://" not in message for message in messages)
 
 
 def test_surface_materialization_spec_stamps_complete_formation_labels(tmp_path: Path) -> None:

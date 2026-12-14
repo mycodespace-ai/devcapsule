@@ -5,7 +5,42 @@ from contextlib import contextmanager, redirect_stdout
 import os
 import shlex
 import sys
-from typing import Iterator, Sequence
+from threading import Condition, Thread
+from time import monotonic
+from typing import Callable, Iterator, Sequence
+
+
+@contextmanager
+def launch_progress(*, interval: float = 10) -> Iterator[Callable[[str], None]]:
+    """Flush launch diagnostics to stderr and repeat the active step during blocking calls."""
+    changed = Condition()
+    current = "Preparing the capsule environment"
+    started = monotonic()
+    finished = False
+
+    def report(message: str) -> None:
+        nonlocal current, started
+        with changed:
+            current, started = message, monotonic()
+            print(message, file=sys.stderr, flush=True)
+            changed.notify()
+
+    def watch() -> None:
+        with changed:
+            while not finished:
+                if not changed.wait(interval):
+                    elapsed = int(monotonic() - started)
+                    print(f"[{elapsed}s elapsed] {current}", file=sys.stderr, flush=True)
+
+    worker = Thread(target=watch, name="devcapsule-launch-progress", daemon=True)
+    worker.start()
+    try:
+        yield report
+    finally:
+        with changed:
+            finished = True
+            changed.notify()
+        worker.join()
 
 
 @contextmanager
