@@ -5,7 +5,7 @@ from devcapsule.cli_grammar import Arg, CommandSyntax, Flag, Grammar, Many1, Opt
 __all__ = ["WRAP"]
 
 
-def _answer(family: str, help_text: str, *, qualifier: str = "") -> Opt:
+def _answer(family: str, help_text: str, *, qualifier: tuple[str, str] | None = None) -> Opt:
     return Opt(Option(f"--{family}", "NAME", f"carrier_{family}", help_text,
                       additional=("VALUE",), qualifier=qualifier, repeatable=True))
 
@@ -24,8 +24,8 @@ _WRAP = CommandSyntax("wrap", (
         Opt(Flag("--unverified", "allow_unverified", "Allow an unverified combination with a warning.")),
         _answer("set", "Set a checkout value. Repeatable."),
         _answer("bind", "Bind a checkout input. Repeatable."),
-        _answer("authorize", "Authorize access. Repeatable. When giving a justification before the sources, "
-                "put -- before the first source.", qualifier="JUSTIFICATION"),
+        _answer("authorize", "Authorize access. Repeatable. Give --justify immediately after the value to supply a reason.",
+                qualifier=("--justify", "JUSTIFICATION")),
         Many1(Arg("sources", ("DIR_OR_URL",), help="Git checkout inside the wrapper or URL to clone. Give one or more.")),
     )), "Wrap Git checkouts and URLs as submodules."),
 ), refusals=(Refusal("Give at least one source directory or URL.", words=0),))

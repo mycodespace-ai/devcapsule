@@ -100,12 +100,12 @@ layout.
 
 Each `--set`, `--bind` or `--authorize` takes a name and a value.
 The sources can follow the value directly. For a project recommendation
-with an explicit justification, put `--` before the sources so the last
-word of the option is clearly the reason.
+with an explicit reason, put `--justify "reason"` immediately after the
+corresponding authorization.
 
 ```bash
 devcapsule project wrap --require java --ide eclipse --authorize host-x11 true library client
-devcapsule project wrap --authorize host-browser true "Read local documentation" -- library client
+devcapsule project wrap --authorize host-browser true --justify "Read local documentation" library client
 ```
 
 For one URL, `--path` sets the destination. For one fork, `--upstream`

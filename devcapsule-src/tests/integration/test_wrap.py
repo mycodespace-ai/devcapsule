@@ -591,7 +591,7 @@ def test_two_authorizations_and_three_sources_reach_the_checkout(tmp_path: Path,
     names = ["AOC2024", "AOC2025", "AlgoMavenAggregatorProject"]
     for name in names:
         git(root, "clone", url, name)
-    last = ["host-browser", "true", "Read documentation", "--"] if justify else ["host-x11", "true"]
+    last = ["host-browser", "true", "--justify", "Read documentation"] if justify else ["host-x11", "true"]
     command = [sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap",
                "--creator", "https://example.test", "--require", "java", "--ide", "eclipse",
                "--authorize", "base-image", "default"]

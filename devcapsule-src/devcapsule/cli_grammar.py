@@ -24,12 +24,9 @@ The notation is EBNF, with one convention of command lines made explicit:
 - ``Rest`` is a standalone ``--`` and one or more tokens after it, which
   belong to another program and are taken as they are.
 
-A command line may put options before or after positional words.
-:func:`parse` separates them while keeping the words in order. When
-an option has an optional qualifier, put the positional words first
-or separate them from the qualified options with a standalone ``--``.
-Without either boundary, the words following the required values of
-an option are positional.
+An option may stand anywhere among the positional words. A qualifier
+is a named part of its parent option, immediately after its values.
+Alternatives are unordered. Exactly one complete derivation is valid.
 
 A ``Refusal`` is a diagnosis, not a production. It adds nothing to the
 language. When a command line has no derivation, the first refusal whose
@@ -45,11 +42,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from itertools import product
 import re
+import shlex
 import textwrap
 from typing import Any, Iterator, Mapping, Sequence
 
 __all__ = [
-    "Alt", "Arg", "CommandSyntax", "Expr", "Flag", "Grammar", "Many1", "Match", "Mismatch", "Opt", "Option",
+    "Alt", "Ambiguous", "Arg", "CommandSyntax", "Expr", "Flag", "Grammar", "Many1", "Match", "Mismatch", "Opt", "Option",
     "Refusal", "Rest", "STABLE_JSON_HELP", "Scoped", "Section", "Seq", "Track", "brief", "command_lines", "destinations", "domain", "former_options", "is_kind",
     "options_of", "parse", "project_rows", "render_help", "scope_options", "scoped_commands", "selectors",
     "synopsis", "tokens", "usage",
@@ -102,13 +100,13 @@ class Option:
     dest: str
     help: str = ""
     additional: tuple[str, ...] = ()
-    qualifier: str = ""
+    qualifier: tuple[str, str] | None = None
     repeatable: bool = False
 
     @property
     def spelling(self) -> str:
         fields = (self.name, self.metavar, *self.additional)
-        return " ".join(fields) + (f" [{self.qualifier}]" if self.qualifier else "")
+        return " ".join(fields) + (f" [{self.qualifier[0]} {self.qualifier[1]}]" if self.qualifier else "")
 
 
 @dataclass(frozen=True)
@@ -131,6 +129,8 @@ class Many1:
     """One or more words of ``inner``; the destination receives them in order."""
 
     inner: Arg
+    # Reserve introducers only at the start of a multiword list.
+    reserved_prefixes: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -172,13 +172,15 @@ class Refusal:
 
     It applies when every option of ``given`` is on the command line, none
     of ``absent`` is, and, when ``words`` is not None, the command line has
-    that many words. ``{words}`` in the message stands for the words given.
+    that many words. ``first_word`` can require a literal prefix.
+    ``{words}`` in the message stands for the words given.
     """
 
     message: str
     given: frozenset[str] = frozenset()
     absent: frozenset[str] = frozenset()
     words: int | None = None
+    first_word: str | None = None
 
 
 @dataclass(frozen=True)
@@ -217,7 +219,11 @@ class Grammar:
 
 
 class Mismatch(Exception):
-    """A command line that the grammar does not derive; the message is the user's."""
+    """The command line has no unique reading."""
+
+
+class Ambiguous(Mismatch):
+    """Two complete readings of the same words. Neither is preferred."""
 
 
 @dataclass(frozen=True)
@@ -323,7 +329,20 @@ def options_of(command: CommandSyntax) -> dict[str, Flag | Option]:
     for track in command.tracks:
         for node in _nodes(track.expr):
             if isinstance(node, (Flag, Option)):
-                found.setdefault(node.name, node)
+                previous = found.setdefault(node.name, node)
+                if type(previous) is not type(node) or (
+                    isinstance(previous, Option) and isinstance(node, Option) and
+                    (len(previous.additional), previous.qualifier, previous.repeatable) !=
+                    (len(node.additional), node.qualifier, node.repeatable)
+                ):
+                    raise Mismatch(f"Inconsistent syntax for {node.name} in {command.name}.")
+    parents: dict[str, str] = {}
+    for option in found.values():
+        if isinstance(option, Option) and option.qualifier:
+            marker = option.qualifier[0]
+            if marker in found or marker in parents:
+                raise Mismatch(f"Conflicting qualifier {marker} in {command.name}.")
+            parents[marker] = option.name
     return found
 
 
@@ -515,7 +534,8 @@ def command_lines(command: CommandSyntax, track: Track) -> tuple[tuple[str, ...]
                 return [(expr.name,)]
             case Option():
                 occurrence = (expr.name, expr.metavar, *expr.additional)
-                return [occurrence * (2 if expr.repeatable else 1)]
+                example = occurrence * (2 if expr.repeatable else 1)
+                return [example, (*example, *expr.qualifier)] if expr.qualifier else [example]
             case Many1():
                 return [(form, form) for form in expr.inner.forms]
             case Rest():
@@ -563,6 +583,8 @@ def _split(command: CommandSyntax,
     """
     known = options_of(command)
     former = former_options(command)
+    qualifiers = {option.qualifier[0]: option.name for option in known.values()
+                  if isinstance(option, Option) and option.qualifier}
     verbatim = any(isinstance(node, Rest) for track in command.tracks for node in _nodes(track.expr))
     words: list[str] = []
     given: dict[str, object] = {}
@@ -584,6 +606,8 @@ def _split(command: CommandSyntax,
             given[name] = True
             continue
         option = known.get(name)
+        if name in qualifiers:
+            raise Mismatch(f"argument {name}: give it once immediately after {qualifiers[name]} and its values")
         if option is None:
             raise Mismatch(f"unrecognized arguments: {token}")
         if name in given and not (isinstance(option, Option) and option.repeatable):
@@ -599,11 +623,17 @@ def _split(command: CommandSyntax,
                 expected = " ".join((option.metavar, *option.additional)) if option.additional else "one argument"
                 raise Mismatch(f"argument {name}: expected {expected}")
             fields.append(arguments.pop(0))
-        # Never guess from a word's spelling or the filesystem. Before the
-        # first positional, a qualifier needs an explicit end of options.
-        # With positionals first the trailing word is a qualifier.
-        if option.qualifier and (words or "--" in arguments) and arguments and _is_word(arguments[0]):
-            fields.append(arguments.pop(0))
+        if option.qualifier and arguments:
+            marker, label = option.qualifier
+            next_name, inline, supplied = arguments[0].partition("=")
+            if next_name == marker:
+                arguments.pop(0)
+                if inline:
+                    fields.append(supplied)
+                elif arguments and _is_word(arguments[0]):
+                    fields.append(arguments.pop(0))
+                else:
+                    raise Mismatch(f"argument {marker}: expected {label} after {name}")
         parsed: object = tuple(fields) if option.additional or option.qualifier else fields[0]
         if option.repeatable:
             earlier = given.get(name, ())
@@ -631,6 +661,7 @@ class _State:
     project: bool = False
     outside: tuple[str, ...] = ()
     rest_taken: bool = False
+    choices: tuple[str, ...] = ()
 
     def take(self, dest: str, value: object, **changes: Any) -> "_State":
         """The state after ``dest`` received ``value``, with ``changes`` to its other fields."""
@@ -655,9 +686,11 @@ def _derive(expr: Expr, state: _State, line: _Line, relaxed: bool) -> Iterator[_
                                      outside=state.outside if inside else (*state.outside, expr.dest))
         case Many1():
             arg = expr.inner
-            # The longest first: a repeated position takes all the words it can.
+            # Try every possible length. Only complete derivations count.
             for end in range(len(words), state.position, -1):
                 chosen = tuple(words[state.position:end])
+                if len(chosen) > 1 and chosen[0] in expr.reserved_prefixes:
+                    continue
                 inside = all(_takes(arg, word, line.kinds) for word in chosen)
                 if inside or relaxed:
                     yield state.take(arg.dest, chosen, position=end,
@@ -669,11 +702,11 @@ def _derive(expr: Expr, state: _State, line: _Line, relaxed: bool) -> Iterator[_
             if expr.name in state.options:
                 yield state.take(expr.dest, line.given[expr.name], options=state.options - {expr.name})
         case Opt():
-            yield from _derive(expr.inner, state, line, relaxed)
-            yield state
+            yield from _derive(expr.inner, replace(state, choices=(*state.choices, "take")), line, relaxed)
+            yield replace(state, choices=(*state.choices, "omit"))
         case Alt():
-            for branch in expr.branches:
-                yield from _derive(branch, state, line, relaxed)
+            for index, branch in enumerate(expr.branches, 1):
+                yield from _derive(branch, replace(state, choices=(*state.choices, f"alt {index}")), line, relaxed)
         case Scoped():
             for selected in _derive(expr.by, state, line, relaxed):
                 yield from _derive(expr.then, replace(selected, project=True), line, relaxed)
@@ -703,6 +736,7 @@ def _scoped_only(command: CommandSyntax) -> tuple[str, ...]:
 def _diagnose(grammar: Grammar, command: CommandSyntax, words: Sequence[str], given: Mapping[str, object]) -> str:
     for refusal in command.refusals:
         if (refusal.given <= given.keys() and not refusal.absent & given.keys()
+                and (refusal.first_word is None or words[:1] == [refusal.first_word])
                 and (refusal.words is None or refusal.words == len(words))):
             return refusal.message.replace("{words}", " ".join(words))
     select = selectors(command)
@@ -716,19 +750,36 @@ def _diagnose(grammar: Grammar, command: CommandSyntax, words: Sequence[str], gi
 
 
 def parse(grammar: Grammar, command: CommandSyntax, argv: Sequence[str]) -> Match:
-    """The derivation of ``argv``, the tokens after the command's name, by the first track that has one.
+    """Return the sole complete reading. A second derivation is a grammar error.
 
-    Raises :class:`Mismatch` with the user's sentence when there is none.
-    When the only obstacle is a word outside the closed domain of its
-    position, the reading is returned with ``outside`` naming the position.
+    Relaxed readings are diagnostics for invalid words only. No command
+    runs on a relaxed reading, and no tie is broken by declaration order.
     """
     words, given, rest = _split(command, argv)
     line = _Line(words, given, rest, grammar.kinds)
     start = _State(0, frozenset(given))
     defaults = destinations(command)
-    for relaxed in (False, True):
-        for track in command.tracks:
+
+    def complete(relaxed: bool) -> Iterator[tuple[Match, tuple[str, ...]]]:
+        for index, track in enumerate(command.tracks, 1):
             for end in _derive(track.expr, start, line, relaxed):
                 if end.position == len(words) and not end.options and (end.rest_taken or rest is None):
-                    return Match(track, {**defaults, **dict(end.values)}, end.project, end.outside)
+                    match = Match(track, {**defaults, **dict(end.values)}, end.project, end.outside)
+                    yield match, (f"track {index}", *end.choices)
+
+    readings = complete(False)
+    first = next(readings, None)
+    if first is not None:
+        second = next(readings, None)
+        if second is not None:
+            def describe(match: Match, choices: tuple[str, ...]) -> str:
+                return (f"{synopsis(command, match.track)} ({', '.join(choices)})"
+                        f" => {match.values!r}, project={match.project}")
+            raise Ambiguous(f"Ambiguous command: {grammar.root} {command.name} {shlex.join(argv)}\n"
+                            f"  1. {describe(*first)}\n  2. {describe(*second)}")
+        return first[0]
+    diagnostics = complete(True)
+    diagnostic = next(diagnostics, None)
+    if diagnostic is not None and next(diagnostics, None) is None:
+        return diagnostic[0]
     raise Mismatch(_diagnose(grammar, command, words, given))

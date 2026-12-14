@@ -21,10 +21,11 @@ from itertools import product
 from pathlib import Path
 
 from devcapsule.cli_grammar import (
-    Alt, Arg, Expr, Flag, Grammar, Many1, Opt, Option, Rest, Scoped, Section, Seq, is_kind, tokens,
+    Alt, Arg, Expr, Flag, Grammar, Many1, Mismatch, Opt, Option, Rest, Scoped, Section, Seq, is_kind, tokens,
 )
-from devcapsule.configuration.config_grammar import CONFIG
+from devcapsule.configuration.config_grammar import ADVANCED, CONFIG
 from devcapsule.configuration.wrap_grammar import WRAP
+from devcapsule.grammar_validation import validate
 
 __all__ = ["DOT_NAME", "SVG_NAME", "diagram", "main", "stale", "wrap_diagram"]
 
@@ -294,7 +295,7 @@ def wrap_diagram(grammar: Grammar) -> str:
     return "\n".join([
         "digraph project_wrap {",
         f'  graph [rankdir=LR, ranksep=0.36, pad=0.2, bgcolor=white, fontname="{_SANS}", fontsize=11, '
-        'labelloc=b, label="Use -- before the sources when you supply a justification first."];',
+        'labelloc=b, label="A justification belongs to the authorization immediately before it."];',
         f'  node [fontname="{_SANS}", color="{_LINE}", fontcolor="{_INK}", fontsize=11, shape=box, style="rounded"];',
         f'  edge [color="{_LINE}", arrowsize=0.6];',
         f'  start [label=<<FONT FACE="{_MONO}"><B>{_html(grammar.root)}<BR/>{_html(command.name)}</B></FONT>>, '
@@ -396,6 +397,12 @@ def main() -> int:
     parser.add_argument("--dot", default="dot", help="Graphviz executable (default: dot on PATH).")
     parser.add_argument("--wrap", action="store_true", help="Draw or check project wrap instead of project config.")
     arguments = parser.parse_args()
+    try:
+        for grammar in ((WRAP,) if arguments.wrap else (CONFIG, ADVANCED)):
+            validate(grammar)
+    except Mismatch as error:
+        print(error, file=sys.stderr)
+        return 1
     if arguments.wrap:
         options = _Options(arguments.output / "project-wrap-syntax.dot", arguments.output / "project-wrap-syntax.svg",
                            arguments.dot, wrap_diagram(WRAP), " --wrap")
