@@ -1,0 +1,5 @@
+who: Costin Cozianu
+branch: ws-wrapped-projects/wrap-sources
+slice: Fix wrap option boundaries in #111 via shared CLI grammar and generated syntax diagram
+since: 2026-12-14T14:42:27+00:00
+expires: 2026-12-15T02:42:27+00:00
