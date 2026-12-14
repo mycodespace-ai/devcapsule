@@ -239,6 +239,7 @@ website pin in the reviewer checkout until the mapping ships.
   its unrelated lock change and spike-test.
 
 ## Document Index
+- [Review round 1 on URL credentials](evidence/2026-12-14-wrap-sources-round-1.md).
 - [Multi-source wrap review brief](evidence/2026-12-14-wrap-sources-review.md).
 
 - [Java component order](../../work-orders/2026-12-14-java-component.md).
