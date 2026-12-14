@@ -28,12 +28,15 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 | Wrapped projects and nested Git submodules | **Verified on `v0.3.1-rc8`:** [PR #103](https://github.com/mycodespace-ai/devcapsule/pull/103) and [PR #104](https://github.com/mycodespace-ai/devcapsule/pull/104) (reviewed in [PR #105](https://github.com/mycodespace-ai/devcapsule/pull/105)) shipped in `v0.3.1-rc8` (`4a52d1b6`, `D-0018`) and reached `main` via [PR #107](https://github.com/mycodespace-ai/devcapsule/pull/107) (`57b127ee`). Downloaded `v0.3.1-rc8` verified native submodule layout, recursive clone and reruns (`L1 -> L2 -> L3 -> L4`), two-bind `L3` live capsule launch with ancestor isolation, nested `L4` commits and new `L5` submodule across relaunch, untrusted-alternates refusal, interactive PTY raw-gitlink repair, and anonymous HTTPS recursive clone of `v0.3.1-rc8` (`website` at `eb253238…`). |
 | `project config` grammar as data | Owner direction of December 8. Slices 1, 2 ([PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92), `3329b410`, reviewed in #93 and #95) and 3 ([PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96), `8c4b295c`, reviewed in #97) are merged in `release-0.3.1` and propagated to `main` in #99. The owner's ruling remains open on the listed behavior changes (refusing repeated options, `authorize ACCESS none --recommended`, one-row-per-use advanced help, and `--unverified` after `require|offer|drop env`). |
 | `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
-| Two remaining test-work records | Release-dependent fixtures is confirmed/minor and not a candidate gate; the owner keeps it in the cycle or retargets it. Markdown-only gate routing is fixing/major: hosted route/guard merged via #25, local routing and docs-scan debt remain. |
+| Release-dependent test fixtures | Confirmed minor. The owner can keep this in the cycle or retarget it. It does not gate the candidate. |
 | All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
 | Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
 
-On December 14, [seventeen records](bugs.md) target 0.3.1. Eleven are
-closed. Six remain open (one confirmed/blocking, one fixing/major,
+On December 14 the owner moved [local Nox build optimization](bugs.md#moved-to-the-first-release-after-031)
+to the first release after 0.3.1. The full local build remains required.
+
+[Sixteen records](bugs.md) target 0.3.1. Eleven are
+closed. Five remain open (one confirmed/blocking,
 one confirmed/minor, one confirmed/untriaged and two fixed/untriaged).
 The [nested-user fix](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
 needs a fresh rootless session on the next candidate. Check the user IDs,
