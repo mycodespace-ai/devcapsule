@@ -28,7 +28,7 @@ from devcapsule.configuration.storage import load_toml
 from devcapsule.configuration.wrap_grammar import WRAP
 
 __all__ = ["repository_name", "shareable_origin", "carries_credential", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER",
-           "render_agents", "render_readme", "check_tools", "git_failure"]
+           "render_agents", "render_readme", "check_tools", "git_failure", "staging_refusal"]
 
 # The first line of every file wrap writes: the one it may rewrite.
 GUIDANCE_MARKER = "<!-- Written by `devcapsule project wrap`; regenerated on every wrap. Keep your own notes in another file. -->"
@@ -277,29 +277,34 @@ def _check_add(root: Path, source: _Source) -> None:
     if not result.returncode:
         return
 
-    # Report the original command even when an explanatory probe fails.
-    advice = _add_advice(root, source)
-    raise ProjectConfigurationError(
-        f"{git_failure(result)}\n\nGit cannot add {path} to the wrapper. {advice}Nothing was registered."
-    )
-
-
-def _add_advice(root: Path, source: _Source) -> str:
-    """Only give specific advice when Git confirms the cause."""
-    path = source.path
+    # Keep the original error even when an explanatory probe fails.
+    formats = None
     if source.local:
-        # A child can resolve HEAD even when the parent cannot encode that commit as a gitlink.
         outer = _git(root, "rev-parse", "--show-object-format", check=False)
         inner = _git(root / path, "rev-parse", "--show-object-format", check=False)
-        if not (inner.returncode or outer.returncode) and inner.stdout != outer.stdout:
-            return (f"{path} uses {inner.stdout.strip()} but the wrapper uses {outer.stdout.strip()}. "
-                    "Git cannot store that commit as a submodule pin. "
-                    "Keep sources with different Git object formats in separate wrappers. ")
-    if _git(root, "check-ignore", "--quiet", "--", path, check=False).returncode == 0:
-        return "Check the wrapper's ignore rules. "
-    if source.local:
-        return f"HEAD resolved inside {path}, but the wrapper could not stage it. "
-    return ""
+        if not (inner.returncode or outer.returncode):
+            formats = (inner.stdout.strip(), outer.stdout.strip())
+    ignored = _git(root, "check-ignore", "--quiet", "--", path, check=False).returncode == 0
+    advice = staging_refusal(path, formats=formats, ignored=ignored)
+    raise ProjectConfigurationError(f"{git_failure(result)}\n\n{advice}")
+
+
+def staging_refusal(path: str, *, formats: tuple[str, str] | None, ignored: bool) -> str:
+    """Explain a refused path from facts, independently of Git's diagnostic language.
+
+    When available, formats are the existing checkout's and the wrapper's, respectively.
+    """
+    if formats is not None and formats[0] != formats[1]:
+        inner, outer = formats
+        return (f"{path} uses {inner} but the wrapper uses {outer}. Git cannot store that commit as a submodule pin. "
+                "Keep sources with different Git object formats in separate wrappers. Nothing was registered.")
+    if ignored:
+        advice = "Check the wrapper's ignore rules. "
+    elif formats is not None:
+        advice = f"HEAD resolved inside {path}, but the wrapper could not stage it. "
+    else:
+        advice = ""
+    return f"Git cannot add {path} to the wrapper. {advice}Nothing was registered."
 
 
 def _operand(root: Path, value: str, override: str | None) -> tuple[str, str | None]:

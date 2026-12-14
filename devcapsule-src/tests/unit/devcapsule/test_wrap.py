@@ -6,7 +6,10 @@ import pytest
 
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.sources import WrappedSource, WrappedSources
-from devcapsule.wrap import carries_credential, check_tools, git_failure, render_agents, render_readme, repository_name, shareable_origin
+from devcapsule.wrap import (
+    carries_credential, check_tools, git_failure, render_agents, render_readme, repository_name, shareable_origin,
+    staging_refusal,
+)
 
 
 @pytest.mark.parametrize("url, name", [
@@ -210,3 +213,35 @@ def test_git_failure_without_output_reports_exit_status() -> None:
     """An empty error stream still leaves the user a command and a reason for failure."""
     failure = subprocess.CompletedProcess(["git", "status"], 128, "", "")
     assert git_failure(failure) == "This command: git status\nFailed with:\nGit exited with status 128 without output."
+
+
+@pytest.mark.parametrize(("inner", "outer"), [("sha256", "sha1"), ("sha1", "sha256")])
+@pytest.mark.parametrize("ignored", [False, True])
+def test_differing_object_formats_are_the_whole_explanation_of_a_refused_checkout(inner: str, outer: str, ignored: bool) -> None:
+    """A checkout whose object format differs from the wrapper's is told both formats, whatever Git said and ignored or not."""
+    message = staging_refusal("vendor/app", formats=(inner, outer), ignored=ignored)
+    assert f"vendor/app uses {inner} but the wrapper uses {outer}" in message
+    assert "separate wrappers" in message and message.endswith("Nothing was registered.")
+    assert "ignore rules" not in message
+
+
+@pytest.mark.parametrize("formats", [None, ("sha1", "sha1"), ("sha256", "sha256")])
+def test_an_ignored_path_gets_the_ignore_advice(formats: tuple[str, str] | None) -> None:
+    """A path that Git reports as ignored gets ignore advice, as a checkout or a clone destination."""
+    message = staging_refusal("vendor/app", formats=formats, ignored=True)
+    assert message == ("Git cannot add vendor/app to the wrapper. "
+                       "Check the wrapper's ignore rules. Nothing was registered.")
+
+
+@pytest.mark.parametrize("formats", [("sha1", "sha1"), ("sha256", "sha256")])
+def test_a_same_format_checkout_that_is_not_ignored_names_its_resolved_head(formats: tuple[str, str]) -> None:
+    """An existing checkout refused for another reason is told that its HEAD resolved, never the ignore advice."""
+    message = staging_refusal("vendor/app", formats=formats, ignored=False)
+    assert message == ("Git cannot add vendor/app to the wrapper. "
+                       "HEAD resolved inside vendor/app, but the wrapper could not stage it. Nothing was registered.")
+
+
+def test_a_clone_destination_that_is_not_ignored_gets_no_extra_advice() -> None:
+    """A source still to clone has no HEAD and no format to speak of, so add no extra advice."""
+    message = staging_refusal("vendor/app", formats=None, ignored=False)
+    assert message == "Git cannot add vendor/app to the wrapper. Nothing was registered."
