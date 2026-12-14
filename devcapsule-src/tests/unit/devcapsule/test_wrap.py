@@ -200,10 +200,11 @@ def test_git_failure_keeps_the_quoted_command_and_all_output() -> None:
     )
 
 
-def test_git_failure_redacts_credentials_in_the_command_and_diagnostic() -> None:
+@pytest.mark.parametrize("prefix", ["", "1", ".", "+", "-"])
+def test_git_failure_redacts_credentials_in_the_command_and_diagnostic(prefix: str) -> None:
     """A URL rewritten by Git can differ from the one on the command line."""
     args = ["git", "submodule", "add", "--", "https://example.test/one?token=first-secret", "one"]
-    failure = subprocess.CompletedProcess(args, 1, stderr="fatal: 'https://name:some'second-secret@example.test/one'\nlast line")
+    failure = subprocess.CompletedProcess(args, 1, stderr=f"fatal: '{prefix}https://name:some'second-secret@example.test/one'\nlast line")
     result = git_failure(failure)
     assert "first-secret" not in result and "second-secret" not in result
     assert result.startswith("This command: git submodule add -- ") and result.endswith("\nlast line")

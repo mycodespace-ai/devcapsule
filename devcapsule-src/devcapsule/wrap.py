@@ -428,7 +428,7 @@ def git_failure(result: subprocess.CompletedProcess[str], *, withhold_output: bo
         streams = [stream.rstrip("\n") for stream in (result.stderr, result.stdout) if stream]
         detail = "\n".join(streams) or f"Git exited with status {result.returncode} without output."
         # Git can quote an address from a config rewrite even for a clean command line.
-        address = r"""(?<![\w+.-])(?:[a-zA-Z][\w+.-]*://|[^\s'"/:@]+:[^\s'"/:@]+@)\S+"""
+        address = r"""(?<![\w+.-])(?:[\w+.-]+://|[^\s'"/:@]+:[^\s'"/:@]+@)\S+"""
         detail = re.sub(address, lambda match: _shown(match.group()), detail)
     return f"This command: {command}\nFailed with:\n{detail}"
 

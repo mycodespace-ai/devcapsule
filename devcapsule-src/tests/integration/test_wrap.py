@@ -468,7 +468,7 @@ def test_absolute_directory_through_a_symlinked_wrapper_is_registered_in_place(t
 @pytest.mark.parametrize(("outer", "inner"), [("sha1", "sha256"), ("sha256", "sha1")])
 def test_incompatible_checkout_formats_explain_the_unstageable_pin_before_any_registration(
         tmp_path: Path, outer: str, inner: str) -> None:
-    """A later checkout can have a valid HEAD that the wrapper cannot store as a gitlink."""
+    """Replay the reported command with a final checkout whose valid HEAD the wrapper cannot store as a gitlink."""
     root = tmp_path / "wrapper"
     git(tmp_path, "init", "--object-format=" + outer, str(root))
     names = ("AOC2024", "AOC2025", "AlgoMavenAggregatorProject")
