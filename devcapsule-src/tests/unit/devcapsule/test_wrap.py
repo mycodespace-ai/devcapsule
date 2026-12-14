@@ -5,7 +5,7 @@ import pytest
 
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.sources import WrappedSource, WrappedSources
-from devcapsule.wrap import render_agents, render_readme, repository_name
+from devcapsule.wrap import carries_credential, render_agents, render_readme, repository_name, shareable_origin
 
 
 @pytest.mark.parametrize("url, name", [
@@ -53,3 +53,89 @@ def test_legacy_java_annotation_does_not_select_a_jdk(
     result = render({"project": {"name": "demo"}}, sources, {"library": "https://example.test/library"})
     assert "JAVA_HOME" not in result and "Java" not in result
     assert "Find out with the user" in result
+
+
+@pytest.mark.parametrize("origin", [
+    "https://github.com/example/library.git",
+    "http://git.example.test:8080/team/library",
+    "git://git.example.test/library.git",
+    "ssh://git@git.example.test:2222/team/library.git",
+    "git@github.com:example/library.git",
+    "git@git.example.test:/srv/git/library.git",
+    "git.example.test:team/library.git",
+    "file:///srv/git/library.git",
+    "/srv/git/library.git",
+])
+def test_an_origin_without_a_secret_is_shareable(origin: str) -> None:
+    """A fetch address with at most an SSH user name may be copied into committed files."""
+    assert shareable_origin(origin)
+
+
+@pytest.mark.parametrize("origin", [
+    "https://token@github.com/example/library.git",
+    "https://user:password@github.com/example/library.git",
+    "http://user@git.example.test/library",
+    "ssh://user:password@git.example.test/library.git",
+    "user:password@git.example.test:team/library.git",
+    "https://git.example.test/library.git?private_token=abc",
+    "https://git.example.test/library.git#abc",
+    "https://one.example.test/a\nhttps://two.example.test/b",
+    "../library",
+    "library",
+    "",
+])
+def test_an_origin_that_can_carry_a_secret_or_names_no_address_is_not_shareable(origin: str) -> None:
+    """A password, an HTTP user, a query, a fragment, several values and a relative path are refused."""
+    assert not shareable_origin(origin)
+
+
+@pytest.mark.parametrize("address", [
+    "https://token@github.com/example/library.git",
+    "https://user:password@github.com/example/library.git",
+    "HTTPS://user:password@github.com/example/library.git",
+    "http://user@git.example.test/library",
+    "git://user@git.example.test/library",
+    "ssh://user:password@git.example.test/library.git",
+    "https://git.example.test/library.git?private_token=abc",
+    "ssh://git@git.example.test/library.git?token=abc",
+    "user:password@git.example.test:team/library.git",
+])
+def test_an_address_with_a_password_an_http_user_or_a_query_carries_a_credential(address: str) -> None:
+    """A network address that would publish a secret is recognized whatever its scheme's case."""
+    assert carries_credential(address)
+
+
+@pytest.mark.parametrize("address", [
+    "https://github.com/example/library.git",
+    "https://git.example.test:8443/team/library@v2.git",
+    "ssh://git@git.example.test:2222/team/library.git",
+    "git+ssh://git@git.example.test/library.git",
+    "git@github.com:example/library.git",
+    "git@git.example.test:/srv/git/library.git",
+    "git.example.test:team/library.git",
+    "file:///srv/git/my library.git",
+    "file:///srv/git/what?.git",
+    "/srv/git/my library.git",
+    "/srv/user:name@host/library.git",
+    "../library",
+    "vendor/library",
+    "(not in .gitmodules)",
+    "",
+])
+def test_ordinary_git_addresses_and_paths_carry_no_credential(address: str) -> None:
+    """Plain HTTPS, an SSH user name, the host:path form, file addresses and paths with spaces are left to Git."""
+    assert not carries_credential(address)
+
+
+@pytest.mark.parametrize("render", [render_agents, render_readme])
+def test_guidance_withholds_a_recorded_address_that_carries_a_credential(
+    render: Callable[[Mapping[str, Any], WrappedSources, Mapping[str, str]], str],
+) -> None:
+    """An origin or upstream already recorded with a secret is named as withheld and never copied."""
+    sources = WrappedSources((WrappedSource("library", "https://owner:s3cret@example.test/up"),
+                              WrappedSource("plain", "https://example.test/up")))
+    origins = {"library": "https://example.test/library?token=s3cret", "plain": "git@example.test:team/plain.git"}
+    result = render({"project": {"name": "demo"}}, sources, origins)
+    assert "s3cret" not in result
+    assert result.count("`(withheld: the recorded address carries a credential)`") == 2
+    assert "- Origin: `git@example.test:team/plain.git`" in result and "Upstream: `https://example.test/up`." in result

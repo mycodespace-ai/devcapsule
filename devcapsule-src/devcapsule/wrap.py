@@ -24,7 +24,8 @@ from devcapsule.configuration.owner_commands import declare_sources, edit_capabi
 from devcapsule.configuration.sources import WrappedSource, WrappedSources, source_path
 from devcapsule.configuration.storage import load_toml
 
-__all__ = ["repository_name", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER", "render_agents", "render_readme"]
+__all__ = ["repository_name", "shareable_origin", "carries_credential", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER",
+           "render_agents", "render_readme"]
 
 # The first line of every file wrap writes: the one it may rewrite.
 GUIDANCE_MARKER = "<!-- Written by `devcapsule project wrap`; regenerated on every wrap. Keep your own notes in another file. -->"
@@ -77,12 +78,12 @@ def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, ou
     root = request.directory.expanduser().resolve()
     _require_repository_root(root)
     plan = _plan(root, request)
+    needed = _strongest(request.require)
     paths = tuple(item.path for item in plan)
     actions = tuple(_add_submodule(root, item) for item in plan)
     manifest_path = root / ".devcapsule" / "devcapsule.toml"
     initialized: InitializeReport | None = None
     capability_lines: list[str] = []
-    needed = tuple(dict.fromkeys(request.require))
     if not manifest_path.is_file():
         try:
             initialized = initialize_project(
@@ -128,6 +129,16 @@ def _require_repository_root(root: Path) -> None:
         raise ProjectConfigurationError(f"Wrap at the repository's top level, {top}, where the manifest lives; {root} is inside it.")
 
 
+def _strongest(values: tuple[str, ...]) -> tuple[str, ...]:
+    """One requirement per capability, parsed before any Git write. The highest minimum wins in any order."""
+    best: dict[str, str | None] = {}
+    for value in values:
+        name, minimum = requirement(value)
+        if name not in best or (minimum is not None and not meets_minimum(best[name], minimum)):
+            best[name] = minimum
+    return tuple(name if minimum is None else f"{name}>={minimum}" for name, minimum in best.items())
+
+
 def repository_name(url: str) -> str:
     """The last path segment of a Git URL without ``.git``: ``RobotCode2025Public`` from its GitHub URL."""
     trimmed = url.rstrip("/")
@@ -152,6 +163,14 @@ def _plan(root: Path, request: WrapRequest) -> tuple[_Source, ...]:
         raise ProjectConfigurationError("Give at least one directory or Git URL.")
     if len(request.sources) != 1 and (request.path is not None or request.upstream is not None):
         raise ProjectConfigurationError("--path and --upstream apply to one source. Wrap that source separately.")
+    # Typed addresses reach .gitmodules, the manifest and the guidance, all committed. Never echo a refused one.
+    remedy = ("Give the address without it and let a Git credential helper or an SSH key authenticate. "
+              "Nothing was registered.")
+    if request.upstream is not None and carries_credential(request.upstream):
+        raise ProjectConfigurationError(f"The --upstream address carries a credential or a query. {remedy}")
+    for position, value in enumerate(request.sources, 1):
+        if carries_credential(value):
+            raise ProjectConfigurationError(f"Source {position} carries a credential or a query in its address. {remedy}")
     modules = mappings(root)
     links = gitlinks(root)
     occupied = {link.path for link in links} | set(modules)
@@ -204,7 +223,21 @@ def _plan(root: Path, request: WrapRequest) -> tuple[_Source, ...]:
                 "then give another --path or name the checkout explicitly."
             )
         else:
+            # Git names a new submodule after its path and refuses to clone over a module directory of that name.
+            leftover = root / git(root, "rev-parse", "--git-path", f"modules/{path}").removesuffix("\n")
+            if leftover.exists():
+                raise ProjectConfigurationError(
+                    f"Git already keeps a module directory for {path} at {leftover}, left by a removed submodule or "
+                    "an interrupted clone. Inspect it, then remove it or choose another --path."
+                )
             planned[path] = _Source(path, url, False, False)
+        # Ask Git what 'submodule add' asks, so an ignore rule stops the batch before its first registration.
+        refused = _git(root, "add", "--dry-run", "--ignore-missing", "--no-warn-embedded-repo", "--", path, check=False)
+        if refused.returncode != 0:
+            detail = (refused.stderr.strip().splitlines() or ["no reason given"])[0].rstrip(":. ")
+            raise ProjectConfigurationError(
+                f"Git cannot add {path} to the wrapper ({detail}). Check the wrapper's ignore rules. Nothing was registered."
+            )
     return tuple(planned.values())
 
 
@@ -213,6 +246,9 @@ def _operand(root: Path, value: str, override: str | None) -> tuple[str, str | N
     if not value.strip() or value.startswith("-") or not value.isprintable():
         raise ProjectConfigurationError("Invalid directory or repository URL.")
     local = root / value
+    if local.is_absolute() and not local.is_relative_to(root) and local.resolve().is_relative_to(root):
+        # The same checkout named through another spelling of the wrapper's own path, such as a symlinked parent.
+        local = local.resolve()
     if "://" in value or re.match(r"^(?:[^/@:]+@)?[^/:]+:", value):
         url = value
     elif local.is_absolute() and not local.is_relative_to(root) and is_worktree_root(local):
@@ -241,21 +277,76 @@ def _checkout_origin(target: Path) -> str:
     if not git(target, "rev-parse", "--verify", "--quiet", "HEAD^{commit}", missing=True):
         raise ProjectConfigurationError(f"{target} needs a commit before it can be a submodule.")
     origin = git(target, "config", "--local", "--no-includes", "--get-all", "remote.origin.url", missing=True).removesuffix("\n")
-    if not origin.isprintable() or not re.fullmatch(
-        r"(?:(?:https?|git)://[\w.-]+(?::\d+)?/|ssh://(?:[\w.-]+@)?[\w.-]+(?::\d+)?/|"
-        r"(?:[\w.-]+@)?[\w.-]+:(?!/)|(?:file://)?/)[^?#\\\s:]+", origin
-    ):
+    if not shareable_origin(origin):
         raise ProjectConfigurationError(
             f"{target} needs one shareable origin URL without embedded credentials. Check git remote -v before wrapping."
         )
     return origin
 
 
+_PASSWORD_ONLY = {"ssh", "git+ssh", "ssh+git"}
+
+
+def carries_credential(address: str) -> bool:
+    """Whether an address someone typed, or an old record holds, would publish a secret if copied.
+
+    True for ``scheme://`` with a password, with any user outside the SSH schemes, or with a query, and
+    for ``user:password@host:path``. A ``file`` address, a path with or without spaces, ``user@host:path``
+    and an SSH user name are not credentials. This recognizes the unsafe forms only; whether Git accepts
+    the rest is Git's question.
+    """
+    scheme, separator, rest = address.partition("://")
+    if not separator or "/" in scheme:
+        return re.match(r"[^/:@\s]+:[^/:@\s]+@[^/:@\s]+:", address) is not None
+    if scheme.lower() == "file":
+        return False
+    authority = re.split(r"[/?#]", rest, maxsplit=1)[0]
+    user, at, _host = authority.rpartition("@")
+    if at and (":" in user or scheme.lower() not in _PASSWORD_ONLY):
+        return True
+    return "?" in rest
+
+
+_WITHHELD = "(withheld: the recorded address carries a credential)"
+
+
+def _shown(address: str) -> str:
+    """An address for a report or the guidance; one that carries a credential is named, never copied."""
+    return _WITHHELD if carries_credential(address) else address
+
+
+def shareable_origin(origin: str) -> bool:
+    """Whether a checkout's origin may be copied into ``.gitmodules`` and the guidance, which are committed.
+
+    Accept one printable fetch address: ``http``, ``https`` or ``git`` with a bare host, ``ssh`` or the
+    ``host:path`` form with at most a user name, ``file`` or an absolute path. Refuse a password, a user
+    in an HTTP address, a query, a fragment, several values and a relative path. The caller never echoes
+    a refused value.
+    """
+    return origin.isprintable() and re.fullmatch(
+        r"(?:(?:https?|git)://[\w.-]+(?::\d+)?/|ssh://(?:[\w.-]+@)?[\w.-]+(?::\d+)?/|"
+        r"(?:[\w.-]+@)?[\w.-]+:(?!//)|(?:file://)?/)[^?#\\\s:]+", origin
+    ) is not None
+
+
 def _add_submodule(root: Path, source: _Source) -> str:
     path, url = source.path, source.url
     if source.registered:
+        secret = carries_credential(url)
         if not (root / path / ".git").exists():
-            _git(root, "submodule", "update", "--init", "--", path)
+            try:
+                _git(root, "submodule", "update", "--init", "--", path)
+            except ProjectConfigurationError as exc:
+                if not secret:
+                    raise
+                # Git can repeat the address in its own message.
+                raise ProjectConfigurationError(
+                    f"git submodule update failed for {path}. Its address in .gitmodules carries a credential, so Git's "
+                    "output is withheld. Replace it with a shareable address, then rerun wrap."
+                ) from None
+        if secret:
+            return (f"Kept the submodule {path}. Its address in .gitmodules carries a credential and is not shown. "
+                    "Replace it with a shareable address before committing.")
         return f"Kept the submodule {path}, already added from {url}."
     try:
         _git(root, "submodule", "add", "--", url, path)
@@ -278,7 +369,10 @@ def _git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProce
 def _write_guidance(root: Path, manifest: Mapping[str, Any]) -> tuple[str, ...]:
     """Write AGENTS.md and README.md from the manifest; a file without the marker is the owner's and is left alone."""
     sources = WrappedSources.read(manifest)
-    origins = {path: entry.url or "(missing URL)" for path, entry in mappings(root).items()}
+    modules = mappings(root)
+    # A source declared in the manifest can outlive its submodule. Say so in place of an empty origin.
+    origins = {source.path: (modules[source.path].url or "(missing URL)") if source.path in modules else "(not in .gitmodules)"
+               for source in sources.entries}
     lines: list[str] = []
     for name, text in (("AGENTS.md", render_agents(manifest, sources, origins)), ("README.md", render_readme(manifest, sources, origins))):
         target = root / name
@@ -324,8 +418,8 @@ def render_agents(manifest: Mapping[str, Any], sources: WrappedSources, origins:
              "the submodules; the wrapper only sets up the environment around them.", "",
              "## Wrapped sources", ""]
     for source in sources.entries:
-        lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(origins.get(source.path, ''))}",
-                      f"- Intent: {source.intent}." + (f" Upstream: {_code_span(source.upstream)}." if source.upstream else "")])
+        lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(_shown(origins.get(source.path, '')))}",
+                      f"- Intent: {source.intent}." + (f" Upstream: {_code_span(_shown(source.upstream))}." if source.upstream else "")])
         lines.extend(_BUILD_GUIDANCE)
         lines.append("")
     lines.extend(["## Rules", "",
@@ -355,8 +449,8 @@ def render_readme(manifest: Mapping[str, Any], sources: WrappedSources, origins:
              "On an existing clone, review the dependency URLs before running `git submodule update --init --recursive`.", "",
              "## Wrapped sources", ""]
     for source in sources.entries:
-        lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(origins.get(source.path, ''))}",
-                      f"- Intent: {source.intent}." + (f" Upstream: {_code_span(source.upstream)}." if source.upstream else "")])
+        lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(_shown(origins.get(source.path, '')))}",
+                      f"- Intent: {source.intent}." + (f" Upstream: {_code_span(_shown(source.upstream))}." if source.upstream else "")])
         lines.extend(_BUILD_GUIDANCE)
         lines.append("")
     return "\n".join(lines)

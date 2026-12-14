@@ -383,9 +383,13 @@ def test_directory_registration_needs_no_transport(tmp_path: Path, monkeypatch: 
     assert git(root, "rev-parse", ":custom") == git(root / "custom", "rev-parse", "HEAD")
 
 
-@pytest.mark.parametrize("second", ["one", "one/child", "../outside", "missing", "plain", "alias", "unborn", "no-origin", "private"])
-def test_invalid_later_operand_is_caught_before_any_registration(tmp_path: Path, second: str) -> None:
-    """A bad, conflicting or unsafe checkout at the end cannot leave the first source behind."""
+@pytest.mark.parametrize("second, reason", [
+    ("one", "Duplicate or overlapping"), ("one/child", "Duplicate or overlapping"), ("../outside", "inside the wrapper"),
+    ("missing", "existing Git checkout root"), ("plain", "existing Git checkout root"), ("alias", "symlink"),
+    ("unborn", "needs a commit"), ("no-origin", "shareable origin"), ("private", "shareable origin"),
+])
+def test_invalid_later_operand_is_caught_before_any_registration(tmp_path: Path, second: str, reason: str) -> None:
+    """A bad, conflicting or unsafe checkout at the end is refused for its own reason and leaves the first source out."""
     root = wrapper(tmp_path)
     first = upstream(tmp_path, "one")
     (root / "plain").mkdir()
@@ -395,7 +399,7 @@ def test_invalid_later_operand_is_caught_before_any_registration(tmp_path: Path,
     git(root / "no-origin", "remote", "remove", "origin")
     git(root, "clone", first, "private")
     git(root / "private", "remote", "set-url", "origin", "https://secret@example.test/private")
-    with pytest.raises(ProjectConfigurationError) as error:
+    with pytest.raises(ProjectConfigurationError, match=reason) as error:
         wrap_project(request(root, first, second))
     assert "secret" not in str(error.value)
     assert not (root / ".gitmodules").exists() and not (root / "one").exists()
@@ -442,3 +446,123 @@ def test_wrap_extends_an_existing_project_without_weakening_java(tmp_path: Path)
     wrap_project(request(root, upstream(tmp_path, "two"), require=("java>=21",)))
     wrap_project(request(root, "one", "two", require=("java>=17",)))
     assert load_toml(root / ".devcapsule/devcapsule.toml")["capabilities"]["required"] == ["java>=21"]
+
+
+def test_absolute_directory_through_a_symlinked_wrapper_is_registered_in_place(tmp_path: Path) -> None:
+    """An absolute path that reaches the wrapper through a symlink names the checkout there, not a clone source."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "custom")
+    (root / "custom/notes").write_text("untracked")
+    alias = tmp_path / "alias"
+    alias.symlink_to(root, target_is_directory=True)
+    text = wrap_project(request(alias, str(alias / "custom"))).render()
+    assert text.startswith("Registered the existing checkout custom from ")
+    assert (root / "custom/.git").is_dir() and (root / "custom/notes").read_text() == "untracked"
+    assert git(root, "rev-parse", ":custom") == git(root / "custom", "rev-parse", "HEAD")
+
+
+def test_ignored_later_checkout_is_caught_before_any_registration(tmp_path: Path) -> None:
+    """A checkout the wrapper ignores stops the batch before the first source is registered."""
+    root = wrapper(tmp_path)
+    first = upstream(tmp_path, "one")
+    git(root, "clone", first, "custom")
+    (root / ".git/info/exclude").write_text("custom/\n")
+    with pytest.raises(ProjectConfigurationError, match="Git cannot add custom.*ignore rules"):
+        wrap_project(request(root, first, "custom"))
+    assert not (root / ".gitmodules").exists() and not (root / "one").exists()
+    assert not (root / ".devcapsule").exists() and not git(root, "ls-files")
+
+
+def test_leftover_module_directory_is_caught_before_any_registration(tmp_path: Path) -> None:
+    """A module directory left by an earlier clone of a later URL stops the batch and is not removed."""
+    root = wrapper(tmp_path)
+    first, second = upstream(tmp_path, "one"), upstream(tmp_path, "two")
+    leftover = root / ".git/modules/two"
+    git(tmp_path, "clone", "--quiet", "--bare", second, str(leftover))
+    with pytest.raises(ProjectConfigurationError, match="module directory for two.*[Ii]nspect"):
+        wrap_project(request(root, first, second))
+    assert (leftover / "HEAD").is_file()
+    assert not (root / ".gitmodules").exists() and not (root / "one").exists() and not (root / "two").exists()
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_malformed_requirement_is_refused_before_any_registration(tmp_path: Path, existing: bool) -> None:
+    """A requirement that cannot be parsed registers nothing, on a new wrapper and on an existing one."""
+    root = wrapper(tmp_path)
+    if existing:
+        wrap_project(request(root, upstream(tmp_path, "one")))
+    before = git(root, "status", "--porcelain")
+    with pytest.raises(ProjectConfigurationError, match="NAME>=VERSION"):
+        wrap_project(request(root, upstream(tmp_path, "two"), require=("java>17",)))
+    assert git(root, "status", "--porcelain") == before and not (root / "two").exists()
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_the_highest_minimum_of_one_invocation_wins_in_any_order(tmp_path: Path, existing: bool) -> None:
+    """Two minimums for one capability in one command declare the higher, on a new wrapper and on an existing one."""
+    root = wrapper(tmp_path)
+    if existing:
+        wrap_project(request(root, upstream(tmp_path, "one"), require=()))
+    wrap_project(request(root, upstream(tmp_path, "two"), require=("java>=21", "java", "java>=17")))
+    assert load_toml(root / ".devcapsule/devcapsule.toml")["capabilities"]["required"] == ["java>=21"]
+
+
+def test_guidance_names_a_declared_source_that_has_no_submodule(tmp_path: Path) -> None:
+    """A source declared in the manifest without a .gitmodules entry is described as such, not with an empty origin."""
+    from devcapsule.configuration.owner_commands import declare_source
+    url = upstream(tmp_path, "one")
+    root = wrapper(tmp_path)
+    wrap_project(request(root, url))
+    declare_source(root, "ghost")
+    wrap_project(request(root, "one"))
+    for name in ("AGENTS.md", "README.md"):
+        text = (root / name).read_text()
+        assert "### `ghost`\n\n- Origin: `(not in .gitmodules)`" in text
+        assert f"### `one`\n\n- Origin: `{url}`" in text
+
+
+@pytest.mark.parametrize("fields", [
+    {"second": "https://owner:s3cret@example.invalid/two.git"},
+    {"second": "https://example.invalid/two.git?private_token=s3cret"},
+    {"upstream": "https://s3cret@example.invalid/up.git"},
+])
+def test_typed_address_with_a_credential_is_refused_before_any_registration(tmp_path: Path, fields: dict[str, str]) -> None:
+    """A later source or an upstream that carries a secret registers nothing and is not echoed."""
+    root = wrapper(tmp_path)
+    sources = [upstream(tmp_path, "one")] + ([fields["second"]] if "second" in fields else [])
+    with pytest.raises(ProjectConfigurationError, match="carries a credential.*credential helper") as error:
+        wrap_project(request(root, *sources, upstream=fields.get("upstream")))
+    assert "s3cret" not in str(error.value)
+    assert not (root / ".gitmodules").exists() and not (root / "one").exists()
+    assert not (root / ".devcapsule").exists() and not git(root, "ls-files")
+
+
+def test_rewrap_does_not_repeat_credentials_already_recorded(tmp_path: Path) -> None:
+    """An existing wrapper keeps its records byte for byte while the report and guidance withhold their secrets."""
+    root = wrapper(tmp_path)
+    wrap_project(request(root, upstream(tmp_path, "one"), upstream="https://example.test/up"))
+    git(root, "config", "-f", ".gitmodules", "submodule.one.url", "https://owner:s3cret@example.invalid/one.git")
+    manifest = root / ".devcapsule/devcapsule.toml"
+    manifest.write_text(manifest.read_text().replace("https://example.test/up", "https://example.test/up?token=s3cret"))
+    modules, declared = (root / ".gitmodules").read_bytes(), load_toml(manifest)["sources"]
+    assert b"s3cret" in modules and "s3cret" in declared["one"]["upstream"]
+    text = wrap_project(request(root, "one")).render()
+    assert "s3cret" not in text and "Kept the submodule one. Its address in .gitmodules carries a credential" in text
+    for name in ("AGENTS.md", "README.md"):
+        guidance = (root / name).read_text()
+        assert "s3cret" not in guidance and guidance.count("(withheld: the recorded address carries a credential)") == 2
+    assert (root / ".gitmodules").read_bytes() == modules and load_toml(manifest)["sources"] == declared
+
+
+def test_failed_update_of_a_credentialed_registration_withholds_git_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """When Git cannot restore a missing checkout whose address holds a secret, the error does not repeat it."""
+    root = wrapper(tmp_path)
+    wrap_project(request(root, upstream(tmp_path, "one")))
+    git(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "-am", "wrap")
+    git(root, "submodule", "deinit", "--force", "one")
+    shutil.rmtree(root / ".git/modules/one")
+    git(root, "config", "-f", ".gitmodules", "submodule.one.url", "https://owner:s3cret@example.invalid/one.git")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "")  # Git refuses the address before any transport starts.
+    with pytest.raises(ProjectConfigurationError, match="output is withheld.*shareable address") as error:
+        wrap_project(request(root, "one"))
+    assert "s3cret" not in str(error.value)
