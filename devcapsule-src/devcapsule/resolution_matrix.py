@@ -58,6 +58,7 @@ from devcapsule.configuration.capabilities import meets_minimum, requirement
 from devcapsule.platforms import Platform
 from devcapsule.components.catalog import COMPONENTS
 from devcapsule.components.playwright_pin import PIN as PLAYWRIGHT_PIN, PIN_1_65_2 as PLAYWRIGHT_PIN_1_65_2
+from devcapsule.components.gcloud_pin import PINS as GCLOUD_PINS
 from devcapsule.components.graphviz_pin import AMD64_16_1_1 as GRAPHVIZ_AMD64_16_1_1, PINS as GRAPHVIZ_PINS
 from devcapsule.components.xfce_terminal_pin import AMD64 as XFCE_TERMINAL_AMD64
 from devcapsule.components.eclipse_native_pin import PACKAGES as ECLIPSE_NATIVE_PACKAGES
@@ -84,7 +85,7 @@ class ResolutionError(ProjectConfigurationError):
     """
 
 
-_MATRIX_VERSION = "embedded-37"
+_MATRIX_VERSION = "embedded-38"
 
 
 # --------------------------------------------------------------------------
@@ -1624,6 +1625,9 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
         "eclipse": (_ECLIPSE_2026_09,),
         "rider": (_RIDER_2026_2_3_1, _RIDER_2026_2_4, _RIDER_2026_3_0_2),
         "dotnet-sdk": (_DOTNET_SDK_10_0_401, _DOTNET_SDK_11_0_100),
+        "gcloud": (
+            _ComponentPin("gcloud", str(GCLOUD_PINS["linux-amd64"]["version"]), GCLOUD_PINS["linux-amd64"]),
+        ),
         "graphviz": (
             _ComponentPin("graphviz", str(GRAPHVIZ_AMD64_16_1_1["version"]), GRAPHVIZ_AMD64_16_1_1),
             _ComponentPin("graphviz", str(GRAPHVIZ_PINS["linux-amd64"]["version"]), GRAPHVIZ_PINS["linux-amd64"]),
@@ -1665,6 +1669,13 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
         "postgresql-client": (_POSTGRESQL_CLIENT_16,),
     },
     edges=(
+        _VerifiedEdge(
+            "gcloud", "595.0.0", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 offline archive materialization, build-stage version check, "
+            "and uid/gid 1000:1000 gcloud version and CLOUDSDK_CONFIG persistence "
+            "smoke passed with network=none on the pinned recipe-11 base, 2026-12-14 "
+            "(tests/integration/test_gcloud_component.py)",
+        ),
         _VerifiedEdge(
             "graphviz", "16.1.2", _BASE_FAMILY_UBUNTU_24_04,
             "provisional: owner-directed 0.3.1 linux-amd64 catalog refresh 2026-11-25; "
@@ -1981,6 +1992,7 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
         "postgresql-client": Capability(("postgresql-client",)),
         "browser-automation": Capability(("playwright",)),
         "dotnet": Capability(("dotnet-sdk",)),
+        "gcloud": Capability(("gcloud",)),
         "graphviz": Capability(("graphviz",)),
         "python": Capability(),
         "node": Capability(),
@@ -2055,12 +2067,18 @@ def _on_linux_arm64(pin: _ComponentPin) -> _ComponentPin | None:
     validates them.
     """
 
-    # Graphviz keeps both platforms' tables in one reviewed pin file. Match the
-    # version as the shared tables do, so that a later amd64 version cannot
-    # silently carry this version's arm64 artifacts.
+    # Graphviz and Google Cloud CLI keep both platforms' tables in reviewed pin
+    # files. Match the version as the shared tables do, so that a later amd64
+    # version cannot silently carry an older version's arm64 artifacts.
     graphviz = GRAPHVIZ_PINS["linux-arm64"]
-    table = (graphviz if (pin.component_id, pin.version) == ("graphviz", graphviz["version"])
-             else LINUX_ARM64_LOCK_TABLES.get((pin.component_id, pin.version)))
+    gcloud = GCLOUD_PINS["linux-arm64"]
+    table: Mapping[str, Any] | None
+    if (pin.component_id, pin.version) == ("graphviz", graphviz["version"]):
+        table = graphviz
+    elif (pin.component_id, pin.version) == ("gcloud", gcloud["version"]):
+        table = gcloud
+    else:
+        table = LINUX_ARM64_LOCK_TABLES.get((pin.component_id, pin.version))
     if table is None and pin.lock_table.get("delivery-policy") == "base-image":
         return pin
     if table is None:

@@ -83,6 +83,7 @@ CAPABILITY_DESCRIPTIONS: Mapping[str, str] = MappingProxyType(
         "postgresql-client": "PostgreSQL CLI client (psql) supplied by the base image.",
         "browser-automation": "Playwright and headless Chromium for browser checks and recorded E2E runs.",
         "dotnet": ".NET SDK toolchain.",
+        "gcloud": "Google Cloud CLI (gcloud, gsutil, bq) with isolated checkout state.",
         "graphviz": "Graphviz diagram layout tools (dot, neato, sfdp).",
         "python": "Python 3.12 runtime supplied by the base image.",
         "node": "Node.js 22 and npm supplied by the base image.",
