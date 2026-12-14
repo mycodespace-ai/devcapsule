@@ -19,6 +19,21 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## Local build optimization moved to the first release after 0.3.1 — 2026-12-14
+
+The owner's December 14 decision supersedes the efficiency portion of
+`0420d950`. Keep full local build reliability and fresh-candidate verification
+in 0.3.1. The hosted input filter and guard stay in place. The existing
+validation and PR rules still apply. Project management and
+workflow-improvements received the correction at `f88b5e5e`.
+
+Maintenance owns [the open optimization](../../bugs/devcapsule/2026-11-10-markdown-only-changes-run-the-python-unit-suite.md)
+for the first release after 0.3.1. Bind its exact target when the owner
+names the version. Compare full, unchanged and unrelated-input runs on the
+same host. Account for environment setup, tests and packaging. Verify that
+product, documentation, mixed and uncertain changes still run the necessary
+checks. Coordinate corresponding rule changes with workflow-improvements.
+
 ## Local build reliability — 2026-12-14
 
 The [December 9 bug](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
@@ -58,9 +73,6 @@ socket paths. Both child environment regression tests failed before the fix.
 
 - Owner rating for the nested-user record remains open. Verify the actual
   IDs and child environment in a fresh rootless session on the next candidate.
-- The local efficiency assignment is separate. Measure a full build, an
-  unchanged rerun and an unrelated edit on the same host before changing
-  routing. No checks were skipped for efficiency here.
 - Transient test directories and local build logs are outside the records.
 
 ## RC8 checkout conversion — 2026-12-14
@@ -87,7 +99,7 @@ See the linked bug for evidence and pending candidate checks.
 
 Triage severity and release target for the [confirmed Codex runtime mismatch](../../bugs/devcapsule/2026-12-13-codex-upgrade-starts-older-runtime.md). Verify the proposed cold-start repair against a populated checkout.
 
-## Local build reliability and efficiency for 0.3.1 — 2026-12-13
+## December 13 build assignment — efficiency rescheduled December 14
 
 Project-management moved both parts into 0.3.1, superseding the earlier successor scheduling. During release acceptance, reproduce the ordinary full build failure in a fresh rootless nested-user session, reconcile the December 9 environment bug and the local criterion of the November 10 Markdown-only build bug, and compare full, unchanged and unrelated-input builds on the same host. Preserve the hosted input guard and coordinate validation-rule changes with workflow-improvements. The full assignment is in receipt `0420d950`.
 
@@ -5475,7 +5487,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Measure unchanged and unrelated-input builds for the local efficiency assignment. Verify the workspace symlink and nested-user fix in a fresh session on the next downloaded candidate. Earlier plans below are historical.
+Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Verify the workspace symlink and nested-user fix in a fresh session on the next downloaded candidate. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits
