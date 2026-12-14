@@ -128,6 +128,7 @@ def realize_environment(
     prepare_base: Callable[[ImageDetails], None] | None = None,
     trust: HomeTrust | None = None,
     fetch: bool = True,
+    warn: Callable[[str], None] | None = None,
 ) -> RealizedEnvironment:
     """Strictly reuse or materialize the canonical image for one resolved project.
 
@@ -135,6 +136,12 @@ def realize_environment(
     the base image is not pulled, no artifact is downloaded and no image is
     built. What is missing raises :class:`NotOnThisMachine`, which says what a
     launch would bring. ``project run --print-command`` asks for that.
+
+    Warnings about absent optional services are delivered once, after the
+    environment is established: to ``warn`` when given, otherwise to
+    ``report``. A realization that raises delivers none, so a caller that
+    retries with a smaller selection warns for the selection that succeeded.
+    A caller with no progress output passes ``warn`` alone.
     """
 
     from devcapsule.configuration.capabilities import CapabilityPolicy
@@ -198,9 +205,6 @@ def realize_environment(
     )
     # This must precede display decisions, artifact acquisition and even a cache hit.
     warnings = _check_launcher_base(selected, locked, base)
-    if report is not None:
-        for warning in warnings:
-            report(warning)
     if report is not None and local_authorization:
         report(
             f"Base selection: local override {base_reference} ({base.identity}); "
@@ -246,6 +250,10 @@ def realize_environment(
         **narration,
     )
     image = require(canonical)
+    deliver = warn or report
+    if deliver is not None:
+        for warning in warnings:
+            deliver(warning)
     return RealizedEnvironment(
         image=image,
         base=base,

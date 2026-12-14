@@ -2527,7 +2527,9 @@ class RecursiveLaunchSuccessorCommand(Command):
 
         try:
             result = launch_successor(
-                root, arguments.run_id, runtime_plan_path=arguments.runtime_plan, on_running=report
+                root, arguments.run_id, runtime_plan_path=arguments.runtime_plan, on_running=report,
+                # Standard output carries the JSON report alone.
+                on_warning=lambda warning: print(warning, file=sys.stderr, flush=True),
             )
         except RecursiveSuccessorError as exc:
             raise ProjectConfigurationError(str(exc)) from exc

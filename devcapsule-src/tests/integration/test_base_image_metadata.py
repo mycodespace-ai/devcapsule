@@ -244,3 +244,48 @@ def test_absent_optional_base_service_warns_and_the_launch_continues(
     warnings = [line for line in reports if line.startswith("Warning:")]
     assert len(warnings) == (1 if warned else 0)
     assert all("'docker-cli'" in line and "'local:custom' (ubuntu-24.04@6)" in line for line in warnings)
+
+
+@pytest.mark.parametrize("progress", [True, False], ids=["with-progress", "no-progress-reporter"])
+@pytest.mark.parametrize("attempts", [1, 2], ids=["first-attempt", "after-failed-attempt"])
+def test_optional_service_warning_is_delivered_once_for_the_established_environment(
+    tmp_path: Path, progress: bool, attempts: int,
+) -> None:
+    """A failed attempt warns nobody; success warns once, on the warning channel even without progress output."""
+    from dataclasses import replace
+
+    from devcapsule.configuration.file_formats import canonical_digest
+    from devcapsule.configuration.trust import HomeTrust
+    from devcapsule.environment_realization import realize_environment
+    from devcapsule.materialization import ArtifactUnavailable
+    from tests.test_environment_realization import CANONICAL_IMAGE, base_image, completed_image, resolved_project
+
+    selected = resolved_project(tmp_path)
+    selected.manifest["capabilities"] = {"required": ["python"], "optional": ["docker-cli"]}
+    selected.lock["capability-providers"] = {"python": []}
+    selected.checkout["authorization"]["base-image"]["lock-digest"] = canonical_digest(selected.lock)
+    base = base_image("local:custom")
+    actual = replace(base, labels={**base.labels, "devcapsule.base.services": "python"})
+    outcomes = [ArtifactUnavailable("https://fixture.invalid/optional", "offline")] * (attempts - 1) + [(CANONICAL_IMAGE, False)]
+    progress_lines: list[str] = []
+    warnings: list[str] = []
+
+    def materialize(**kwargs: object) -> tuple[str, bool]:
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, ArtifactUnavailable):
+            raise outcome
+        return outcome
+
+    for attempt in range(attempts):
+        try:
+            realize_environment(
+                selected, base_override=actual.reference, root=tmp_path, trust=HomeTrust(),
+                obtain_image=lambda ref: actual, materialize=materialize, inspect_image=lambda ref: None,
+                require_image=lambda ref: completed_image(),
+                report=progress_lines.append if progress else None, warn=warnings.append,
+            )
+        except ArtifactUnavailable:
+            assert attempt < attempts - 1
+
+    assert len(warnings) == 1 and "'docker-cli'" in warnings[0]
+    assert not any(line.startswith("Warning:") for line in progress_lines)
