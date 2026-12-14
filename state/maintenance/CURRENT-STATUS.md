@@ -19,6 +19,19 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## RC8 checkout conversion — 2026-12-14
+
+Follow up with `wrapped-projects` on [project path preservation](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md)
+before accepting 0.3.1. Repeat the conversion on the repaired candidate.
+Requirements: R-PRODUCT-001, R-WRAP-001, R-PRODUCT-002.
+
+The local build first failed with 233 tests, including the
+[nested-user failure](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
+and a host staging test under the mounted home. A fresh Nox environment,
+`env -u DEVCAPSULE_NESTED_USER` and pytest scratch under `/tmp` passed
+the gate (3,853 unit passes, 511 web console passes). Build scratch stayed
+on disk. The ordinary launch environment still needs the December 13 work.
+
 ## Codex upgrade triage — 2026-12-13
 
 Triage severity and release target for the [confirmed Codex runtime mismatch](../../bugs/devcapsule/2026-12-13-codex-upgrade-starts-older-runtime.md). Verify the proposed cold-start repair against a populated checkout.
@@ -5411,7 +5424,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Continue release acceptance on the downloaded `v0.3.1-rc6` executable (`SHA-256: 792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`). [The release overview](../../releases/v0.3.1/README.md) lists the remaining validation, documentation and owner decisions under *Remaining before final 0.3.1 — 2026-12-05*. Earlier plans below are historical.
+Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Check the project path regression with `wrapped-projects` and the outstanding local build assignment. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits
@@ -6269,6 +6282,11 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 14. The [RC8 run](../../releases/v0.3.1/test-runs.json) was diagnostic.
+The physical path and IDE identity still need verification on a repaired launcher.
+No test capsule remains. The existing platform lock edit, `issues.md` and
+`spike-test` predate this task and remain untouched.
 
 RC4 publication and the SDK verification are complete. Final acceptance remains open. The unmerged host IDE PR was outside the tested revision. Diagnostic logs remain local. The bug and test-run record preserve the two failure points. The previous requests to merge #56 and #57 below are historical.
 
