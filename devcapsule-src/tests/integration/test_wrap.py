@@ -488,17 +488,34 @@ def test_incompatible_checkout_formats_explain_the_unstageable_pin_before_any_re
     assert [git(root / name, "rev-parse", "HEAD") for name in names] == pins
 
 
-def test_wrapper_index_lock_is_not_an_ignore_rule(tmp_path: Path) -> None:
-    """An unrelated Git failure preserves the useful diagnostic and the existing index lock."""
+@pytest.mark.parametrize("existing", [True, False])
+def test_wrapper_index_lock_is_not_an_ignore_rule(tmp_path: Path, existing: bool) -> None:
+    """An unrelated Git failure keeps Git's reason and the index lock, for a checkout and for a URL, and clones nothing."""
     root = wrapper(tmp_path)
-    git(root, "clone", upstream(tmp_path, "one"), "one")
+    url = upstream(tmp_path, "one")
+    if existing:
+        git(root, "clone", url, "one")
     lock = root / ".git/index.lock"
     lock.write_text("busy")
     with pytest.raises(ProjectConfigurationError, match="index.lock") as error:
-        wrap_project(request(root, "one"))
-    assert "ignore rules" not in str(error.value)
+        wrap_project(request(root, "one" if existing else url))
+    assert "ignore rules" not in str(error.value) and str(error.value).endswith("Nothing was registered.")
+    assert ("HEAD resolved inside one" in str(error.value)) == existing
     assert lock.read_text() == "busy"
+    assert (root / "one").exists() == existing
+    lock.unlink()
     assert not (root / ".gitmodules").exists() and not git(root, "ls-files")
+
+
+def test_ignored_clone_destination_is_caught_before_any_registration(tmp_path: Path) -> None:
+    """A URL whose destination the wrapper ignores keeps the ignore advice, although nothing exists there yet."""
+    root = wrapper(tmp_path)
+    first, second = upstream(tmp_path, "one"), upstream(tmp_path, "two")
+    (root / ".git/info/exclude").write_text("two\n")
+    with pytest.raises(ProjectConfigurationError, match="Git cannot add two.*ignore rules"):
+        wrap_project(request(root, first, second))
+    assert not (root / ".gitmodules").exists() and not (root / "one").exists() and not (root / "two").exists()
+    assert not (root / ".devcapsule").exists() and not git(root, "ls-files")
 
 
 def test_ignored_later_checkout_is_caught_before_any_registration(tmp_path: Path) -> None:

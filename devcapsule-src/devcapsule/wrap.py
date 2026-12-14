@@ -27,7 +27,7 @@ from devcapsule.configuration.storage import load_toml
 from devcapsule.configuration.wrap_grammar import WRAP
 
 __all__ = ["repository_name", "shareable_origin", "carries_credential", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER",
-           "render_agents", "render_readme", "check_tools"]
+           "render_agents", "render_readme", "check_tools", "staging_refusal"]
 
 # The first line of every file wrap writes: the one it may rewrite.
 GUIDANCE_MARKER = "<!-- Written by `devcapsule project wrap`; regenerated on every wrap. Keep your own notes in another file. -->"
@@ -273,25 +273,36 @@ def _check_add(root: Path, source: _Source) -> None:
     result = _git(root, "add", "--dry-run", "--ignore-missing", "--no-warn-embedded-repo", "--", path, check=False)
     if not result.returncode:
         return
-
-    # A child can resolve HEAD even when the parent cannot encode that commit as a gitlink.
-    if source.local:
-        outer = git(root, "rev-parse", "--show-object-format").strip()
-        inner = git(root / path, "rev-parse", "--show-object-format").strip()
-        if inner != outer:
-            raise ProjectConfigurationError(
-                f"{path} uses {inner} but the wrapper uses {outer}. Git cannot store that commit as a submodule pin. "
-                "Use a wrapper with the same Git object format as its sources. "
-                "Keep sources with different formats in separate wrappers. Nothing was registered."
-            )
     detail = (result.stderr.strip().splitlines() or ["no reason given"])[0].rstrip(":. ")
-    if _git(root, "check-ignore", "--quiet", "--", path, check=False).returncode == 0:
+    # A child can resolve HEAD even when the parent cannot encode that commit as a gitlink.
+    formats = None
+    if source.local:
+        formats = tuple(git(where, "rev-parse", "--show-object-format").strip() for where in (root / path, root))
+    ignored = _git(root, "check-ignore", "--quiet", "--", path, check=False).returncode == 0
+    raise ProjectConfigurationError(staging_refusal(path, detail, formats=formats, ignored=ignored))
+
+
+def staging_refusal(path: str, detail: str, *, formats: tuple[str, ...] | None, ignored: bool) -> str:
+    """Explain a source that the wrapper's Git would not stage, from facts and never from Git's wording.
+
+    ``detail`` is Git's own first line, repeated and not interpreted. ``formats`` holds the object
+    format of an existing checkout, then the wrapper's, and is None for a source still to clone.
+    Two formats that differ are the whole explanation. Otherwise the ignore advice appears only
+    when Git says the path is ignored, and an existing checkout that is not ignored is told that
+    its HEAD resolved.
+    """
+    if formats is not None and formats[0] != formats[1]:
+        inner, outer = formats
+        return (f"{path} uses {inner} but the wrapper uses {outer}. Git cannot store that commit as a submodule pin. "
+                "Use a wrapper with the same Git object format as its sources. "
+                "Keep sources with different formats in separate wrappers. Nothing was registered.")
+    if ignored:
         advice = "Check the wrapper's ignore rules. "
-    elif source.local:
+    elif formats is not None:
         advice = f"HEAD resolved inside {path}, but the wrapper could not stage it. "
     else:
         advice = ""
-    raise ProjectConfigurationError(f"Git cannot add {path} to the wrapper ({detail}). {advice}Nothing was registered.")
+    return f"Git cannot add {path} to the wrapper ({detail}). {advice}Nothing was registered."
 
 
 def _operand(root: Path, value: str, override: str | None) -> tuple[str, str | None]:
