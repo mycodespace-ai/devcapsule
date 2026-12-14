@@ -103,6 +103,11 @@ For one URL, `--path` sets the destination. For one fork, `--upstream`
 identifies the original repository. New sources default to learning
 without pushing. Existing fork declarations survive a rerun.
 
+Give every address in a form you can share. `wrap` writes it to
+`.gitmodules`, the manifest and the guidance, which you commit. It refuses
+an address with a password, a user name in an HTTP address or a query
+string. Let a Git credential helper or an SSH key authenticate.
+
 The command initializes or extends the wrapper once. It applies
 `--require` to the project, declares each `[sources."path"]` and
 refreshes generated guidance. Use `--require java` for any JDK or

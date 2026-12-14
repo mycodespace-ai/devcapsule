@@ -40,6 +40,10 @@ edits, untracked files and Git directory. A linked worktree with external
 Git data needs Git registration first.
 
 Use a URL to **clone**. Git places the clone under the repository name.
+Give the address without a password, a token or a query string. It is
+written to files you commit, so `wrap` refuses one that carries a secret.
+Let a Git credential helper or an SSH key authenticate. The same holds
+for `--upstream`.
 An absolute path to a repository outside the wrapper or a bare Git repository
 also requests a clone. A local path in `.gitmodules` may be inaccessible to
 collaborators. To avoid a clone, put the checkout inside the wrapper first.

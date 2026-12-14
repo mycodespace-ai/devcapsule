@@ -24,7 +24,7 @@ from devcapsule.configuration.owner_commands import declare_sources, edit_capabi
 from devcapsule.configuration.sources import WrappedSource, WrappedSources, source_path
 from devcapsule.configuration.storage import load_toml
 
-__all__ = ["repository_name", "shareable_origin", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER",
+__all__ = ["repository_name", "shareable_origin", "carries_credential", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER",
            "render_agents", "render_readme"]
 
 # The first line of every file wrap writes: the one it may rewrite.
@@ -163,6 +163,14 @@ def _plan(root: Path, request: WrapRequest) -> tuple[_Source, ...]:
         raise ProjectConfigurationError("Give at least one directory or Git URL.")
     if len(request.sources) != 1 and (request.path is not None or request.upstream is not None):
         raise ProjectConfigurationError("--path and --upstream apply to one source. Wrap that source separately.")
+    # Typed addresses reach .gitmodules, the manifest and the guidance, all committed. Never echo a refused one.
+    remedy = ("Give the address without it and let a Git credential helper or an SSH key authenticate. "
+              "Nothing was registered.")
+    if request.upstream is not None and carries_credential(request.upstream):
+        raise ProjectConfigurationError(f"The --upstream address carries a credential or a query. {remedy}")
+    for position, value in enumerate(request.sources, 1):
+        if carries_credential(value):
+            raise ProjectConfigurationError(f"Source {position} carries a credential or a query in its address. {remedy}")
     modules = mappings(root)
     links = gitlinks(root)
     occupied = {link.path for link in links} | set(modules)
@@ -276,6 +284,37 @@ def _checkout_origin(target: Path) -> str:
     return origin
 
 
+_PASSWORD_ONLY = {"ssh", "git+ssh", "ssh+git"}
+
+
+def carries_credential(address: str) -> bool:
+    """Whether an address someone typed, or an old record holds, would publish a secret if copied.
+
+    True for ``scheme://`` with a password, with any user outside the SSH schemes, or with a query, and
+    for ``user:password@host:path``. A ``file`` address, a path with or without spaces, ``user@host:path``
+    and an SSH user name are not credentials. This recognizes the unsafe forms only; whether Git accepts
+    the rest is Git's question.
+    """
+    scheme, separator, rest = address.partition("://")
+    if not separator or "/" in scheme:
+        return re.match(r"[^/:@\s]+:[^/:@\s]+@[^/:@\s]+:", address) is not None
+    if scheme.lower() == "file":
+        return False
+    authority = re.split(r"[/?#]", rest, maxsplit=1)[0]
+    user, at, _host = authority.rpartition("@")
+    if at and (":" in user or scheme.lower() not in _PASSWORD_ONLY):
+        return True
+    return "?" in rest
+
+
+_WITHHELD = "(withheld: the recorded address carries a credential)"
+
+
+def _shown(address: str) -> str:
+    """An address for a report or the guidance; one that carries a credential is named, never copied."""
+    return _WITHHELD if carries_credential(address) else address
+
+
 def shareable_origin(origin: str) -> bool:
     """Whether a checkout's origin may be copied into ``.gitmodules`` and the guidance, which are committed.
 
@@ -293,8 +332,21 @@ def shareable_origin(origin: str) -> bool:
 def _add_submodule(root: Path, source: _Source) -> str:
     path, url = source.path, source.url
     if source.registered:
+        secret = carries_credential(url)
         if not (root / path / ".git").exists():
-            _git(root, "submodule", "update", "--init", "--", path)
+            try:
+                _git(root, "submodule", "update", "--init", "--", path)
+            except ProjectConfigurationError as exc:
+                if not secret:
+                    raise
+                # Git can repeat the address in its own message.
+                raise ProjectConfigurationError(
+                    f"git submodule update failed for {path}. Its address in .gitmodules carries a credential, so Git's "
+                    "output is withheld. Replace it with a shareable address, then rerun wrap."
+                ) from None
+        if secret:
+            return (f"Kept the submodule {path}. Its address in .gitmodules carries a credential and is not shown. "
+                    "Replace it with a shareable address before committing.")
         return f"Kept the submodule {path}, already added from {url}."
     try:
         _git(root, "submodule", "add", "--", url, path)
@@ -366,8 +418,8 @@ def render_agents(manifest: Mapping[str, Any], sources: WrappedSources, origins:
              "the submodules; the wrapper only sets up the environment around them.", "",
              "## Wrapped sources", ""]
     for source in sources.entries:
-        lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(origins.get(source.path, ''))}",
-                      f"- Intent: {source.intent}." + (f" Upstream: {_code_span(source.upstream)}." if source.upstream else "")])
+        lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(_shown(origins.get(source.path, '')))}",
+                      f"- Intent: {source.intent}." + (f" Upstream: {_code_span(_shown(source.upstream))}." if source.upstream else "")])
         lines.extend(_BUILD_GUIDANCE)
         lines.append("")
     lines.extend(["## Rules", "",
@@ -397,8 +449,8 @@ def render_readme(manifest: Mapping[str, Any], sources: WrappedSources, origins:
              "On an existing clone, review the dependency URLs before running `git submodule update --init --recursive`.", "",
              "## Wrapped sources", ""]
     for source in sources.entries:
-        lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(origins.get(source.path, ''))}",
-                      f"- Intent: {source.intent}." + (f" Upstream: {_code_span(source.upstream)}." if source.upstream else "")])
+        lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(_shown(origins.get(source.path, '')))}",
+                      f"- Intent: {source.intent}." + (f" Upstream: {_code_span(_shown(source.upstream))}." if source.upstream else "")])
         lines.extend(_BUILD_GUIDANCE)
         lines.append("")
     return "\n".join(lines)

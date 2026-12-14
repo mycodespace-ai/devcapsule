@@ -519,3 +519,50 @@ def test_guidance_names_a_declared_source_that_has_no_submodule(tmp_path: Path) 
         text = (root / name).read_text()
         assert "### `ghost`\n\n- Origin: `(not in .gitmodules)`" in text
         assert f"### `one`\n\n- Origin: `{url}`" in text
+
+
+@pytest.mark.parametrize("fields", [
+    {"second": "https://owner:s3cret@example.invalid/two.git"},
+    {"second": "https://example.invalid/two.git?private_token=s3cret"},
+    {"upstream": "https://s3cret@example.invalid/up.git"},
+])
+def test_typed_address_with_a_credential_is_refused_before_any_registration(tmp_path: Path, fields: dict[str, str]) -> None:
+    """A later source or an upstream that carries a secret registers nothing and is not echoed."""
+    root = wrapper(tmp_path)
+    sources = [upstream(tmp_path, "one")] + ([fields["second"]] if "second" in fields else [])
+    with pytest.raises(ProjectConfigurationError, match="carries a credential.*credential helper") as error:
+        wrap_project(request(root, *sources, upstream=fields.get("upstream")))
+    assert "s3cret" not in str(error.value)
+    assert not (root / ".gitmodules").exists() and not (root / "one").exists()
+    assert not (root / ".devcapsule").exists() and not git(root, "ls-files")
+
+
+def test_rewrap_does_not_repeat_credentials_already_recorded(tmp_path: Path) -> None:
+    """An existing wrapper keeps its records byte for byte while the report and guidance withhold their secrets."""
+    root = wrapper(tmp_path)
+    wrap_project(request(root, upstream(tmp_path, "one"), upstream="https://example.test/up"))
+    git(root, "config", "-f", ".gitmodules", "submodule.one.url", "https://owner:s3cret@example.invalid/one.git")
+    manifest = root / ".devcapsule/devcapsule.toml"
+    manifest.write_text(manifest.read_text().replace("https://example.test/up", "https://example.test/up?token=s3cret"))
+    modules, declared = (root / ".gitmodules").read_bytes(), load_toml(manifest)["sources"]
+    assert b"s3cret" in modules and "s3cret" in declared["one"]["upstream"]
+    text = wrap_project(request(root, "one")).render()
+    assert "s3cret" not in text and "Kept the submodule one. Its address in .gitmodules carries a credential" in text
+    for name in ("AGENTS.md", "README.md"):
+        guidance = (root / name).read_text()
+        assert "s3cret" not in guidance and guidance.count("(withheld: the recorded address carries a credential)") == 2
+    assert (root / ".gitmodules").read_bytes() == modules and load_toml(manifest)["sources"] == declared
+
+
+def test_failed_update_of_a_credentialed_registration_withholds_git_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """When Git cannot restore a missing checkout whose address holds a secret, the error does not repeat it."""
+    root = wrapper(tmp_path)
+    wrap_project(request(root, upstream(tmp_path, "one")))
+    git(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "-am", "wrap")
+    git(root, "submodule", "deinit", "--force", "one")
+    shutil.rmtree(root / ".git/modules/one")
+    git(root, "config", "-f", ".gitmodules", "submodule.one.url", "https://owner:s3cret@example.invalid/one.git")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "")  # Git refuses the address before any transport starts.
+    with pytest.raises(ProjectConfigurationError, match="output is withheld.*shareable address") as error:
+        wrap_project(request(root, "one"))
+    assert "s3cret" not in str(error.value)
