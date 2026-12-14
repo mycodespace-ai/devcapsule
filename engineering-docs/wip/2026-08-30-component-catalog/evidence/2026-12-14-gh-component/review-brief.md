@@ -1,4 +1,4 @@
-# Review brief for the Codex + GPT-6.3 Astra pair: branch review of `ws-component-catalog/gh` (`gh` component for 0.3.1)
+# Review brief for the Codex + GPT-6.2 Astra pair: branch review of `ws-component-catalog/gh` (`gh` component for 0.3.1)
 
 The Antigravity + Gemini 4 Neon pair implemented GitHub CLI (`gh` `2.107.0`, MIT, capability `github-cli`) on branch `ws-component-catalog/gh` (`5f9db740`) off `origin/release-0.3.1` (`bfdcee12`). Because `/opt/xtras/miniconda3/envs/gh/bin/gh` is absent in this capsule, the owner authorized branch-based Pair Review over SSH: your job is one improvement review branch (`ws-component-catalog/gh-review`) pushed to `origin` plus a structured review report at `/opt/devcapsule-gate/codex-gh-review/report.md`.
 
@@ -78,7 +78,7 @@ Stay inside the PR's scope: adding the `gh` (`github-cli`) optional component fo
 ## Deliverable
 
 1. Commits on `ws-component-catalog/gh-review`, each message naming the component and the evidence, ending with:
-   `Co-authored-by: GPT-6.3 Astra Codex <noreply@openai.com>`
+   `Co-authored-by: GPT-6.2 Astra Codex <noreply@openai.com>`
 2. Push `ws-component-catalog/gh-review` to `origin` if you made commits (`git push -u origin ws-component-catalog/gh-review`).
 3. Write your structured review report to `/opt/devcapsule-gate/codex-gh-review/report.md` (and include the same summary in your final message). List each finding as: what was wrong or unclear, where, what you changed, and how a test proves it. Separate "Changed" from "Considered and left alone, because". List "Proposals not implemented". Include your *Unit Tests* rule 1–4 table (naming what could cause a non-bug failure for each test) and *Host Inputs* rule 1–6 check. State exact validation commands, counts, and limits.
 4. Write at about 80% ASD-STE100: one fact per sentence, about twenty words, active voice. Back every claim about behavior with a test or command you ran.
