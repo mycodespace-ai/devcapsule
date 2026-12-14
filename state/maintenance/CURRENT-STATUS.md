@@ -27,7 +27,13 @@ ID. After a live pool 404, try November 7 for the libsoup refresh, October 4
 for Eclipse dependencies and November 18 for the Graphviz and Xfce packages
 selected on November 17 and 18. The download still uses the original
 lock digest. All 16 missing packages verified from fresh caches and on reuse.
-72 materialization unit tests and seven focused integration tests passed.
+After the owner reported long silent waits, [PR #116](https://github.com/mycodespace-ai/devcapsule/pull/116)
+also reports numbered transfers, snapshot attempts and build progress by
+default. Normal project runs repeat the current activity on stderr every
+ten seconds until it changes. The local preview combines #111 and #116.
+A two-file probe exercised the real GStreamer download, snapshot recovery
+and reuse. It stopped before Docker. The 73 materialization unit tests
+and ten focused integration tests passed.
 No changes to package pins, lock format or the offline installer.
 
 ## Candidate acceptance handoffs — 2026-12-14
