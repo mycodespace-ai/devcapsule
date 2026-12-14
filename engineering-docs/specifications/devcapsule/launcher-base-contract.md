@@ -43,7 +43,7 @@ that built the base is provenance. It never sets a launch requirement.
 | Label | Meaning |
 | --- | --- |
 | `devcapsule.image.managed`, `devcapsule.metadata.version`, `devcapsule.image.kind` | Require `true`, `1`, `base` respectively. |
-| `devcapsule.base.recipe`, `devcapsule.base.recipe-version` | Require `ubuntu-24.04` or `nvidia-cuda-devel` and an ASCII decimal recipe number at least 5. |
+| `devcapsule.base.recipe`, `devcapsule.base.recipe-version` | Require `ubuntu-24.04` or `nvidia-cuda-devel` and an ASCII decimal recipe number of at most nine digits, at least 5. A longer number is unreadable. |
 | `devcapsule.base.runtime` | Recipe 5 embedded its runtime. Recipe 6 accepted the launcher's. Infer those values when absent. From recipe 7 require `launcher-supplied`. Reject contradictions. |
 | `devcapsule.base.services` | Comma-separated names. From 10 require a nonempty declaration. Earlier recipes without the label carry the historical Python, Docker CLI, Node, Java, Maven and PostgreSQL client tools. An explicit list always wins. |
 | `devcapsule.base.display` | `contained` offers the private desktop. An absent or unknown declaration cannot authorize access to host X11. |

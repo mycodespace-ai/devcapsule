@@ -67,7 +67,8 @@ def test_console_path_alone_cannot_establish_console_availability(recipe: str | 
         ("ubuntu-24.04", "²", "/opt/devcapsule-webconsole"),
         ("ubuntu-24.04", "11", "/unexpected"),
         ("ubuntu-24.04", "10", "/opt/devcapsule-webconsole"),
-        ("ubuntu-24.04", "9" * 5000, "/opt/devcapsule-webconsole"),
+        ("ubuntu-24.04", "1" + "0" * 9, "/opt/devcapsule-webconsole"),
+        pytest.param("ubuntu-24.04", "9" * 5000, "/opt/devcapsule-webconsole", id="oversized"),
     ],
 )
 def test_console_requires_a_recognizable_installation(family: str, recipe: str, path: str) -> None:
@@ -83,7 +84,7 @@ def test_console_requires_a_recognizable_installation(family: str, recipe: str, 
     assert not availability.available
 
 
-@pytest.mark.parametrize("recipe", ["11", "12"])
+@pytest.mark.parametrize("recipe", ["11", "12", "9" * 9])
 def test_console_is_offered_from_its_first_qualified_recipe(recipe: str) -> None:
     """A base of a named family that labels the console root at recipe 11 or later offers the console."""
     labels = {
@@ -96,3 +97,21 @@ def test_console_is_offered_from_its_first_qualified_recipe(recipe: str) -> None
 
     assert availability.available
     assert availability.base == f"ubuntu-24.04@{recipe}"
+
+
+def test_recipe_number_reads_up_to_nine_digits() -> None:
+    """The longest recipe number the reader accepts has nine ASCII decimal digits."""
+    labels = {"devcapsule.base.recipe": "example", "devcapsule.base.recipe-version": "9" * 9}
+
+    image = BaseImage.from_labels("fixture:base", labels)
+
+    assert image.contract.recipe == 999_999_999
+
+
+@pytest.mark.parametrize("recipe", [pytest.param("1" + "0" * 9, id="ten-digits"), pytest.param("9" * 5000, id="oversized")])
+def test_recipe_number_longer_than_nine_digits_is_not_a_recipe(recipe: str) -> None:
+    """A longer number is unreadable whatever conversion limit the interpreter runs with."""
+    labels = {"devcapsule.base.recipe": "example", "devcapsule.base.recipe-version": recipe}
+
+    with pytest.raises(ValueError, match="fixture:base.*recipe labels"):
+        BaseImage.from_labels("fixture:base", labels)
