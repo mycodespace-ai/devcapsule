@@ -717,15 +717,7 @@ class ProjectWrapCommand(GrammarCommand):
         from devcapsule.presentation_authoring import KIT_ASSETS, install_project_skills
         from devcapsule.platforms import Platform
         from devcapsule.resolution_matrix import MATRICES
-        from devcapsule.configuration.capabilities import requirement
         matrix = MATRICES[Platform.current()]
-        # Reject unknown tools before registering any of the user's checkouts.
-        for value in arguments.require:
-            name, _ = requirement(value)
-            if name.lower() != "none":
-                matrix.canonical_name(name)
-        for capability in arguments.capabilities:
-            matrix.canonical_name(capability)
         ide = matrix.canonical_name(arguments.ide) if arguments.ide is not None and arguments.ide.strip().lower() != "none" else None
         answers = tuple(
             ProvidedAnswer(family=answer.family, name=answer.name, value=answer.value, justification=answer.justification)
@@ -735,6 +727,7 @@ class ProjectWrapCommand(GrammarCommand):
             WrapRequest(
                 directory=_project_context(context).target_path(),
                 sources=tuple(arguments.sources),
+                canonical_tool=matrix.canonical_name,
                 path=arguments.path,
                 upstream=arguments.upstream,
                 require=tuple(arguments.require),

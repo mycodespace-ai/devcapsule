@@ -12,6 +12,8 @@ import pytest
 import sys
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.storage import load_toml
+from devcapsule.platforms import Platform
+from devcapsule.resolution_matrix import MATRICES
 from devcapsule.wrap import GUIDANCE_MARKER, WrapRequest, wrap_project
 
 pytestmark = pytest.mark.integration
@@ -55,6 +57,7 @@ def wrapper(tmp_path: Path) -> Path:
 
 def request(root: Path, *sources: str, **fields) -> WrapRequest:
     fields.setdefault("require", ("java",))
+    fields.setdefault("canonical_tool", MATRICES[Platform.current()].canonical_name)
     return WrapRequest(directory=root, sources=sources, creator="https://github.com/example", interactive=False, **fields)
 
 
@@ -251,7 +254,7 @@ def test_interactive_eof_reports_the_submodule_left_for_a_rerun(tmp_path: Path) 
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     with pytest.raises(CliError, match="submodule.*remains.*[Rr]erun"):
-        wrap_project(WrapRequest(root, (url,), interactive=True), input_stream=StringIO(""), output_stream=StringIO())
+        wrap_project(WrapRequest(root, (url,), MATRICES[Platform.current()].canonical_name, interactive=True), input_stream=StringIO(""), output_stream=StringIO())
     assert (root / "robot/.git").is_file()
     assert not (root / "AGENTS.md").exists()
     report = wrap_project(request(root, url))
@@ -606,3 +609,35 @@ def test_two_authorizations_and_three_sources_reach_the_checkout(tmp_path: Path,
     assert grants["host-x11"]["value"] is True
     if justify:
         assert grants["host-browser"]["value"] is True
+
+
+def test_grant_between_sources_keeps_all_three_checkouts(tmp_path: Path) -> None:
+    """A bare word after an authorization's value is a source, also after an earlier source."""
+    root = wrapper(tmp_path)
+    url = upstream(tmp_path, "one")
+    names = ["AOC2024", "AOC2025", "AlgoMavenAggregatorProject"]
+    for name in names:
+        git(root, "clone", url, name)
+    subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap",
+                    "--creator", "https://example.test", "--require", "java", "--ide", "eclipse",
+                    "--authorize", "base-image", "default", names[0], "--authorize", "host-x11", "true", *names[1:]],
+                   text=True, capture_output=True, check=True, stdin=subprocess.DEVNULL)
+    assert set(load_toml(root / ".devcapsule/devcapsule.toml")["sources"]) == set(names)
+    assert git(root, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$").split()[1::2] == names
+    record, = (tmp_path / "config").rglob("devcapsule.checkout.toml")
+    assert load_toml(record)["authorization"]["host-x11"]["value"] is True
+
+
+@pytest.mark.parametrize("tool", ["none", "jdk"])
+def test_unknown_requirement_on_an_initialized_wrapper_registers_nothing(tmp_path: Path, tool: str) -> None:
+    """An initialized wrapper has no reading of none, so it is refused like any unknown tool, before Git changes."""
+    root = wrapper(tmp_path)
+    url = upstream(tmp_path, "one")
+    wrap_project(request(root, url))
+    before = git(root, "status", "--porcelain")
+    git(root, "clone", url, "second")
+    result = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap",
+                             "--require", tool, "second"], text=True, capture_output=True, stdin=subprocess.DEVNULL)
+    assert result.returncode != 0 and repr(tool) in result.stderr
+    assert git(root, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$").split()[1::2] == ["one"]
+    assert git(root, "status", "--porcelain") == before + "\n?? second/"

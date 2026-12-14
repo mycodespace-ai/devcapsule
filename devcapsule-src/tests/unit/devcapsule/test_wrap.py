@@ -5,7 +5,7 @@ import pytest
 
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.sources import WrappedSource, WrappedSources
-from devcapsule.wrap import carries_credential, render_agents, render_readme, repository_name, shareable_origin
+from devcapsule.wrap import carries_credential, check_tools, render_agents, render_readme, repository_name, shareable_origin
 
 
 @pytest.mark.parametrize("url, name", [
@@ -139,3 +139,40 @@ def test_guidance_withholds_a_recorded_address_that_carries_a_credential(
     assert "s3cret" not in result
     assert result.count("`(withheld: the recorded address carries a credential)`") == 2
     assert "- Origin: `git@example.test:team/plain.git`" in result and "Upstream: `https://example.test/up`." in result
+
+
+def _two_tool_catalog(name: str) -> str:
+    """A catalog that knows java and node, and refuses any other name."""
+    if name not in {"java", "node"}:
+        raise ProjectConfigurationError(f"unknown tool {name!r}")
+    return name
+
+
+@pytest.mark.parametrize(("require", "selected"), [(("java", "jdk>=17"), ()), ((), ("node", "jdk"))])
+@pytest.mark.parametrize("initialized", [False, True])
+def test_a_tool_the_catalog_does_not_know_is_refused(require: tuple[str, ...], selected: tuple[str, ...],
+                                                     initialized: bool) -> None:
+    """A required name, with or without a minimum, and a selected tool are each asked of the catalog."""
+    with pytest.raises(ProjectConfigurationError, match="unknown tool 'jdk'"):
+        check_tools(require, selected, _two_tool_catalog, initialized=initialized)
+
+
+@pytest.mark.parametrize("spelling", ["none", "None"])
+def test_none_requires_nothing_only_before_initialization(spelling: str) -> None:
+    """The first initialization reads none as no requirement; the catalog is asked about the other names only."""
+    asked: list[str] = []
+
+    def catalog(name: str) -> str:
+        asked.append(name)
+        return _two_tool_catalog(name)
+
+    check_tools((spelling, "java>=17"), ("node",), catalog, initialized=False)
+
+    assert asked == ["java", "node"]
+
+
+@pytest.mark.parametrize("spelling", ["none", "None"])
+def test_none_is_an_unknown_tool_on_an_initialized_wrapper(spelling: str) -> None:
+    """Extending a wrapper has no reading of none, so the catalog refuses it with the other unknown names."""
+    with pytest.raises(ProjectConfigurationError, match=f"unknown tool '{spelling}'"):
+        check_tools((spelling,), (), _two_tool_catalog, initialized=True)
