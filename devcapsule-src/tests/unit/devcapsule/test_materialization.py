@@ -16,6 +16,7 @@ import pytest
 from devcapsule.compat import CliError
 from devcapsule.components import LockedArtifactDeclaration
 from devcapsule.components.gcloud import GcloudComponent
+from devcapsule.components.gh import GhComponent
 from devcapsule.components.graphviz import GraphvizComponent
 from devcapsule.images.build import ExecStep, ImageBuildSpec
 from devcapsule.materialization import (
@@ -841,6 +842,37 @@ def test_gcloud_contribution_stages_verified_archive_and_exports_only_opt_gcloud
     assert stage.exports == ("/opt/gcloud",)
     assert ("PATH", "/opt/gcloud/bin:${PATH}") in plan.env
     assert ("CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK", "1") in plan.env
+
+
+def test_gh_contribution_stages_verified_archive_and_exports_only_opt_gh(tmp_path: Path) -> None:
+    """The build plan stages the supplied archive and runs the component recipe before exporting its prefix."""
+    version = "3.4.5"
+    source = tmp_path / "input.tar.gz"
+    archive_bytes = b"synthetic archive"
+    source.write_bytes(archive_bytes)
+    declaration = LockedArtifactDeclaration(
+        component_id="gh", version=version, url="https://example.test/gh.tar.gz",
+        sha256=hashlib.sha256(archive_bytes).hexdigest(),
+        destination="/opt/gh/.build/gh.tar.gz", artifact_format="file", permissions=0o644,
+        environment=(("PATH", "/opt/gh/bin:${PATH}"), ("GH_NO_UPDATE_NOTIFIER", "1")),
+    )
+    recipe = GhComponent().build_recipe(version, "linux-amd64")
+
+    spec = surface_materialization_spec(
+        base_reference="base:fixture", base_identity="sha256:base", image="image:fixture",
+        surface_root=tmp_path / "surface", component_template=tmp_path / "template",
+        artifact=artifact(tmp_path / "surface.tar.gz"), platform="linux-amd64",
+        ancillary_files=((source, declaration),),
+    )
+
+    plan = spec.build_plan()
+    stage, = (stage for stage in plan.stages if stage.name == "gh")
+    group, = stage.plan.file_groups
+    entry, = group
+    assert (entry.source, entry.destination, entry.permissions) == (source, declaration.destination, 0o644)
+    assert stage.plan.exec_steps == tuple(ExecStep(command) for command in recipe.commands)
+    assert stage.exports == ("/opt/gh",)
+    assert set(declaration.environment) <= set(plan.env)
 
 
 def test_deb_surface_installs_the_pinned_main_package_and_dependency_together(tmp_path: Path) -> None:
