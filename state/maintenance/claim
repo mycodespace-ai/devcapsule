@@ -1,0 +1,5 @@
+who: Costin Cozianu
+branch: release-0.3.1
+slice: Retire exact physical path preservation after Git absorption and record the symlink compatibility limit
+since: 2026-12-14T12:34:28+00:00
+expires: 2026-12-15T00:34:28+00:00
