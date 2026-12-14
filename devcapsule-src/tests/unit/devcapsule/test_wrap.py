@@ -1,11 +1,15 @@
 """Naming and guidance contracts independent of the Git executable."""
+import subprocess
 from typing import Any, Callable, Mapping
 
 import pytest
 
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.sources import WrappedSource, WrappedSources
-from devcapsule.wrap import carries_credential, check_tools, render_agents, render_readme, repository_name, shareable_origin, staging_refusal
+from devcapsule.wrap import (
+    carries_credential, check_tools, git_failure, render_agents, render_readme, repository_name, shareable_origin,
+    staging_refusal,
+)
 
 
 @pytest.mark.parametrize("url, name", [
@@ -185,33 +189,59 @@ def test_none_is_an_unknown_tool_on_an_initialized_wrapper(spelling: str) -> Non
         check_tools((spelling,), (), _two_tool_catalog, initialized=True)
 
 
+def test_git_failure_keeps_the_quoted_command_and_all_output() -> None:
+    """A path containing spaces stays one argument and the diagnostic extends past twenty lines."""
+    args = ["git", "-C", "/my wrapper", "add", "--dry-run", "--", "one room"]
+    lines = "\n".join(f"  diagnostic {i}" for i in range(35))
+    failure = subprocess.CompletedProcess(args, 128, stdout="extra context\n", stderr=f"error\n\n{lines}\n")
+    assert git_failure(failure) == (
+        "This command: git -C '/my wrapper' add --dry-run -- 'one room'\n"
+        f"Failed with:\nerror\n\n{lines}\nextra context"
+    )
+
+
+def test_git_failure_redacts_credentials_in_the_command_and_diagnostic() -> None:
+    """A URL rewritten by Git can differ from the one on the command line."""
+    args = ["git", "submodule", "add", "--", "https://example.test/one?token=first-secret", "one"]
+    failure = subprocess.CompletedProcess(args, 1, stderr="fatal: 'https://name:some'second-secret@example.test/one'\nlast line")
+    result = git_failure(failure)
+    assert "first-secret" not in result and "second-secret" not in result
+    assert result.startswith("This command: git submodule add -- ") and result.endswith("\nlast line")
+
+
+def test_git_failure_without_output_reports_exit_status() -> None:
+    """An empty error stream still leaves the user a command and a reason for failure."""
+    failure = subprocess.CompletedProcess(["git", "status"], 128, "", "")
+    assert git_failure(failure) == "This command: git status\nFailed with:\nGit exited with status 128 without output."
+
+
 @pytest.mark.parametrize(("inner", "outer"), [("sha256", "sha1"), ("sha1", "sha256")])
 @pytest.mark.parametrize("ignored", [False, True])
 def test_differing_object_formats_are_the_whole_explanation_of_a_refused_checkout(inner: str, outer: str, ignored: bool) -> None:
     """A checkout whose object format differs from the wrapper's is told both formats, whatever Git said and ignored or not."""
-    message = staging_refusal("vendor/app", "anything Git said", formats=(inner, outer), ignored=ignored)
+    message = staging_refusal("vendor/app", formats=(inner, outer), ignored=ignored)
     assert f"vendor/app uses {inner} but the wrapper uses {outer}" in message
     assert "separate wrappers" in message and message.endswith("Nothing was registered.")
-    assert "ignore rules" not in message and "anything Git said" not in message
+    assert "ignore rules" not in message
 
 
 @pytest.mark.parametrize("formats", [None, ("sha1", "sha1"), ("sha256", "sha256")])
-def test_an_ignored_path_keeps_gits_reason_and_the_ignore_advice(formats: tuple[str, str] | None) -> None:
-    """A path that Git reports as ignored gets Git's own line and the ignore advice, as a checkout or a clone destination."""
-    message = staging_refusal("vendor/app", "anything Git said", formats=formats, ignored=True)
-    assert message == ("Git cannot add vendor/app to the wrapper (anything Git said). "
+def test_an_ignored_path_gets_the_ignore_advice(formats: tuple[str, str] | None) -> None:
+    """A path that Git reports as ignored gets ignore advice, as a checkout or a clone destination."""
+    message = staging_refusal("vendor/app", formats=formats, ignored=True)
+    assert message == ("Git cannot add vendor/app to the wrapper. "
                        "Check the wrapper's ignore rules. Nothing was registered.")
 
 
 @pytest.mark.parametrize("formats", [("sha1", "sha1"), ("sha256", "sha256")])
-def test_a_same_format_checkout_that_is_not_ignored_keeps_gits_reason_and_names_its_resolved_head(formats: tuple[str, str]) -> None:
-    """An existing checkout refused for another reason is told Git's line and that its HEAD resolved, never the ignore advice."""
-    message = staging_refusal("vendor/app", "anything Git said", formats=formats, ignored=False)
-    assert message == ("Git cannot add vendor/app to the wrapper (anything Git said). "
+def test_a_same_format_checkout_that_is_not_ignored_names_its_resolved_head(formats: tuple[str, str]) -> None:
+    """An existing checkout refused for another reason is told that its HEAD resolved, never the ignore advice."""
+    message = staging_refusal("vendor/app", formats=formats, ignored=False)
+    assert message == ("Git cannot add vendor/app to the wrapper. "
                        "HEAD resolved inside vendor/app, but the wrapper could not stage it. Nothing was registered.")
 
 
-def test_a_clone_destination_that_is_not_ignored_keeps_gits_reason_alone() -> None:
-    """A source still to clone has no HEAD and no format to speak of, so only Git's line is reported."""
-    message = staging_refusal("vendor/app", "anything Git said", formats=None, ignored=False)
-    assert message == "Git cannot add vendor/app to the wrapper (anything Git said). Nothing was registered."
+def test_a_clone_destination_that_is_not_ignored_gets_no_extra_advice() -> None:
+    """A source still to clone has no HEAD and no format to speak of, so add no extra advice."""
+    message = staging_refusal("vendor/app", formats=None, ignored=False)
+    assert message == "Git cannot add vendor/app to the wrapper. Nothing was registered."

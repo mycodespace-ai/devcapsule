@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from io import StringIO
+import shlex
 import shutil
 import subprocess
 
@@ -499,6 +500,12 @@ def test_wrapper_index_lock_is_not_an_ignore_rule(tmp_path: Path, existing: bool
     lock.write_text("busy")
     with pytest.raises(ProjectConfigurationError, match="index.lock") as error:
         wrap_project(request(root, "one" if existing else url))
+    diagnostic = str(error.value)
+    command, output = diagnostic.split("\nFailed with:\n", 1)
+    assert shlex.split(command.removeprefix("This command: ")) == [
+        "git", "-C", str(root), "add", "--dry-run", "--ignore-missing", "--no-warn-embedded-repo", "--", "one",
+    ]
+    assert "index.lock" in output
     assert "ignore rules" not in str(error.value) and str(error.value).endswith("Nothing was registered.")
     assert ("HEAD resolved inside one" in str(error.value)) == existing
     assert lock.read_text() == "busy"
