@@ -49,6 +49,13 @@ also requests a clone. A local path in `.gitmodules` may be inaccessible to
 collaborators. To avoid a clone, put the checkout inside the wrapper first.
 The command never moves a checkout.
 
+Git records each checkout's current commit in the wrapper. If Git refuses
+to stage a checkout, compare the object formats with
+`git rev-parse --show-object-format` in the wrapper and
+`git -C DIR rev-parse --show-object-format` for the checkout.
+Keep SHA-1 and SHA-256 projects in separate wrappers. In a new, empty
+directory, `git init --object-format=sha256` creates a SHA-256 wrapper.
+
 For a custom destination use `wrap --path vendor/client URL`. Use
 `--path` and `--upstream` with one source at a time. The sources can follow
 `--authorize NAME VALUE` directly. If you also give a reason for a

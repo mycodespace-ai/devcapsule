@@ -464,6 +464,43 @@ def test_absolute_directory_through_a_symlinked_wrapper_is_registered_in_place(t
     assert git(root, "rev-parse", ":custom") == git(root / "custom", "rev-parse", "HEAD")
 
 
+@pytest.mark.parametrize(("outer", "inner"), [("sha1", "sha256"), ("sha256", "sha1")])
+def test_incompatible_checkout_formats_explain_the_unstageable_pin_before_any_registration(
+        tmp_path: Path, outer: str, inner: str) -> None:
+    """A later checkout can have a valid HEAD that the wrapper cannot store as a gitlink."""
+    root = tmp_path / "wrapper"
+    git(tmp_path, "init", "--object-format=" + outer, str(root))
+    names = ("AOC2024", "AOC2025", "AlgoMavenAggregatorProject")
+    for name in names:
+        git(root, "init", "--object-format=" + (inner if name == names[-1] else outer), name)
+        git(root / name, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-m", "seed")
+        git(root / name, "remote", "add", "origin", f"https://example.test/{name}.git")
+    pins = [git(root / name, "rev-parse", "--verify", "HEAD^{commit}") for name in names]
+
+    result = _cli(root, "wrap", "--require", "java", "--ide", "eclipse", "--authorize", "host-x11", "true",
+                  "--authorize", "host-browser", "true", *names)
+
+    assert result.returncode != 0
+    assert f"{names[-1]} uses {inner}" in result.stderr and f"wrapper uses {outer}" in result.stderr
+    assert "ignore rules" not in result.stderr and "Nothing was registered" in result.stderr
+    assert not git(root, "ls-files") and not (root / ".gitmodules").exists()
+    assert not (root / ".devcapsule").exists()
+    assert [git(root / name, "rev-parse", "HEAD") for name in names] == pins
+
+
+def test_wrapper_index_lock_is_not_an_ignore_rule(tmp_path: Path) -> None:
+    """An unrelated Git failure preserves the useful diagnostic and the existing index lock."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    lock = root / ".git/index.lock"
+    lock.write_text("busy")
+    with pytest.raises(ProjectConfigurationError, match="index.lock") as error:
+        wrap_project(request(root, "one"))
+    assert "ignore rules" not in str(error.value)
+    assert lock.read_text() == "busy"
+    assert not (root / ".gitmodules").exists() and not git(root, "ls-files")
+
+
 def test_ignored_later_checkout_is_caught_before_any_registration(tmp_path: Path) -> None:
     """A checkout the wrapper ignores stops the batch before the first source is registered."""
     root = wrapper(tmp_path)

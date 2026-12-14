@@ -263,14 +263,35 @@ def _plan(root: Path, request: WrapRequest) -> tuple[_Source, ...]:
                     "an interrupted clone. Inspect it, then remove it or choose another --path."
                 )
             planned[path] = _Source(path, url, False, False)
-        # Ask Git what 'submodule add' asks, so an ignore rule stops the batch before its first registration.
-        refused = _git(root, "add", "--dry-run", "--ignore-missing", "--no-warn-embedded-repo", "--", path, check=False)
-        if refused.returncode != 0:
-            detail = (refused.stderr.strip().splitlines() or ["no reason given"])[0].rstrip(":. ")
-            raise ProjectConfigurationError(
-                f"Git cannot add {path} to the wrapper ({detail}). Check the wrapper's ignore rules. Nothing was registered."
-            )
+        _check_add(root, planned[path])
     return tuple(planned.values())
+
+
+def _check_add(root: Path, source: _Source) -> None:
+    """Ask the wrapper's Git whether it can stage the path, before registering any source."""
+    path = source.path
+    result = _git(root, "add", "--dry-run", "--ignore-missing", "--no-warn-embedded-repo", "--", path, check=False)
+    if not result.returncode:
+        return
+
+    # A child can resolve HEAD even when the parent cannot encode that commit as a gitlink.
+    if source.local:
+        outer = git(root, "rev-parse", "--show-object-format").strip()
+        inner = git(root / path, "rev-parse", "--show-object-format").strip()
+        if inner != outer:
+            raise ProjectConfigurationError(
+                f"{path} uses {inner} but the wrapper uses {outer}. Git cannot store that commit as a submodule pin. "
+                "Use a wrapper with the same Git object format as its sources. "
+                "Keep sources with different formats in separate wrappers. Nothing was registered."
+            )
+    detail = (result.stderr.strip().splitlines() or ["no reason given"])[0].rstrip(":. ")
+    if _git(root, "check-ignore", "--quiet", "--", path, check=False).returncode == 0:
+        advice = "Check the wrapper's ignore rules. "
+    elif source.local:
+        advice = f"HEAD resolved inside {path}, but the wrapper could not stage it. "
+    else:
+        advice = ""
+    raise ProjectConfigurationError(f"Git cannot add {path} to the wrapper ({detail}). {advice}Nothing was registered.")
 
 
 def _operand(root: Path, value: str, override: str | None) -> tuple[str, str | None]:
