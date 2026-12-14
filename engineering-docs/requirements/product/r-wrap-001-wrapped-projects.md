@@ -46,8 +46,9 @@ preserve custom destinations or refuse, and reject unproven dependencies.
 Owner direction, 2026-12-14. When a project needs both mounts, keep
 `/workspace/<slug>` or the existing hash-prefixed default as a symlink
 to the working tree. The IDE, terminal and agent must receive the original
-path. Existing absolute references must work again after each launch.
-Tools that resolve symlinks can report the physical working directory.
+path. That path must resolve to the working tree after each launch.
+Tools that follow the link can see a different physical directory.
+DevCapsule does not guarantee that they retain project or session identity.
 Keep ordinary checkouts and compatible custom mounts at their exact paths.
 
 Interactive launch can offer a previewed repair for an unmapped gitlink or
@@ -77,6 +78,6 @@ showcase, an FRC learning wrapper around Mechanical-Advantage's public robot
 code, inside a capsule whose base carries Java 17.
 
 For path continuity, convert a populated standalone checkout to an
-absorbed submodule. Reopen a saved Codex session with the default filter,
-run an existing venv script, and verify commits in the project and a
-child after recreation. See the [regression record](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md).
+absorbed submodule. Verify the default path resolves to the same files,
+run an existing script through the link, and verify commits in the project
+and a child after recreation. See the [regression record](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md).

@@ -52,6 +52,13 @@ the physical directory under `/project-layout`. The launch summary and
 `project run --print-command` show the link and its destination.
 DevCapsule recreates the link each launch and leaves your checkout unchanged.
 
+An IDE or coding agent that saves the physical path may treat the checkout
+as a new project. If a session seems missing, compare `echo "$PROJECT_PATH"`
+with `pwd -P` at the project root. Try reopening the project through
+`$PROJECT_PATH`. In Codex, `codex resume --all` also lists sessions saved
+under other directories. For other tools, give your coding agent both
+paths and ask it to help reconnect the existing project or session.
+
 An explicit custom path has to preserve those references exactly.
 If it cannot, use the standard `/workspace/<slug>` setting instead.
 DevCapsule refuses unsupported external dependencies, including linked

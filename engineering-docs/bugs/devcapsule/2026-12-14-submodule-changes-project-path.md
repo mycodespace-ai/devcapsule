@@ -1,13 +1,23 @@
 ---
-status: fixed
+status: retired
 severity: untriaged
 target: 0.3.1
 owner: maintenance
 opened: 2026-12-14
+closed: 2026-12-14
 requirements: [R-PRODUCT-001, R-WRAP-001, R-PRODUCT-002]
 ---
 
 # Converting a checkout to a submodule changes the capsule project path
+
+## Owner disposition, 2026-12-14
+
+Retired as **will not fix**. Keep the automatic link at the configured
+`/workspace` path. The owner accepts that tools which resolve it can see
+a different physical directory and treat the project as new. Preserving
+IDE identity or restoring every tool's saved state is outside the release
+criteria. Users can adapt individual tools with help from their coding agents.
+See [path guidance](../../../docs/containment/the-boundary.md).
 
 ## Reproduction and impact
 
@@ -24,9 +34,9 @@ session recorded `/workspace/<id>/myProjects/devcapsule`. The existing
 `devcapsule` and `nox` scripts still named the interpreter under the
 old path. That interpreter path no longer existed.
 
-## Expected behavior and cause
+## Original expectation and cause
 
-Preserve the original project path across this transition. The launcher
+The original request was to preserve the project path. RC8
 uses the old path as a common ancestor of the two mounts and appends the
 relative checkout path in [translate](../../../devcapsule-src/devcapsule/git_mounts.py).
 This matches the [original mount design](../../work-orders/2026-12-13-nested-git-submodules.md)
@@ -65,8 +75,6 @@ an Ubuntu package. The test used cached packages verified against all
 - Separate launches preserved `/workspace/123456789abc-ChatGPT_Codex`
   as a symlink and `/custom/myProjects/sample` as a direct mount.
   The test stopped and removed the containers and disposable checkout.
-
-The fix awaits downloaded-candidate verification, including IDE identity.
 
 ## RC8 reproduction and symlink experiment, December 14
 
@@ -110,17 +118,12 @@ The link restored access in this test. Bash `pwd -L` retained the old
 name. `pwd -P`, Python `os.getcwd()` and `git rev-parse --show-toplevel`
 reported the physical destination. The resumed thread's indexed directory
 also became the physical destination. A symlink alone does not provide
-an identical physical working directory. Test IDE identity and automated
-link creation before adopting this approach. RC8 shipped without the link.
+an identical physical working directory. RC8 shipped without the link.
 
-## Verification and close criteria
+## Reopen if
 
-Repeat the transition and a restart with the same saved state. Check
-the terminal, IDE and agent working directories. Plain Codex must find
-and resume the prior session without changing scope. Existing console
-scripts must run without rebuilding. Verify Git reads and writes in the
-project and an initialized descendant from inside and outside. Preserve
-the two verified host mounts and parent isolation under
+Reopen if the launcher fails to recreate the default link, the link
+points to the wrong working tree, or the mount layout breaks Git access,
+compatible custom destinations or parent isolation under
 [D-0018](../../decisions/product/d-0018-native-git-submodule-layout.md).
-Check for regressions in custom destinations. Keep the issue open until
-the launcher delivers this behavior.
+A tool recording the physical path is an accepted limitation.

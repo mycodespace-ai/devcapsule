@@ -127,11 +127,13 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
 
 - **Typed `project config` grammar.** Both the eleven ordinary `project config` commands (`CONFIG`, PR #92) and the advanced commands, earlier spellings, and `capabilities --recover` (`ADVANCED`, PR #96) are parsed from typed grammar values, which also compute their help pages and the syntax diagram. What a user can meet: `config --help --advanced` lists each use of an advanced command on its own row; `config COMMAND --help` lists each form under `forms:`; a command line that fits no form is answered with the forms; `show --choices=NAME` is no longer taken (write `show --choices NAME` or `show NAME --choices`); repeated options are refused; `authorize ACCESS none --recommended` points to `forget ACCESS --recommended`; and `require`, `offer`, and `drop` refuse `--unverified` after `env`.
 
-## Fixed
+- **Project paths after submodule conversion.** After RC8, DevCapsule keeps
+  the default `/workspace` path usable through a symlink. Tools that resolve
+  it may see a new project under `/project-layout`. If saved sessions seem
+  missing, [reopen the project through the link](../../../docs/containment/the-boundary.md)
+  or select the prior session from the tool's full history.
 
-- After RC8, converting a project to a Git submodule preserves its
-  original `/workspace` path through a symlink. Existing Python console
-  scripts and the Codex session picker can use that path again.
+## Fixed
 
 - After RC8, IDEs and jobs in a rootless capsule no longer inherit
   `DEVCAPSULE_NESTED_USER`. The launcher uses it once to set up the session.
