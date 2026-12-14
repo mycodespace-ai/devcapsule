@@ -41,6 +41,12 @@ project settings once, declare the sources together and regenerate the
 wrapper's marked guidance files. Preserve user guidance and fork intent.
 No tool inference from foreign files.
 
+Source and upstream addresses must be suitable for committing. Before any
+registration reject network addresses with a password, HTTP userinfo or a
+query string. Do not copy those addresses into diagnostics, wrap reports or
+regenerated guidance. Leave existing Git and manifest records intact so the
+owner can correct them. Ordinary SSH usernames remain supported.
+
 ### The checkout works after a recursive clone
 
 Under [D-0018](../../decisions/product/d-0018-native-git-submodule-layout.md)

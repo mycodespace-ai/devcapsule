@@ -4,7 +4,7 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: active 2026-12-14. Multi-source wrap and retirement of --java for 0.3.1.
+State: paused 2026-12-14. #111 awaits the owner on release-0.3.1 after Pair Review #112.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -130,8 +130,36 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Await Pair Review of #111 and assess the diff. The owner merges into
-release-0.3.1. Verify the showcase after the JDK provider ships.
+Verify whether the owner merged [#111](https://github.com/mycodespace-ai/devcapsule/pull/111)
+into release-0.3.1 and whether component-catalog delivered the JDK. After
+integration, check mixed-source wrap on the downloaded release candidate.
+Verify the showcase when the provider is available. Confirm the guided
+migration entry point with the owner before changing it.
+
+## 2026-12-14 — Multi-source wrap
+
+GPT-6.3 Astra Codex opened #111. Register checkouts inside the wrapper in
+place. Keep absolute external repositories and bare repositories as clone
+sources for existing users. Never relocate work. Scope fork and destination
+options to one source. Preserve existing fork intent on rerun. New wrappers
+use project capabilities. The Java option and generated exports are gone.
+Old annotations survive as inert metadata. The owner ruled out migration
+guidance in user docs. The order and clarification reached component-catalog,
+project-management and maintenance at e07e031d and d1631c9d.
+
+Claude Code with Claude Fable 5.2 delivered [#112](https://github.com/mycodespace-ai/devcapsule/pull/112)
+at 8735df5e. Accepted eight findings after 137 focused and 87 integration
+passes. Changes include ignore and leftover checks, symlinked root handling,
+the highest minimum regardless of order, SSH origins and missing mappings.
+Round 1 at e1bf2372 protected typed and recorded addresses in wrap. Accepted
+after 163 focused and 92 integration passes. The reviewer gate passed with
+4,020 unit passes, one expected failure, one unexpected pass and 511 console
+passes. Merged the review at fd44fd0e and repeated both focused suites on
+the combined branch. The full post-merge build passed with the same counts,
+250 content pages and local executable smoke. Assessments are on #112.
+The packaged executable
+wrapped two existing checkouts and one URL in a disposable fixture and
+preserved local edits. A recursive clone checked out all three pins.
 
 ## 2026-12-13 — Implementation Pair Review
 
@@ -214,18 +242,23 @@ website pin in the reviewer checkout until the mapping ships.
    design is an AI-workflow issue; it went to `workflow-improvements` by mail the same day
    (`2026-11-03-wrapped-projects-project-capabilities.md`). No operations slice here until the
    definition speaks and a work order comes back.
-3. Slice 2, PR2 with its Codex review: a `temurin` component in the catalog with the 17 line
-   (Adoptium release channel, checksums, the runtime template exporting `JAVA_HOME` and `PATH`);
-   `java` resolvable to it through the existing provider recommendation; a `gradle` capability
-   and a `gradle` component from the Gradle distribution channel, on `PATH` in the capsule
-   (amendment 10); `--java` and the `[sources]` `java` key removed, the guidance's export line
-   with them; the showcase wrapper re-declared with `config require 'java>=17' gradle` and
-   `config recommend java temurin-17`; the
-   acceptance run of the work order inside a capsule: `./gradlew build -x spotlessCheck` in the
-   wrapped source from the IDE terminal and by an agent told only to build. Starts on a fresh
-   `ws-wrapped-projects/temurin-component` branch from `main`.
+3. The December 14 Java order replaces the November plan to implement
+   Temurin here. Once delivered, run `./gradlew build -x spotlessCheck`
+   in the showcase from an IDE terminal and via an agent asked to build.
+   The separate Gradle component remains queued without a new target.
 
 ## Open Threads
+
+- Awaiting the owner on #111. No automatic release merge.
+- #112 follow-ups to consider separately include clearing a saved fork
+  upstream, distinguishing colon-bearing directory names, moving remaining
+  Git probes out of the planner and adding uniform retry advice to existing
+  project configuration errors. Review whether the older Python
+  `declare_source` helper should also withhold caller-supplied upstreams.
+- Resolved for #111. Relative paths start at the wrapper. Keep registered
+  submodule pins. Require shareable network addresses. Leave existing
+  records intact. No automatic repair of old credentials.
+- No review scratch, temporary Git fixtures or console links belong in Git.
 
 - Awaiting the Java provider for the showcase. Gradle remains separate.
 - Review proposals left open — consider custom HTTPS ports and leading-dot
@@ -239,6 +272,7 @@ website pin in the reviewer checkout until the mapping ships.
   its unrelated lock change and spike-test.
 
 ## Document Index
+
 - [Review round 1 on URL credentials](evidence/2026-12-14-wrap-sources-round-1.md).
 - [Multi-source wrap review brief](evidence/2026-12-14-wrap-sources-review.md).
 
