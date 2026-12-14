@@ -29,7 +29,8 @@ A command line may put options before or after positional words.
 an option has an optional qualifier, put the positional words first
 or separate them from the qualified options with a standalone ``--``.
 Without either boundary, the words following the required values of
-an option are positional.
+an option are positional. A qualifier ends its option. A word
+directly after a qualifier is refused.
 
 A ``Refusal`` is a diagnosis, not a production. It adds nothing to the
 language. When a command line has no derivation, the first refusal whose
@@ -436,6 +437,7 @@ def usage(prog: str, command: CommandSyntax) -> str:
         parts.append(text if all(_requires_rest(track.expr, rest) for track in command.tracks) else f"[{text}]")
     prefix = f"usage: {prog}"
     single_line = " ".join((prefix, *parts))
+    # Two help widths keep the usage of every project config command on one line, as before.
     if len(single_line) <= 2 * _HELP_WIDTH:
         return single_line
     lines = [prefix]
@@ -604,6 +606,11 @@ def _split(command: CommandSyntax,
         # With positionals first the trailing word is a qualifier.
         if option.qualifier and (words or "--" in arguments) and arguments and _is_word(arguments[0]):
             fields.append(arguments.pop(0))
+            # The qualifier ends its occurrence. A further word here would
+            # be a positional that the reader cannot tell from the qualifier.
+            if arguments and _is_word(arguments[0]):
+                raise Mismatch(f"argument {name}: {arguments[0]!r} follows {option.qualifier} {fields[-1]!r}. "
+                               f"Put every positional word before {name} or after a standalone --.")
         parsed: object = tuple(fields) if option.additional or option.qualifier else fields[0]
         if option.repeatable:
             earlier = given.get(name, ())

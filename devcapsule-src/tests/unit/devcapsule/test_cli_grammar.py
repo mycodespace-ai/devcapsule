@@ -432,3 +432,46 @@ def test_repeated_option_in_the_synopsis_marks_the_whole_group() -> None:
     """The ellipsis repeats an occurrence, not an arbitrary number of trailing values."""
     expr = Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier="WHY", repeatable=True))
     assert tokens(expr) == ("[--grant NAME VALUE [WHY]]...",)
+
+
+GRANT = CommandSyntax("grant", (Track(Seq((
+    Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier="WHY", repeatable=True)),
+    Many1(Arg("rooms", ("ROOM",))),
+))),))
+"""A repeatable pair with an optional qualifier, before one or more words."""
+
+
+@pytest.mark.parametrize("argv", [
+    ["hall", "--grant", "paint", "yes", "attic", "cellar"],
+    ["--grant", "paint", "yes", "attic", "cellar", "--", "hall"],
+])
+def test_word_after_a_qualifier_is_refused_at_either_boundary(argv: list[str]) -> None:
+    """After the words began, or before ``--``, one word after NAME VALUE is the qualifier; a second is
+    refused by name rather than read as a room while the first is read as the reason."""
+    with pytest.raises(Mismatch, match="--grant: 'cellar' follows WHY 'attic'"):
+        parse(Grammar("tool", (Section("Work", (GRANT,)),)), GRANT, argv)
+
+
+def test_usage_longer_than_two_help_widths_continues_on_indented_lines() -> None:
+    """A long usage keeps every part whole and in order, on lines no wider than the 79 columns of the help."""
+    options = tuple(Opt(Option(f"--option-{index:02}", "VALUE", f"dest_{index}")) for index in range(12))
+    wide = CommandSyntax("wide", (Track(Seq((*options, Arg("name", ("NAME",))))),))
+
+    lines = usage("tool wide", wide).splitlines()
+
+    assert lines[0].startswith("usage: tool wide [-h] ") and len(lines) > 1
+    assert all(line.startswith("    [--option-") and len(line) <= 79 for line in lines[1:])
+    assert " ".join(line.strip() for line in lines).split()[4:] == [
+        *(word for index in range(12) for word in (f"[--option-{index:02}", "VALUE]")), "NAME"]
+
+
+def test_help_of_one_use_with_a_wrapped_usage_leaves_out_the_forms() -> None:
+    """The wrapped usage of a command with one use already is its form; the description is followed by the
+    argument table after one blank line."""
+    options = tuple(Opt(Option(f"--option-{index:02}", "VALUE", f"dest_{index}")) for index in range(12))
+    wide = CommandSyntax("wide", (Track(Seq((*options, Arg("name", ("NAME",), help="What to widen.")))),))
+
+    text = render_help("tool wide", wide, "Widen things.", {})
+
+    assert "forms:" not in text
+    assert "NAME\n\nWiden things.\n\narguments:\n  NAME  What to widen.\n" in text

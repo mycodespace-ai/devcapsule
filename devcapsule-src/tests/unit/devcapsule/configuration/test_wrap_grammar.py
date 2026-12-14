@@ -40,3 +40,10 @@ def test_missing_source_gives_a_specific_remedy() -> None:
     """Authorization values alone do not form a wrap invocation."""
     with pytest.raises(Mismatch, match="at least one source"):
         parse(WRAP, WRAP.command("wrap"), ["--authorize", "host-browser", "true"])
+
+
+def test_source_after_a_justification_is_refused_rather_than_dropped() -> None:
+    """Once sources began, two words after a grant are never one reason and one source."""
+    with pytest.raises(Mismatch, match="'AlgoMavenAggregatorProject' follows JUSTIFICATION 'AOC2025'"):
+        parse(WRAP, WRAP.command("wrap"),
+              ["AOC2024", "--authorize", "host-x11", "true", "AOC2025", "AlgoMavenAggregatorProject"])

@@ -151,3 +151,22 @@ def test_stale_rejects_source_text_copied_into_an_image() -> None:
     findings = syntax.stale(SEE, source, image)
 
     assert [finding.split()[0] for finding in findings] == [syntax.SVG_NAME]
+
+
+def test_wrap_diagram_lists_each_option_with_its_values_and_marks_only_the_repeatable() -> None:
+    """The option table has one row per option of the single use, in order, with the value names of the
+    grammar; only a repeatable option is marked, and the repeated position follows the table."""
+    grammar = Grammar("tool", (Section("Wrap", (CommandSyntax("wrap", (Track(Seq((
+        Opt(Option("--path", "NAME", "path")),
+        Opt(Flag("--loose", "loose")),
+        Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier="WHY", repeatable=True)),
+        Many1(Arg("sources", ("SOURCE",))),
+    ))),)),)),))
+
+    drawing = syntax.wrap_diagram(grammar)
+
+    rows = [re.sub(r"<[^>]+>", "|", line).split("|") for line in drawing.splitlines()
+            if line.strip().startswith('<TR><TD ALIGN')]
+    assert [[cell for cell in row if cell.strip()] for row in rows] == [
+        ["--path", "NAME", "&#160;"], ["--loose", "&#160;", "&#160;"], ["--grant", "NAME VALUE [WHY]", "repeatable"]]
+    assert "<I>SOURCE...</I>" in drawing

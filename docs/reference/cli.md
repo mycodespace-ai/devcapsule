@@ -101,7 +101,8 @@ layout.
 Each `--set`, `--bind` or `--authorize` takes a name and a value.
 The sources can follow the value directly. For a project recommendation
 with an explicit justification, put `--` before the sources so the last
-word of the option is clearly the reason.
+word of the option is clearly the reason. A justification ends its option.
+A source directly after one is refused.
 
 ```bash
 devcapsule project wrap --require java --ide eclipse --authorize host-x11 true library client

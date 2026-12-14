@@ -597,7 +597,9 @@ def test_two_authorizations_and_three_sources_reach_the_checkout(tmp_path: Path,
                "--authorize", "base-image", "default"]
     if justify:
         command.extend(["--authorize", "host-x11", "true"])
-    subprocess.run([*command, "--authorize", *last, *names], text=True, capture_output=True, check=True)
+    # No terminal on standard input: initialization takes its defaults instead of asking.
+    subprocess.run([*command, "--authorize", *last, *names], text=True, capture_output=True, check=True,
+                   stdin=subprocess.DEVNULL)
     assert set(load_toml(root / ".devcapsule/devcapsule.toml")["sources"]) == set(names)
     record, = (tmp_path / "config").rglob("devcapsule.checkout.toml")
     grants = load_toml(record)["authorization"]
