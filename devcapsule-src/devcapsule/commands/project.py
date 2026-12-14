@@ -2681,7 +2681,7 @@ class ProjectRunCommand(Command):
         configured = str(selected.resolution["runtime"]["project-mount"])
         slug = str(selected.manifest["project"]["slug"])
         git_mount = inspect_project(selected.root, configured, slug)
-        effective_mount = git_mount.workspace if git_mount else configured
+        effective_mount = git_mount.project_path if git_mount else configured
         if command_report is None:
             dialogue = Dialogue(sys.stdin, sys.stderr, sys.stdin.isatty())
             if not offer_gitlink_migration(selected.root, selected.checkout_path, dialogue):

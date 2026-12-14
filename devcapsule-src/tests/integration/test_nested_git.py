@@ -74,8 +74,9 @@ def test_clone_rerun_and_geometry(tree: Path, tmp_path: Path) -> None:
         plan = inspect_project(level, "/workspace/code", "code")
         assert plan is not None
         assert plan.source == Path(git(level, "rev-parse", "--absolute-git-dir"))
-        assert plan.destination == "/workspace/code/" + str(plan.source.relative_to(tree))
-        assert plan.workspace == "/workspace/code/" + str(level.relative_to(tree))
+        assert plan.destination == "/project-layout/code/" + str(plan.source.relative_to(tree))
+        assert plan.workspace == "/project-layout/code/" + str(level.relative_to(tree))
+        assert plan.alias == "/workspace/code"
     git(child, "commit", "-qam", "nested")
     for parent in (child.parent, tree / "L2", tree):
         assert git(parent, "status", "--short")
@@ -223,7 +224,7 @@ def test_missing_child_and_private_origin(raw: Path) -> None:
     assert "Restored" in offer(raw, "1\nhttps://example.test/project.git\ny\n")[1]
 
 
-def test_runtime_and_launch_context_use_the_same_leaf(tree: Path) -> None:
+def test_runtime_and_launch_context_keep_the_original_path(tree: Path) -> None:
     """The runtime and in-capsule configuration must agree without changing stored identity."""
     from devcapsule.commands._run_flow import RunFlags, prepare_launch
     from devcapsule.configuration.operations import ProvidedAnswer, InitializeRequest, initialize_project
@@ -239,9 +240,9 @@ def test_runtime_and_launch_context_use_the_same_leaf(tree: Path) -> None:
     saved = selected.resolution["runtime"]["project-mount"]
     plan = inspect_project(root, saved, selected.manifest["project"]["slug"])
     assert plan is not None
-    runtime = project_runtime_plan(selected, parse_locked_environment(selected.lock), project_mount=plan.workspace)
-    captured = LaunchConfiguration.capture(selected, "test", runtime_root=plan.workspace)
-    assert runtime.project_path == captured.document["runtime-root"] == saved + "/L2/L3"
+    runtime = project_runtime_plan(selected, parse_locked_environment(selected.lock), project_mount=plan.project_path)
+    captured = LaunchConfiguration.capture(selected, "test", runtime_root=plan.project_path)
+    assert runtime.project_path == captured.document["runtime-root"] == saved == plan.alias
     assert selected.resolution["runtime"]["project-mount"] == saved
     assert captured.document["launcher-root"] == str(root)
 
@@ -314,6 +315,11 @@ def test_only_two_relocated_leaves_are_needed(tree: Path, tmp_path: Path) -> Non
     database = tmp_path / plan.destination.lstrip("/")
     shutil.copytree(root, work)
     shutil.copytree(plan.source, database)
+    link = tmp_path / plan.project_path.lstrip("/")
+    link.parent.mkdir()
+    link.symlink_to(work, target_is_directory=True)
+    assert git(link, "rev-parse", "--absolute-git-dir") == str(database)
+    assert git(link / "L4", "status", "--short") == ""
     assert git(work, "status", "--short") == ""
     git(work / "L4", "submodule", "add", str(seed(tmp_path / "L5")), "L5")
     git(work / "L4", "commit", "-qm", "add L5")

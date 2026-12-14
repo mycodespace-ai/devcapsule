@@ -21,7 +21,7 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 
 | Work | Current evidence / next action |
 |---|---|
-| Preserve the project path after Git absorption | [RC8 regression](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md). A manually created symlink restored Codex resume and existing Python scripts. The physical working directory still changed. Verify a launcher solution and IDE identity. |
+| Preserve the project path after Git absorption | The [launcher fix](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md) restored Codex resume and existing Python scripts across recreation. Verify the next downloaded candidate and IDE identity. |
 | One blocking bug: this repository's project configuration | The refresh merged in #70; the record is still `confirmed`. Host-side `project init --regenerate` and `config check` with the candidate's launcher, then commit the manifest and lock. The capsule cannot perform the supported host-only write. |
 | Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting ([two-part decision](../../wip/2026-09-18-maintenance/2026-12-09-decision-components-promise-and-published-information.md) merged to `main` in #100: 0.3.1 ships without waiting for the live feed, and its notes say so). |
 | Candidate acceptance and bug verification | The owner verified `v0.3.1-rc7` on the rootless host, closing both December 7 records. Downloaded `v0.3.1-rc8` (`827e53e4…`) passed five real-life `project wrap` and nested Git submodule journeys on live rootless Docker (`test-runs.json`). Run at least one named `tests/e2e/` suite on the accepted candidate bytes with checksum and selection rationale in `test-runs.json` (*Release Policy* rule 10). |
@@ -34,7 +34,7 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 
 On December 14, [sixteen records](bugs.md) target 0.3.1. Eleven are
 closed. Five remain open (one confirmed/blocking, one fixing/major,
-one confirmed/minor and two confirmed/untriaged). The December 9
+one confirmed/minor, one confirmed/untriaged and one fixed/untriaged). The December 9
 [nested-user environment issue](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
 still has no target and is outside this count.
 

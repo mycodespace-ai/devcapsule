@@ -21,8 +21,9 @@ Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 ## RC8 checkout conversion — 2026-12-14
 
-Follow up with `wrapped-projects` on [project path preservation](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md)
-before accepting 0.3.1. Repeat the conversion on the repaired candidate.
+The owner assigned [project path preservation](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md)
+to maintenance for this release. Repeat the local conversion and
+recreation checks on the next downloaded candidate. Verify IDE identity.
 Requirements: R-PRODUCT-001, R-WRAP-001, R-PRODUCT-002.
 
 The local build first failed with 233 tests, including the
@@ -31,6 +32,12 @@ and a host staging test under the mounted home. A fresh Nox environment,
 `env -u DEVCAPSULE_NESTED_USER` and pytest scratch under `/tmp` passed
 the gate (3,853 unit passes, 511 web console passes). Build scratch stayed
 on disk. The ordinary launch environment still needs the December 13 work.
+
+The symlink fix passed the same gate with the workaround (3,862 unit
+passes, 511 web console passes), plus 160 focused unit and integration
+checks. The local executable passed the live Codex, venv and nested Git
+checks, including recreation, historical names and a custom destination.
+See the linked bug for evidence and pending candidate checks.
 
 ## Codex upgrade triage — 2026-12-13
 
@@ -5424,7 +5431,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Check the project path regression with `wrapped-projects` and the outstanding local build assignment. Earlier plans below are historical.
+Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Address the local build assignment and verify the workspace symlink in the next candidate. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits
@@ -6284,7 +6291,9 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 ## Open Threads
 
 December 14. The [RC8 run](../../releases/v0.3.1/test-runs.json) was diagnostic.
-The physical path and IDE identity still need verification on a repaired launcher.
+The local launcher restored the original logical path. Tools that resolve
+symlinks still see a physical path under `/project-layout`. IDE identity
+and downloaded-candidate verification remain open.
 No test capsule remains. The existing platform lock edit, `issues.md` and
 `spike-test` predate this task and remain untouched.
 

@@ -129,6 +129,10 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
 
 ## Fixed
 
+- After RC8, converting a project to a Git submodule preserves its
+  original `/workspace` path through a symlink. Existing Python console
+  scripts and the Codex session picker can use that path again.
+
 - **A capsule on rootless Docker no longer runs your session as root.** On a rootless daemon the capsule's session now has your own user and group IDs, through a nested user namespace, so Claude Code starts with its seeded permission mode and no repair of `~/.claude/settings.json` is needed after a restart. The capsule starts with the `SETFCAP` and `SYS_ADMIN` capabilities to do this; a capsule with `development-sudo` keeps the root session. See [Rootless Docker](../../../docs/platforms/linux.md#rootless-docker). Shipped in `v0.3.1-rc7` and verified on a rootless host.
 
 - **A terminal capsule starts beside a running PyCharm.** `project run --ide xfce4-terminal` was refused with PyCharm's configuration lock when PyCharm ran in another capsule of the same checkout, and otherwise mounted PyCharm's state directories into the terminal's capsule. It now does neither. Shipped in `v0.3.1-rc7` and verified on a rootless host.

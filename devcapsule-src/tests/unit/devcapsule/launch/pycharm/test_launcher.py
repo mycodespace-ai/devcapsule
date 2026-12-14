@@ -2263,6 +2263,65 @@ def test_rootless_sudoers_policy_ownership_accepts_host_user_file_without_chown(
 
 
 @pytest.mark.parametrize("rootless", [False, True])
+def test_default_workspace_link_is_private_and_temporary(tmp_path: Path, rootless: bool) -> None:
+    """Only the project link is staged, and cleanup leaves its target intact."""
+    from devcapsule.git_mounts import GitMount
+
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    mount = GitMount(str(tree), tmp_path / "database", "/project-layout/code/.git/modules/lib", "/workspace/code")
+    config = replace(_planned_surface_config(tmp_path, rootless_docker=rootless), git_mount=mount,
+                     project_mount=mount.project_path)
+    files = prepare_temp_runtime_files(config, {"XDG_RUNTIME_DIR": str(tmp_path / "runtime")})
+    try:
+        directory = files.workspace_directory
+        assert directory is not None
+        link = directory / "code"
+        assert list(directory.iterdir()) == [link]
+        assert link.is_symlink() and link.readlink() == tree
+    finally:
+        cleanup_temp_runtime_files(files)
+    assert not directory.exists()
+    assert tree.is_dir()
+
+
+@pytest.mark.parametrize("rootless", [False, True])
+def test_default_project_path_is_the_link_and_git_uses_physical_binds(tmp_path: Path, rootless: bool) -> None:
+    """The terminal and IDE keep the default path while Git sees two isolated writable leaves."""
+    from devcapsule.git_mounts import GitMount
+
+    mount = GitMount("/project-layout/code/lib", tmp_path / "database",
+                     "/project-layout/code/.git/modules/lib", "/workspace/code")
+    config = replace(_planned_surface_config(tmp_path, rootless_docker=rootless, nested_user=rootless),
+                     git_mount=mount, project_mount=mount.project_path)
+    files = replace(_temp_files(tmp_path), workspace_directory=tmp_path / "links")
+    args = build_docker_args(config, files, {})
+    assert args[args.index("--workdir") + 1] == "/workspace/code"
+    assert "PROJECT_PATH=/workspace/code" in args
+    assert f"type=bind,src={config.project},dst={mount.workspace}" in args
+    assert f"type=bind,src={mount.source},dst={mount.destination},bind-recursive=disabled" in args
+    assert f"type=bind,src={files.workspace_directory},dst=/workspace,ro,bind-recursive=disabled" in args
+
+
+@pytest.mark.parametrize("options", [
+    ["--tmpfs", "/workspace:rw"],
+    ["--tmpfs=/workspace/code:rw"],
+    ["--mount", "type=bind,src=/other,dst=/workspace/code/child"],
+    ["-v", "/other:/workspace/code"],
+])
+def test_default_workspace_link_cannot_be_shadowed(tmp_path: Path, options: list[str]) -> None:
+    """Reject Docker options that replace the link or mount through it."""
+    from devcapsule.git_mounts import GitMount
+
+    mount = GitMount("/project-layout/code/lib", tmp_path / "database",
+                     "/project-layout/code/.git/modules/lib", "/workspace/code")
+    config = replace(_planned_surface_config(tmp_path), git_mount=mount,
+                     project_mount=mount.project_path, extra_docker_args=options)
+    with pytest.raises(PycharmRunError, match="Workspace symlink conflicts"):
+        build_docker_args(config, _temp_files(tmp_path), {})
+
+
+@pytest.mark.parametrize("rootless", [False, True])
 def test_nested_project_binds_only_the_selected_git_directory(tmp_path: Path, rootless: bool) -> None:
     """Docker receives the working leaf and its own metadata, with no superproject mount."""
     from devcapsule.git_mounts import GitMount

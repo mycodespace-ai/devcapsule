@@ -1,8 +1,8 @@
 ---
-status: confirmed
+status: fixed
 severity: untriaged
 target: 0.3.1
-owner: wrapped-projects
+owner: maintenance
 opened: 2026-12-14
 requirements: [R-PRODUCT-001, R-WRAP-001, R-PRODUCT-002]
 ---
@@ -32,6 +32,41 @@ relative checkout path in [translate](../../../devcapsule-src/devcapsule/git_mou
 This matches the [original mount design](../../work-orders/2026-12-13-nested-git-submodules.md)
 but breaks continuity for tools that save absolute paths. The owner
 requested path preservation on December 14.
+
+## Release fix and local verification, December 14
+
+The owner assigned this fix to maintenance on `release-0.3.1` to repair
+the current candidate line. The launcher now keeps the configured default
+as the IDE input, Docker working directory, `PROJECT_PATH` and runtime
+configuration path. It mounts a temporary directory with one symlink
+read-only at `/workspace`. Only the working tree and the verified Git
+directory bind from the checkout under `/project-layout/<id>`.
+
+The local executable (SHA-256
+`0547d9b8e02699e4b72f4a0133c3a0f62e9b23ceb860bcddd090f9a9657312b7`)
+passed the following checks on rootless Docker 29.9.3 with the contained
+Xfce terminal. The test used the standalone RC8 setup below. It kept the
+same home, manifest and venv through conversion and recreation. No manual
+link or tmpfs was necessary. The first image build stalled downloading
+an Ubuntu package. The test used cached packages verified against all
+13 pinned digests for the terminal component.
+
+- Plain Codex 0.177.4 reopened the prior offline prompt through `/resume`
+  on the first launch after conversion and again after recreation.
+  The original `.venv/bin/pip` ran both times.
+- The runtime plan, Docker working directory, environment and launch
+  context all named `/workspace/path-probe`. The console started.
+  `project info` and `project config show` succeeded in the capsule.
+  The shell's physical path was `/project-layout/path-probe/myProjects/sample`.
+- A child commit and the project's updated pin were visible outside and
+  survived recreation. The parent sentinel and parent Git config stayed
+  outside. Docker showed the generated link directory as read-only.
+  Preview and session cleanup removed their staging directories.
+- Separate launches preserved `/workspace/123456789abc-ChatGPT_Codex`
+  as a symlink and `/custom/myProjects/sample` as a direct mount.
+  The test stopped and removed the containers and disposable checkout.
+
+The fix awaits downloaded-candidate verification, including IDE identity.
 
 ## RC8 reproduction and symlink experiment, December 14
 
@@ -76,7 +111,7 @@ name. `pwd -P`, Python `os.getcwd()` and `git rev-parse --show-toplevel`
 reported the physical destination. The resumed thread's indexed directory
 also became the physical destination. A symlink alone does not provide
 an identical physical working directory. Test IDE identity and automated
-link creation before adopting this approach. No launcher change shipped.
+link creation before adopting this approach. RC8 shipped without the link.
 
 ## Verification and close criteria
 

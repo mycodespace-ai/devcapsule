@@ -10,16 +10,19 @@ W = Path("/host/tree/vendor/lib/src")
 G = Path("/host/tree/.git/modules/other/modules/source")
 
 
-@pytest.mark.parametrize("configured,anchor", [
-    ("/workspace/code", "/workspace/code"),
-    ("/workspace/123456789abc-old_name", "/workspace/123456789abc-old_name"),
-    ("/projects/vendor/lib/src", "/projects"),
+@pytest.mark.parametrize("configured,anchor,alias", [
+    ("/workspace/code", "/project-layout/code", "/workspace/code"),
+    ("/workspace/123456789abc-old_name", "/project-layout/123456789abc-old_name", "/workspace/123456789abc-old_name"),
+    ("/projects/vendor/lib/src", "/projects", None),
+    ("/workspace/vendor/lib/src", "/workspace", None),
 ])
-def test_native_offsets(configured: str, anchor: str) -> None:
-    """A default anchors both leaves and an explicit destination remains exact."""
-    assert translate(W, G, configured, "code") == GitMount(
-        anchor + "/vendor/lib/src", G, anchor + "/.git/modules/other/modules/source"
+def test_native_offsets(configured: str, anchor: str, alias: str | None) -> None:
+    """Reserve the default or historical name for a link and keep custom mounts exact."""
+    plan = translate(W, G, configured, "code")
+    assert plan == GitMount(
+        anchor + "/vendor/lib/src", G, anchor + "/.git/modules/other/modules/source", alias
     )
+    assert plan.project_path == configured
 
 
 @pytest.mark.parametrize("configured", ["/custom", "/vendor/lib/src", "/home/vendor/lib/src",

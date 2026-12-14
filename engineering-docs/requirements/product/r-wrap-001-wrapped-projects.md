@@ -43,6 +43,13 @@ A project rooted inside an absorbed submodule can use its own verified
 writable metadata without mounting its parents. Disclose the extra bind,
 preserve custom destinations or refuse, and reject unproven dependencies.
 
+Owner direction, 2026-12-14. When a project needs both mounts, keep
+`/workspace/<slug>` or the existing hash-prefixed default as a symlink
+to the working tree. The IDE, terminal and agent must receive the original
+path. Existing absolute references must work again after each launch.
+Tools that resolve symlinks can report the physical working directory.
+Keep ordinary checkouts and compatible custom mounts at their exact paths.
+
 Interactive launch can offer a previewed repair for an unmapped gitlink or
 record the owner's reason for keeping it locally or across the project.
 The migration leaves pins and staging intact. Batch launch never answers
@@ -68,3 +75,8 @@ Unit tests over the declaration, the detection rules and the wrap operation
 with local repositories; the acceptance evidence of the work order on the
 showcase, an FRC learning wrapper around Mechanical-Advantage's public robot
 code, inside a capsule whose base carries Java 17.
+
+For path continuity, convert a populated standalone checkout to an
+absorbed submodule. Reopen a saved Codex session with the default filter,
+run an existing venv script, and verify commits in the project and a
+child after recreation. See the [regression record](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md).

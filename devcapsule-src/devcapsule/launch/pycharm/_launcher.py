@@ -22,7 +22,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
-from ...git_mounts import GitMount
+from ...git_mounts import GitMount, check_bind_path
 from ...docker_arguments import inline_environment_names, redact_environment
 from ...platforms import HostOs, Platform
 from ...container_runtime.identity import MAXIMUM_KERNEL_ID, NESTED_USER_ENV
@@ -176,6 +176,7 @@ class TempRuntimeFiles:
     # The console's configuration channel: a directory the capsule writes
     # requests into and reads the launch-time listing from; CHANNEL_PATH inside.
     configuration_directory: Path | None = None
+    workspace_directory: Path | None = None
     # On macOS, the Docker volume that holds the root-owned sudo policy.
     sudoers_volume: str | None = None
 
@@ -421,6 +422,9 @@ def run_pycharm(options: PycharmRunOptions, env: Mapping[str, str] | None = None
                 if config.git_mount:
                     print(f"Writable Git metadata (including config and hooks): "
                           f"{config.git_mount.source} -> {config.git_mount.destination}", file=sys.stderr)
+                    if config.git_mount.alias:
+                        print(f"Workspace symlink: {config.git_mount.alias} -> {config.git_mount.workspace}",
+                              file=sys.stderr)
                 if config.enable_sudo:
                     print_sudo_warning()
                 command = ["docker", "run", *docker_args, config.image]
@@ -776,9 +780,12 @@ def describe_run_command(command: list[str], config: PycharmRunConfig,
         ("Git token file", files.token_file), ("Runtime plan", files.runtime_plan_file),
         ("Display token", files.display_token_file), ("Console token", files.console_token_file),
         ("Launch context", files.launch_context_file), ("Configuration channel", files.configuration_directory),
+        ("workspace symlink directory", files.workspace_directory),
     ):
         if path is not None:
             comments.append(f"Temporary {label}: {path}")
+    if config.git_mount and config.git_mount.alias:
+        comments.append(f"Workspace symlink: {config.git_mount.alias} -> {config.git_mount.workspace}")
     if config.session_log_directory is not None:
         comments.append(
             f"Session logs: {config.session_log_directory} (bound at {SESSION_LOG_DESTINATION}; "
@@ -1445,6 +1452,8 @@ def build_docker_args(
     # its successor's launcher open exactly as a developer holds `project run`.
     host_user = _config_host_user(config)
     rootless = bool(getattr(config, "rootless_docker", False))
+    bind_destination = config.git_mount.workspace if config.git_mount else config.project_mount
+    project_bind = f"type=bind,src={config.project},dst={bind_destination}"
     # The session's identity. A nested-user launch plans the session for the
     # host user although the container itself starts as 0:0.
     container_uid, container_gid, container_user = (
@@ -1497,7 +1506,7 @@ def build_docker_args(
         "--env",
         f"LIBGL_DRI3_DISABLE={config.libgl_dri3_disable}",
         "--mount",
-        f"type=bind,src={config.project},dst={config.project_mount}",
+        project_bind,
         "--mount",
         f"type=bind,src={config.persistent_home},dst=/home/devcapsule",
         *_surface_state_mount_args(config),
@@ -1640,11 +1649,11 @@ def build_docker_args(
         args.extend(["--cpus", str(config.cpus)])
     if config.git_mount:
         extra = config.git_mount
-        if extra.workspace != config.project_mount:
+        if extra.project_path != config.project_mount:
             raise PycharmRunError("Git mount and project paths disagree.")
         target = Path(extra.destination)
         workspace = Path(extra.workspace)
-        project_bind = f"type=bind,src={config.project},dst={config.project_mount}"
+        alias = Path(extra.alias) if extra.alias else None
         skipped_project_bind = False
         for spec, existing in _mount_destinations([*args, *config.extra_docker_args]):
             if not skipped_project_bind and spec == project_bind:
@@ -1654,19 +1663,31 @@ def build_docker_args(
                 raise PycharmRunError(f"Git metadata mount conflicts with {existing}.")
             if workspace.is_relative_to(existing):
                 raise PycharmRunError(f"Nested project mount conflicts with {existing}.")
+            if alias and (alias.is_relative_to(existing) or existing.is_relative_to(alias)):
+                raise PycharmRunError(f"Workspace symlink conflicts with {existing}.")
+        if alias:
+            if files.workspace_directory is None:
+                raise PycharmRunError("Missing staging directory for the workspace symlink.")
+            check_bind_path(str(files.workspace_directory))
+            args.extend(["--mount", f"type=bind,src={files.workspace_directory},dst=/workspace,ro,bind-recursive=disabled"])
         args.extend(["--mount", f"type=bind,src={extra.source},dst={extra.destination},bind-recursive=disabled"])
     args.extend(config.extra_docker_args)
     return args
 
 
 def _mount_destinations(arguments: Sequence[str]) -> list[tuple[str, Path]]:
-    """Every absolute container destination declared by ``--mount`` or ``-v``/``--volume``."""
+    """Container destinations declared by --mount, -v/--volume or --tmpfs."""
     found: list[tuple[str, Path]] = []
     index = 0
     while index < len(arguments):
         token = arguments[index]
         spec: str | None = None
         is_mount = False
+        if (token == "--tmpfs" and index + 1 < len(arguments)) or token.startswith("--tmpfs="):
+            value = arguments[index + 1] if token == "--tmpfs" else token.removeprefix("--tmpfs=")
+            found.append((value, Path(value.split(":", 1)[0])))
+            index += 2 if token == "--tmpfs" else 1
+            continue
         if token == "--mount" and index + 1 < len(arguments):
             spec, is_mount, index = arguments[index + 1], True, index + 2
         elif token.startswith("--mount="):
@@ -1991,6 +2012,14 @@ def prepare_temp_runtime_files(config: PycharmRunConfig, env: Mapping[str, str])
             files.console_token_file.write_text(config.console_token + "\n", encoding="utf-8")
             files.console_token_file.chmod(0o600)
         write_user_files(config, files)
+        # Stage the link alone. A read-only directory bind works before
+        # Docker enters the working directory, even on a read-only image.
+        git_mount = getattr(config, "git_mount", None)
+        if git_mount and git_mount.alias:
+            files.workspace_directory = Path(tempfile.mkdtemp(prefix="devcapsule-workspace.", dir=runtime_parent))
+            link = files.workspace_directory / Path(git_mount.alias).name
+            link.symlink_to(git_mount.workspace, target_is_directory=True)
+            files.workspace_directory.chmod(0o755)
         if config.enable_sudo:
             files.sudoers_directory = Path(
                 tempfile.mkdtemp(prefix="devcapsule-sudoers.", dir=runtime_parent)
@@ -2328,6 +2357,8 @@ def channel_watcher(config: PycharmRunConfig, files: TempRuntimeFiles) -> Channe
 
 
 def cleanup_temp_runtime_files(files: TempRuntimeFiles) -> None:
+    if files.workspace_directory is not None:
+        shutil.rmtree(files.workspace_directory, ignore_errors=True)
     if files.configuration_directory is not None:
         shutil.rmtree(files.configuration_directory, ignore_errors=True)
     for path in [
