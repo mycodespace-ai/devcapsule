@@ -1,10 +1,15 @@
 """GitHub CLI (``gh``) selection, auth/persistence contract, and Docker materialization smoke."""
 from __future__ import annotations
 
+import io
+import json
 import os
 from pathlib import Path
+import shlex
+import stat
 import subprocess
 import sys
+import tarfile
 import tomllib
 import uuid
 
@@ -12,7 +17,7 @@ import pytest
 
 from devcapsule.components.gh import DEFINITION as GH, GH_CONFIG_DIR, GH_PREFIX
 from devcapsule.components.gh_pin import PINS as GH_PINS
-from devcapsule.configuration.nodes import build_node_registry
+from devcapsule.configuration.storage import checkout_record_paths
 from devcapsule.images.build import (
     BuildxImageBuilder,
     ContributionComponent,
@@ -21,10 +26,11 @@ from devcapsule.images.build import (
     FileComponent,
     FileGroupComponent,
     ImageBuildSpec,
+    render_build_context,
 )
 from devcapsule.materialization import ArtifactSpec, acquire_artifact
 from devcapsule.platforms import Platform
-from devcapsule.resolution_matrix import MATRICES
+from devcapsule.resolution_matrix import MATRICES, ResolutionError
 
 pytestmark = pytest.mark.integration
 
@@ -49,6 +55,7 @@ def test_a_project_can_declare_github_cli_on_amd64_with_isolated_state_and_token
         "PATH": os.defpath,
         "HOME": str(tmp_path / "home"),
         "DEVCAPSULE_CONFIG_HOME": str(tmp_path / "configuration"),
+        "GH_TOKEN": "fixture-only-token",
     }
     trusted = subprocess.run(
         [sys.executable, "-m", "devcapsule", "home", "trust", "accept", "devcapsule-base"],
@@ -75,6 +82,12 @@ def test_a_project_can_declare_github_cli_on_amd64_with_isolated_state_and_token
     assert gh["license"] == "MIT"
     assert "unverified-combinations" not in lock
 
+    record, resolved = checkout_record_paths(manifest, project, environment)
+    original = tomllib.loads(record.read_text())
+    bindings = original.get("configuration", {}).get("bindings", {})
+    assert "gh/config" not in bindings.get("host-directory", {})
+    assert "gh/token" not in bindings.get("host-environment", {})
+
     bind = subprocess.run(
         [
             sys.executable, "-m", "devcapsule", "project", "--path", str(project),
@@ -84,13 +97,18 @@ def test_a_project_can_declare_github_cli_on_amd64_with_isolated_state_and_token
     )
     assert bind.returncode == 0, bind.stdout + bind.stderr
 
-    registry = build_node_registry(manifest, expected)
-    config_slot = registry.node("gh/config")
-    assert config_slot.family == "bind"
-    token_secret = registry.node("gh/token")
-    assert token_secret.family == "bind"
-    assert token_secret.providers == ("host-environment",)
-    assert token_secret.required is False
+    bindings = tomllib.loads(record.read_text())["configuration"]["bindings"]
+    assert bindings["host-environment"]["gh/token"] == "GH_TOKEN"
+    for path in (record, resolved, project / ".devcapsule/devcapsule.toml"):
+        assert environment["GH_TOKEN"] not in path.read_text()
+
+    listing = subprocess.run(
+        [sys.executable, "-m", "devcapsule", "project", "--path", str(project), "config", "show", "--json"],
+        env=environment, cwd=project, text=True, capture_output=True, timeout=30, check=True,
+    )
+    rows = {row["name"]: row for row in json.loads(listing.stdout)["rows"]}
+    assert rows["gh/config"]["source"] == "managed default"
+    assert rows["gh/token"]["effective"] == "from GH_TOKEN"
 
 
 def test_gh_resolves_with_arm64_pin_when_unverified_is_requested() -> None:
@@ -100,6 +118,18 @@ def test_gh_resolves_with_arm64_pin_when_unverified_is_requested() -> None:
     lock = tomllib.loads(formation.render_lock())
     assert lock["components"]["gh"] == dict(GH_PINS["linux-arm64"])
     assert any("gh" in item for item in formation.unverified)
+    with pytest.raises(ResolutionError, match="gh"):
+        arm64.resolve(["frontend-ide", "github-cli"])
+
+
+@pytest.mark.parametrize("platform", ["linux-amd64", "linux-arm64"])
+def test_shipped_platform_pins_satisfy_the_component_contract(platform: str) -> None:
+    """The release lock for each architecture supplies a usable archive declaration."""
+    pin = GH_PINS[platform]
+    (artifact,) = GH.locked_artifacts(pin, platform)
+    assert (artifact.version, artifact.url, artifact.sha256) == (pin["version"], pin["url"], pin["sha256"])
+    assert artifact.url.endswith(f"/gh_{artifact.version}_{platform.replace('-', '_')}.tar.gz")
+
 
 
 @pytest.mark.docker
@@ -167,7 +197,7 @@ def test_gh_materializes_offline_and_runs_isolated_as_non_root() -> None:
             timeout=60,
         )
         assert offline_probe.returncode == 0, f"gh offline smoke failed:\n{offline_probe.stdout}\n{offline_probe.stderr}"
-        assert f"gh version {pin['version']} " in offline_probe.stdout
+        assert offline_probe.stdout.startswith(f"gh version {pin['version']} ")
         assert GH_CONFIG_DIR == "/home/devcapsule/.gh"
 
         if os.environ.get("GH_TOKEN"):
@@ -176,12 +206,12 @@ def test_gh_materializes_offline_and_runs_isolated_as_non_root() -> None:
                     "docker", "run", "--rm", "--network", "host", "--user", "1000:1000",
                     "-e", "HOME=/tmp/smoke-home",
                     "-e", "GH_CONFIG_DIR=/tmp/smoke-home/.gh",
-                    "-e", f"GH_TOKEN={os.environ['GH_TOKEN']}",
+                    "-e", "GH_TOKEN",
                     image_tag,
                     "sh", "-ec",
                     (
                         "mkdir -p /tmp/smoke-home/.gh && chmod 0700 /tmp/smoke-home/.gh && "
-                        "gh auth status && gh api repos/cli/cli --jq .full_name"
+                        "gh auth status >/dev/null 2>&1 && gh api repos/cli/cli --jq .full_name"
                     ),
                 ],
                 text=True,
@@ -192,3 +222,77 @@ def test_gh_materializes_offline_and_runs_isolated_as_non_root() -> None:
             assert "cli/cli" in api_probe.stdout
     finally:
         subprocess.run(["docker", "rmi", "-f", image_tag], check=False, capture_output=True, timeout=60)
+
+
+def run_fixture_recipe(
+    directory: Path, banner: str, *, exit_code: int = 0, license_text: bytes | None = b"MIT fixture",
+    extra: tarfile.TarInfo | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run the rendered build instruction with its image prefix mapped to a temporary directory."""
+    prefix = directory / "opt/gh"
+    staging = prefix / ".build"
+    staging.mkdir(parents=True)
+    version = "3.4.5"
+    archive_root = f"gh_{version}_linux_amd64"
+    binary = f"#!/bin/sh\nprintf '%s\\n' {shlex.quote(banner)}\nexit {exit_code}\n".encode()
+    files = {"bin/gh": binary, "share/man/man1/gh.1": b"manual"}
+    if license_text is not None:
+        files["LICENSE"] = license_text
+    with tarfile.open(staging / "gh.tar.gz", "w:gz") as archive:
+        for name, content in files.items():
+            member = tarfile.TarInfo(f"{archive_root}/{name}")
+            member.mode = 0o6777
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
+        if extra is not None:
+            archive.addfile(extra)
+
+    recipe = GH.build_recipe(version, "linux-amd64")
+    assert recipe is not None
+    spec = ImageBuildSpec("image:fixture", "base:fixture", tuple(ExecComponent(step) for step in recipe.commands))
+    dockerfile = render_build_context(spec.build_plan(), directory / "context").dockerfile.read_text()
+    header, *instructions = dockerfile.splitlines()
+    assert header == "FROM base:fixture"
+    assert instructions and all(line.startswith("RUN ") for line in instructions)
+    script = "\n".join(line.removeprefix("RUN ").replace("/opt/gh", str(prefix)) for line in instructions)
+    return subprocess.run(["sh", "-ec", script], capture_output=True, text=True, timeout=15)
+
+
+def test_offline_recipe_installs_normal_files_and_removes_staging(tmp_path: Path) -> None:
+    """The build keeps the executable, license and manual with safe modes and removes its staging tree."""
+    result = run_fixture_recipe(tmp_path, "gh version 3.4.5 (fixture)\nrelease notes")
+    assert result.returncode == 0, result.stderr
+    prefix = tmp_path / "opt/gh"
+    assert (prefix / "LICENSE").read_bytes() == b"MIT fixture"
+    assert (prefix / "share/man/man1/gh.1").read_bytes() == b"manual"
+    assert not (prefix / ".build").exists()
+    for path in (prefix, *prefix.rglob("*")):
+        expected = 0o755 if path.is_dir() or path == prefix / "bin/gh" else 0o644
+        assert stat.S_IMODE(path.stat().st_mode) == expected
+
+
+@pytest.mark.parametrize("banner,exit_code,license_text", [
+    ("warning: gh version 3.4.5 (fixture)", 0, b"MIT"),
+    ("gh version 3.4.50 (fixture)", 0, b"MIT"),
+    ("gh version 3.4.5 (fixture)", 1, b"MIT"),
+    ("gh version 3.4.5 (fixture)", 0, None),
+])
+def test_recipe_requires_a_license_and_a_successful_exact_version_banner(
+    tmp_path: Path, banner: str, exit_code: int, license_text: bytes | None,
+) -> None:
+    """The build fails on a missing license, failed executable or incorrect first-line version banner."""
+    result = run_fixture_recipe(tmp_path, banner, exit_code=exit_code, license_text=license_text)
+    assert result.returncode != 0
+
+
+@pytest.mark.parametrize("name,kind", [
+    ("../outside", tarfile.REGTYPE), (".build/extra", tarfile.REGTYPE), ("link", tarfile.SYMTYPE),
+])
+def test_recipe_refuses_outside_reserved_and_link_members(tmp_path: Path, name: str, kind: bytes) -> None:
+    """The build rejects entries outside the prefix, inside staging, or represented by links."""
+    entry = tarfile.TarInfo(f"gh_3.4.5_linux_amd64/{name}")
+    entry.type = kind
+    if kind == tarfile.SYMTYPE:
+        entry.linkname = "LICENSE"
+    assert run_fixture_recipe(tmp_path, "gh version 3.4.5 (fixture)", extra=entry).returncode != 0
+    assert not (tmp_path / "opt/outside").exists()

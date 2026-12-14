@@ -141,8 +141,10 @@ notifications (`GH_NO_UPDATE_NOTIFIER=1`).
 
 Host `~/.config/gh` is never mounted by default. Inside the capsule,
 `GH_CONFIG_DIR` points to a checkout-scoped, mode `0700` persistent state slot
-at `/home/devcapsule/.gh`, so interactive logins (`gh auth login`) and `gh`
-settings persist across `stop` and `start` without exposing host credentials.
+at `/home/devcapsule/.gh`. Settings and file-backed tokens persist across
+`stop` and `start`. The `gh auth login` command prefers a system credential
+store. If that store is unavailable, `gh` saves the token in a plain text file
+in the config directory.
 To supply a personal access token from the host environment instead, bind the
 optional secret input:
 

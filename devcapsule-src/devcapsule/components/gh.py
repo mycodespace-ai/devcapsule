@@ -4,16 +4,16 @@ Public operations: ``GhComponent`` implements the component contract;
 ``DEFINITION`` is the catalog entry. The component installs the official MIT-
 licensed GitHub CLI tarball (preserving ``/opt/gh/LICENSE`` beside
 ``/opt/gh/bin/gh``). Host ``~/.config/gh`` is never mounted by default:
-configuration and saved login state stay in a checkout-scoped mode-``0700``
+configuration and file-backed login state stay in a checkout-scoped mode-``0700``
 state slot exposed through ``GH_CONFIG_DIR``, and an optional personal access
 token may be explicitly bound through ``GH_TOKEN``.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 import re
 from typing import Any
-from urllib.parse import urlparse
 
 from devcapsule.compat import CliError
 from devcapsule.components import (
@@ -25,6 +25,7 @@ from devcapsule.components import (
 )
 from devcapsule.components.discovery import read_json
 from devcapsule.components.gh_discovery import GhDiscovery, SOURCE
+from devcapsule.components.gh_release import PLATFORMS, is_download_url, is_release_version
 from devcapsule.components.interface import resolved_state_environment
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
 
@@ -43,8 +44,6 @@ GH_BIN = f"{GH_PREFIX}/bin"
 # that blocks sibling tools; GH_CONFIG_DIR redirects gh config and auth state.
 GH_CONFIG_DIR = "/home/devcapsule/.gh"
 GH_RECIPE = "gh-archive-v1"
-_SUPPORTED_PLATFORMS = frozenset({"linux-amd64", "linux-arm64"})
-_VERSION_PATTERN = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 _RUNTIME_ENVIRONMENT: tuple[tuple[str, str], ...] = (
     ("GH_NO_UPDATE_NOTIFIER", "1"),
@@ -86,25 +85,19 @@ class GhComponent(ComponentDefinition):
         )
 
     def runtime_template(self) -> ComponentRuntimeTemplate:
-        document = _runtime_template_mapping()
-        template = ComponentRuntimeTemplate.from_mapping(document)
+        template = ComponentRuntimeTemplate.from_mapping(_runtime_template_mapping())
         environment = dict(_RUNTIME_ENVIRONMENT)
         environment.update(resolved_state_environment(template, self.state_environment()))
-        component = document["component"]
-        if not isinstance(component, dict):  # pragma: no cover - local constant is trusted.
-            raise AssertionError("GitHub CLI component mapping must be a table")
-        component["environment"] = environment
-        return ComponentRuntimeTemplate.from_mapping(document)
+        return replace(template, component=replace(template.component, environment=environment))
 
     def locked_artifacts(
         self, metadata: Mapping[str, object], platform: str
     ) -> tuple[LockedArtifactDeclaration, ...]:
         version = metadata.get("version")
         if (
-            platform not in _SUPPORTED_PLATFORMS
+            platform not in PLATFORMS
             or metadata.get("platform") != platform
-            or not isinstance(version, str)
-            or _VERSION_PATTERN.fullmatch(version) is None
+            or not is_release_version(version)
             or metadata.get("delivery-policy") != "local-materialization"
             or metadata.get("build-recipe") != GH_RECIPE
         ):
@@ -114,8 +107,8 @@ class GhComponent(ComponentDefinition):
         url = metadata.get("url")
         sha256 = metadata.get("sha256")
         if (
-            not isinstance(url, str)
-            or not _valid_archive_url(url)
+            not is_download_url(url)
+            or not url.endswith(".tar.gz")
             or not isinstance(sha256, str)
             or _SHA256_PATTERN.fullmatch(sha256) is None
         ):
@@ -137,34 +130,54 @@ class GhComponent(ComponentDefinition):
         )
 
     def build_recipe(self, version: str, platform: str) -> ComponentBuildRecipe:
-        if _VERSION_PATTERN.fullmatch(version) is None or platform not in _SUPPORTED_PLATFORMS:
+        if not is_release_version(version) or platform not in PLATFORMS:
             raise CliError("Unsupported GitHub CLI archive recipe.")
-        command = " && ".join(
-            [
-                f"tar --no-same-owner --strip-components=1 -xzf {GH_PREFIX}/.build/gh.tar.gz -C {GH_PREFIX}",
-                f"rm -rf {GH_PREFIX}/.build",
-                f"chmod -R a+rX,go-w {GH_PREFIX}",
-                f"test -f {GH_PREFIX}/LICENSE",
-                f"GH_NO_UPDATE_NOTIFIER=1 {GH_BIN}/gh --version | grep -F 'gh version {version} '",
-            ]
-        )
-        return ComponentBuildRecipe((("sh", "-ec", command),), (GH_PREFIX,))
+        archive_root = f"gh_{version}_{platform.replace('-', '_')}"
+        # Each Dockerfile RUN must occupy one physical line.
+        command = ("python3", "-c", f"exec({_INSTALL_ARCHIVE!r})", GH_PREFIX, archive_root, version)
+        return ComponentBuildRecipe((command,), (GH_PREFIX,))
 
 
-def _valid_archive_url(url: str) -> bool:
-    if any(character.isspace() for character in url):
-        return False
-    parsed = urlparse(url)
-    return (
-        parsed.scheme == "https"
-        and bool(parsed.hostname)
-        and parsed.port != 0
-        and parsed.username is None
-        and parsed.password is None
-        and parsed.path.endswith(".tar.gz")
-        and not parsed.query
-        and not parsed.fragment
-    )
+# This program runs inside the offline contribution stage on the Python 3.12 base.
+_INSTALL_ARCHIVE = """\
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+
+prefix, archive_root, version = sys.argv[1:]
+root = Path(prefix)
+staging = root / ".build"
+os.umask(0o022)
+root.chmod(0o755)
+with tarfile.open(staging / "gh.tar.gz", "r:gz") as archive:
+    for member in archive:
+        path = Path(member.name).relative_to(archive_root)
+        if ".." in path.parts or path.parts[:1] == (".build",):
+            raise ValueError(f"Unsafe GitHub CLI archive path: {member.name}")
+        target = root / path
+        if member.isdir():
+            target.mkdir(parents=True, exist_ok=True)
+        elif member.isreg():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.extractfile(member) as source, target.open("xb") as output:
+                shutil.copyfileobj(source, output)
+            target.chmod(0o755 if path == Path("bin/gh") else 0o644)
+        else:
+            raise ValueError(f"Unsupported GitHub CLI archive entry: {member.name}")
+
+if not (root / "LICENSE").is_file() or not (root / "LICENSE").stat().st_size:
+    raise ValueError("Missing or empty GitHub CLI license")
+output = subprocess.check_output(
+    [root / "bin/gh", "--version"],
+    env={"GH_NO_UPDATE_NOTIFIER": "1", "GH_CONFIG_DIR": str(staging)},
+)
+if not output.startswith(f"gh version {version} ".encode()):
+    raise ValueError("Installed GitHub CLI version does not match the lock")
+shutil.rmtree(staging)
+"""
 
 
 def _runtime_template_mapping() -> dict[str, Any]:
