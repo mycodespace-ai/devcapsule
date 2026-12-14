@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-13 on `release-0.3.1`; `v0.3.1-rc8` (`4a52d1b6`, SHA-256 `827e53e4…`) is published after PR #107 merged to `main` (`57b127ee`); checksum, manifest, version, and five real-life `project wrap` and nested Git submodule journeys are verified on the downloaded RC8 executable.
+State: active 2026-12-14 on `release-0.3.1`. The unmodified local build command passed twice in the rootless capsule after the nested-user fix. `v0.3.1-rc8` (`4a52d1b6`, SHA-256 `827e53e4…`) is published after PR #107 merged to `main` (`57b127ee`); checksum, manifest, version, and five real-life `project wrap` and nested Git submodule journeys are verified on the downloaded RC8 executable.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,50 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## Local build reliability — 2026-12-14
+
+The [December 9 bug](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
+now targets 0.3.1 under the December 13 assignment. The launcher still
+supplies the requested identity. The entrypoint consumes it once. Eclipse
+unit tests now inspect a session built from values, and staging tests use
+explicit mounts. No test needs a real namespace change to check a command.
+R-PRODUCT-001. Release fixes flow to main at the next candidate integration.
+
+The baseline on `350ede38` had 241 failures with a long explicit pytest
+base. One Eclipse test entered an unmapped namespace, followed by 227
+UID lookup failures. The rest were one mount fixture collision and 12 long
+socket paths. Both child environment regression tests failed before the fix.
+
+- Plain `.venv/bin/python -m nox -s build` passed twice in the existing
+  rootless session with `DEVCAPSULE_NESTED_USER` still present, first after
+  the Eclipse fix (132 s), then with staging also fixed (126 s). Both runs
+  passed 3,869 Python tests and 511 web console tests. The final gate
+  reported 89 legacy files and zero convention breaches. Both runs reused
+  Nox environments and built and smoked the local PEX. The dirty checkout
+  excluded the public PEX.
+- The two affected integration modules passed 18 checks, with one distinct
+  group ownership check skipped. All 19 mount and staging checks passed
+  with scratch under the mounted home. The 109 release docs and protocol
+  checks passed. The Nox type check passed. A separate direct type check
+  in `.venv` with Playwright 1.63.0 installed reports a Cookie versus
+  SetCookieParam mismatch at `tests/e2e/test_concurrent_auth.py:85`.
+- First passing pytest tree about 60 MiB. Sampled /tmp usage rose by
+  at most 84 MiB over baseline in that run. Long explicit temporary paths
+  still risk Unix socket limits. Sent a proposed correction of the 2 GB
+  guidance to workflow-improvements at `6f62dc0f`. No validation rule or
+  hosted input filter changed.
+- The pre-existing Linux lock edit, `issues.md` and `spike-test` remain
+  uncommitted and unchanged. They belong to the owner.
+
+### Open threads for local builds
+
+- Owner rating for the nested-user record remains open. Verify the actual
+  IDs and child environment in a fresh rootless session on the next candidate.
+- The local efficiency assignment is separate. Measure a full build, an
+  unchanged rerun and an unrelated edit on the same host before changing
+  routing. No checks were skipped for efficiency here.
+- Transient test directories and local build logs are outside the records.
 
 ## RC8 checkout conversion — 2026-12-14
 
@@ -5431,7 +5475,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Address the local build assignment and verify the workspace symlink in the next candidate. Earlier plans below are historical.
+Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Measure unchanged and unrelated-input builds for the local efficiency assignment. Verify the workspace symlink and nested-user fix in a fresh session on the next downloaded candidate. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits
