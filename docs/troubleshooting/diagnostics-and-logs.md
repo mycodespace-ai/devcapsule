@@ -1,7 +1,7 @@
 ---
 description: Where every component of a session writes its log, how to capture a diagnostic snapshot or sanitized export bundle, how to collect browser evidence, and what to include when asking for help.
 weight: 2
-updated: 2026-10-31
+updated: 2026-12-14
 ---
 # Diagnostics and logs
 
@@ -17,10 +17,21 @@ terminal output only.
 
 ## Where the logs are
 
-At every start, the launcher prints the directory on the `Session logs:` line
-of the storage summary. Inside the capsule, the same directory is mounted at
-`/var/log/devcapsule`, and `DEVCAPSULE_LOG_DIR` points to it so tools and
-agents in the capsule can find it directly.
+Before it checks the base image or downloads packages, `devcapsule project run`
+prints the path to `devcapsule-launcher.log`. Open a second terminal in the
+same checkout and run `devcapsule project diagnose` to find that directory.
+The verdict is `preparing` while the launcher prepares the environment.
+With `jq` installed, you can follow the file directly from the host.
+
+```bash
+logs=$(devcapsule project diagnose --json | jq -er '.session.log_directory') &&
+  tail -F "$logs/devcapsule-launcher.log"
+```
+
+If preparation fails, the log stays available. If the capsule starts,
+the same directory appears in the storage summary on the `Session logs:`
+line. Inside the capsule, it is mounted at `/var/log/devcapsule` and
+`DEVCAPSULE_LOG_DIR` points to it.
 
 Components do not write their stream noise to your launcher terminal. The
 terminal prints the launcher's own status lines, the desktop and web console
@@ -50,7 +61,7 @@ suffix (such as `20261011-041533-3f9a`), so directories sort chronologically.
 |---|---|---|
 | `session.json` | the launcher | The session id, start time, launcher version and source revision, image, container name, network mode, published display and console ports, IDE log paths, project path and mount, the IDE |
 | `snapshot-<utc>.json` | `devcapsule project diagnose` | Bounded health snapshot: container state, cgroup v2 counters, process states, protocol probe verdicts, and log inventory (mode `0600`) |
-| `devcapsule-launcher.log` | the launcher, on your computer | The session's start and end, the `docker run` command, warnings |
+| `devcapsule-launcher.log` | the launcher, on your computer | Image preparation, downloads, retries, the session's start and end, the `docker run` command and warnings |
 | `devcapsule-supervisor.log` | the capsule's process supervisor | Every child's start, readiness, exit and signal, with the exit code or signal name; warnings |
 | `devcapsule-xvnc.log` | Xvnc, the capsule's X server | Errors and connection events: a viewer accepted or closed |
 | `devcapsule-window-manager.log`, `devcapsule-panel.log` | openbox, tint2 | Their standard output and error, as they print it |
@@ -148,8 +159,8 @@ devcapsule project diagnose
 devcapsule project diagnose --session 20261011-041533-3f9a --json
 ```
 
-On the host, omitting `--session` selects the newest running session, or the
-latest session directory when none is running. Inside a capsule, only its
+On the host, omitting `--session` selects the newest active launch, including
+one still preparing its image. If none is active, it selects the latest directory. Inside a capsule, only its
 current session is mounted; inspect other sessions from the host. With a
 writable session directory, each run writes a private (`0600`)
 `snapshot-<utc>.json` file there and prints a short verdict.

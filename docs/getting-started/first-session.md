@@ -4,7 +4,7 @@ role: getting-started
 aliases:
   - /docs/guides/first-session/
 weight: 2
-updated: 2026-10-30
+updated: 2026-12-14
 ---
 # Your first session
 
@@ -56,8 +56,13 @@ once.
 ```
 
 Keep this terminal running. On the first launch, DevCapsule pulls the base
-image, downloads VSCodium, and builds the environment image. During startup,
-the launcher prints:
+image, downloads VSCodium, and builds the environment image. The terminal shows
+each download, cache check and build step. If a step takes more than ten
+seconds, the launcher repeats the current activity with the elapsed time.
+A snapshot retry means the live Ubuntu archive returned HTTP 404.
+DevCapsule checks the replacement download against the same locked checksum.
+
+During startup, look for these links in the terminal.
 
 - a **desktop URL** (`http://127.0.0.1:<port>/vnc.html?...`) and tries to open it in
   your default browser (if no tab opens automatically, copy the full URL into a

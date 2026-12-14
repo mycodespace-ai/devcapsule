@@ -11,6 +11,7 @@ receive nothing.
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import stat
@@ -89,6 +90,7 @@ def test_print_command_names_a_base_image_that_is_not_here_and_pulls_nothing(lau
     ), calls
     downloaded = [path for path in (tmp_path / "home").rglob("*") if path.is_file() and "artifacts" in path.parts]
     assert downloaded == []
+    assert not list(tmp_path.rglob("devcapsule-launcher.log"))
 
 
 def test_print_command_with_a_trust_flag_records_no_acceptance(launcher, tmp_path: Path) -> None:
@@ -107,3 +109,53 @@ def test_print_command_with_a_trust_flag_records_no_acceptance(launcher, tmp_pat
     assert printed.returncode == 2, printed.stdout + printed.stderr
     assert "is not on this machine. A launch pulls it; nothing was pulled now." in printed.stderr
     assert not (tmp_path / "devcapsule-home" / "settings.toml").exists()
+
+
+def test_real_run_records_a_failed_image_pull_before_a_container_exists(launcher, tmp_path: Path) -> None:
+    """The host launcher records a failed preparation and diagnose finds the same log after exit."""
+    created = launcher("init", "--require", "python", "--ide", "python-ide",
+                       "--creator", "mailto:owner@example.test", "--authorize", "base-image", "default")
+    assert created.returncode == 0, created.stderr
+    failed = launcher("run", "--no-update-check")
+    assert failed.returncode == 2, failed.stderr
+    diagnosed = launcher("diagnose", "--json")
+    assert diagnosed.returncode == 0, diagnosed.stderr
+    snapshot = json.loads(diagnosed.stdout)
+    session = snapshot["session"]
+    assert session["selection"] == "latest-ended"
+    assert session["manifest"]["exit-code"] == failed.returncode
+    assert session["manifest"]["ended-at"]
+    path = Path(session["log_directory"]) / "devcapsule-launcher.log"
+    assert f"Launcher log: {path}" in failed.stderr
+    log = path.read_text()
+    assert "Checking the Docker base image" in log
+    assert "Cannot obtain Docker image" in log
+    assert "The command executed was" not in log
+
+
+def test_diagnose_finds_a_live_preparation_from_another_process(launcher, tmp_path: Path) -> None:
+    """The host can find progress before Docker starts, then distinguish a failed attempt from a live one."""
+    from devcapsule.compat import CliError
+    from devcapsule.launch.command_output import launch_progress
+    from devcapsule.launch.session_logs import preparation_log
+
+    created = launcher("init", "--require", "python", "--ide", "python-ide",
+                       "--creator", "mailto:owner@example.test", "--authorize", "base-image", "default")
+    assert created.returncode == 0, created.stderr
+    env = {"DEVCAPSULE_CONFIG_HOME": str(tmp_path / "devcapsule-home"), "HOME": str(tmp_path / "home")}
+    with pytest.raises(CliError, match="unavailable"):
+        with preparation_log(tmp_path / "project", "/workspace/project", "pycharm", env) as attempt:
+            assert attempt is not None
+            with launch_progress() as report:
+                report("Downloading package")
+                result = launcher("diagnose", "--json")
+                assert result.returncode == 0, result.stderr
+                snapshot = json.loads(result.stdout)
+                assert snapshot["summary"]["state"] == "preparing"
+                assert snapshot["session"]["selection"] == "active"
+                assert snapshot["session"]["id"] == attempt.session_id
+                path = Path(snapshot["session"]["log_directory"]) / "devcapsule-launcher.log"
+                assert "Downloading package" in path.read_text()
+                raise CliError("unavailable https://example.test/secret?key=private")
+    assert "private" not in path.read_text()
+    assert "unavailable" in path.read_text()

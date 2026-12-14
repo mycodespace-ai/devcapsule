@@ -3,7 +3,7 @@ description: Try a newer component version for one checkout, inspect the result,
 aliases:
   - /docs/guides/component-upgrades/
 weight: 4
-updated: 2026-10-30
+updated: 2026-12-14
 ---
 # Try a component upgrade and recover
 
@@ -147,6 +147,12 @@ matching materialized environment image. A missing base image also requires
 `rollback --reacquire`. If recovery resources are missing, rollback keeps your
 selection and reports the error. `--reacquire` permits exact downloads, but
 withdrawn vendor artifacts might no longer be available.
+
+If Ubuntu’s main or ports archive returns HTTP 404 for a locked package,
+DevCapsule tries the same file in [Ubuntu Snapshot](https://snapshot.ubuntu.com/).
+The file must match the SHA-256 in your lock. If the snapshots also lack
+the file, you need a cached copy or a project lock update. DevCapsule
+leaves the lock unchanged.
 
 Rollback switches software versions only: your source tree, host permissions,
 persistent home, IDE settings, and agent sign-ins stay untouched. Keep in mind
