@@ -4,7 +4,7 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: paused 2026-12-14. #111 awaits the owner on release-0.3.1 after Pair Review #112.
+State: active 2026-12-14. Reviewing the grammar follow-up for #111 on release-0.3.1.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -129,6 +129,13 @@ The owner added Gradle as a component the same day (amendment 10): a `gradle` ca
 Gradle and the terminal.
 
 ## Next Resumable Task
+
+Finish the follow-up review of the wrap grammar. The owner reproduced
+a missing DIR_OR_URL with two authorizations and three checkouts and
+requested the shared syntax object and generated drawing. With java,
+Eclipse and both grants the rebuilt CLI wrapped all three interactively.
+The catalog rejects jdk before registration. A separate maintenance
+issue covers overlapping derivations in the older config grammar.
 
 Verify whether the owner merged [#111](https://github.com/mycodespace-ai/devcapsule/pull/111)
 into release-0.3.1 and whether component-catalog delivered the JDK. After
@@ -272,6 +279,8 @@ website pin in the reviewer checkout until the mapping ships.
   its unrelated lock change and spike-test.
 
 ## Document Index
+
+- [Wrap grammar review](evidence/2026-12-14-wrap-grammar-review.md).
 
 - [Review round 1 on URL credentials](evidence/2026-12-14-wrap-sources-round-1.md).
 - [Multi-source wrap review brief](evidence/2026-12-14-wrap-sources-review.md).
