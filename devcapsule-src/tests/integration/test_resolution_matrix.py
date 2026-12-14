@@ -231,3 +231,15 @@ def test_graphviz_is_an_additive_catalog_capability_on_both_platforms() -> None:
         assert graphviz["platform"] == platform.value
         assert graphviz["delivery-policy"] == "local-materialization"
         assert "source" in graphviz["artifacts"]
+
+
+def test_gcloud_is_an_additive_catalog_capability_on_amd64() -> None:
+    """The shipped linux-amd64 matrix offers gcloud alongside an independently selected IDE."""
+    formation = MATRIX.resolve(["frontend-ide", "gcloud"])
+    assert formation.unverified == ()
+    lock = tomllib.loads(formation.render_lock())
+    assert lock["components"]["interactive-surface"] == "codium"
+    gcloud = lock["components"]["gcloud"]
+    assert gcloud["platform"] == "linux-amd64"
+    assert gcloud["delivery-policy"] == "local-materialization"
+    assert gcloud["build-recipe"] == "gcloud-archive-v1"
