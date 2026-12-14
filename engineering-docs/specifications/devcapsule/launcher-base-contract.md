@@ -27,12 +27,19 @@ that built the base is provenance. It never sets a launch requirement.
    substitution does not transfer component validation between families.
 3. Require the appropriate runtime interface and a service declaration
    where the recipe defines one. Check every direct service in the effective
-   provider table. On earlier locks without that table, recover direct
+   provider table. An earlier lock has no table, or only the records that
+   personal pins added for local choices. For it, also recover direct
    services from the manifest and checkout using the platform matrix.
    Require Node with npm for npm packages and Python with venv for wheels.
    If a missing installer affects only an optional component, project run
    can omit that enhancement with a warning and check the reduced plan again.
    A mandatory dependency always blocks the run.
+   An optional name that only the base can supply is a different case. When
+   the checked contract lacks it, warn with the name, the image and the
+   effect, then continue. Give no warning for a name that a component
+   provides, a name this launcher does not know, or a name the checkout
+   omitted. A locally selected name is mandatory. See
+   [R-CONFIG-001](../../requirements/product/r-config-001-conservative-writers-tolerant-readers.md).
 4. Refuse an incompatible selection with its reference, the failed requirement,
    the observed value and a recovery path. Leave the project lock and
    checkout choices unchanged. See [launcher updates](../../../docs/updates/launcher-updates.md).
@@ -42,7 +49,7 @@ that built the base is provenance. It never sets a launch requirement.
 | Label | Meaning |
 | --- | --- |
 | `devcapsule.image.managed`, `devcapsule.metadata.version`, `devcapsule.image.kind` | Require `true`, `1`, `base` respectively. |
-| `devcapsule.base.recipe`, `devcapsule.base.recipe-version` | Require `ubuntu-24.04` or `nvidia-cuda-devel` and an ASCII decimal recipe number at least 5. |
+| `devcapsule.base.recipe`, `devcapsule.base.recipe-version` | Require `ubuntu-24.04` or `nvidia-cuda-devel` and an ASCII decimal recipe number of at most nine digits, at least 5. A longer number is unreadable. |
 | `devcapsule.base.runtime` | Recipe 5 embedded its runtime. Recipe 6 accepted the launcher's. Infer those values when absent. From recipe 7 require `launcher-supplied`. Reject contradictions. |
 | `devcapsule.base.services` | Comma-separated names. From 10 require a nonempty declaration. Earlier recipes without the label carry the historical Python, Docker CLI, Node, Java, Maven and PostgreSQL client tools. An explicit list always wins. |
 | `devcapsule.base.display` | `contained` offers the private desktop. An absent or unknown declaration cannot authorize access to host X11. |

@@ -122,6 +122,7 @@ def launch_successor(
     workspace_root: Path = WORKSPACE_ROOT,
     on_running: Callable[[SuccessorResult], None] | None = None,
     container_id_timeout: float = 120.0,
+    on_warning: Callable[[str], None] | None = None,
 ) -> SuccessorResult:
     """Launch one retained successor using the normal resolved-project Docker planner.
 
@@ -133,6 +134,8 @@ def launch_successor(
     On exit the manifest records ``stage-6-exited`` with the exit code,
     Docker has already removed the container (``--rm``), and the successor's
     own output is retained in ``successor.log`` under the run directory.
+    ``on_warning`` receives each warning about the selected base once the
+    environment is established; the launch prints nothing itself.
     """
 
     env = dict(os.environ if environ is None else environ)
@@ -163,7 +166,7 @@ def launch_successor(
                 "The base has no contained desktop. Explicitly authorize host-x11 or select a base with a desktop."
             )
 
-    realized = realize_environment(selected, prepare_base=require_display)
+    realized = realize_environment(selected, prepare_base=require_display, warn=on_warning)
     rootless_docker = daemon_is_rootless()
     runtime_plan = (
         project_runtime_plan(selected, realized.locked, uid=0, gid=0, user="root")

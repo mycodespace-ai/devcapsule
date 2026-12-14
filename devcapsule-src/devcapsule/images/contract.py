@@ -47,15 +47,25 @@ WEBCONSOLE_LABEL = "devcapsule.base.webconsole"
 # should announce, label or not.
 WEBCONSOLE_RECIPE = 11
 WEBCONSOLE_ROOT = "/opt/devcapsule-webconsole"
+"""Where the base installs the console: a hash-pinned venv and the package.
+
+The recipe labels this path and the runtime starts the console from it.
+"""
+
+
+RECIPE_DIGITS = 9
+"""The longest recipe number a label may carry, in ASCII decimal digits.
+
+The bound is fixed and far below 640 digits, the lowest limit Python's
+integer conversion can be configured to. So the same label reads the same
+under every interpreter setting, including a disabled limit.
+"""
 
 
 def _recipe_number(value: str | None) -> int | None:
-    if not value or not value.isascii() or not value.isdecimal():
+    if not value or len(value) > RECIPE_DIGITS or not value.isascii() or not value.isdecimal():
         return None
-    try:
-        return int(value)
-    except ValueError:  # Python bounds the number of decimal digits in untrusted input.
-        return None
+    return int(value)
 
 
 @dataclass(frozen=True)

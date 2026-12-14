@@ -50,6 +50,7 @@ Node and npm.
 | Your IDE opens without a web console | Keep working. The console needs recipe 11 or later with the console installed. [Select a newer base](../configuration/local-base.md) if you need it. |
 | The desktop opens without a panel | Middle-click or right-click the desktop for the window list. |
 | DevCapsule asks about host X11 | The base lacks a private desktop. Choose a base with a contained display to keep your host session private. Approve X11 only if you intend to share that session. |
+| A warning says an optional tool is unavailable | Keep working. The project offers that tool and your base does not include it. [Select a base](../configuration/local-base.md) that includes it if you need it. To stop the warning, omit the offer on this checkout as [capabilities](../configuration/capabilities.md) describes. |
 | DevCapsule refuses the base | Read the missing requirement and the image it found. Check your selection with `devcapsule project config show`. |
 
 If you chose a local image, you can return to the project's published

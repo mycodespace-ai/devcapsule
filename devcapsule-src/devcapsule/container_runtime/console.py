@@ -41,7 +41,6 @@ __all__ = [
 ]
 
 CONSOLE_CHILD = "console"
-"""Where the base image installs the console: a hash-pinned venv and the package."""
 CONSOLE_PYTHON = f"{CONSOLE_ROOT}/venv/bin/python"
 LAUNCHER_CONSOLE_SOURCE = LAUNCHER_WEBCONSOLE_PATH
 """Where materialization installs the launcher's bundled ``devcapsule_webconsole`` package."""
