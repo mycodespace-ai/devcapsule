@@ -102,7 +102,7 @@ def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, ou
         except (CliError, KeyboardInterrupt) as exc:
             raise ProjectConfigurationError(
                 f"Initialization did not finish: {exc or 'interrupted'}. The submodule registration for {', '.join(paths)} remains. "
-"Rerun wrap with the missing answers; if configuration files already exist, complete 'project init' first."
+                "Rerun wrap with the missing answers; if configuration files already exist, complete 'project init' first."
             ) from exc
     else:
         manifest = current_manifest(load_toml(manifest_path), manifest_path).document()
