@@ -4,15 +4,15 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: paused 2026-12-13. Implementation #104 stacked on design #103. Pair Review #105 merged. Awaiting owner integration.
+State: active 2026-12-14. Multi-source wrap and retirement of --java for 0.3.1.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-wrapped-projects/nested-git` from #103 at 4b2d8774, based on `origin/release-0.3.1` at 93ee6c1c. The original wrap branch merged in #333.
+Branch association: `ws-wrapped-projects/wrap-sources` from `origin/release-0.3.1` at bfdcee12.
 
-Integration target: `release-0.3.1` for the two owner-directed slices, then release propagation to `main` by maintenance.
+Integration target: `release-0.3.1` then propagation by maintenance.
 
-Delivery method: Two pull requests with Pair Review. The human merges each release PR.
+Delivery method: Pair Review with Claude Fable 5.2. The owner merges the release PR.
 
 Requirements: R-CONFIG-001, R-SCOPE-001, R-WRAP-001 and R-PRODUCT-002.
 
@@ -26,6 +26,24 @@ capsule with three commands. The showcase is an FRC learning project around Mech
 public robot code. The work order holds the owner's rulings; this file holds the state.
 
 ## Current State
+
+**2026-12-14.** The owner assigned multi-source wrap, removal of the Java
+switch and a [Java component order](../../work-orders/2026-12-14-java-component.md)
+for component-catalog. The new order supersedes the Temurin assignment
+below. No open bugs owned here. #103 and #104 merged at 4a52d1b6, present
+on main with the website mapping. RC8 acceptance is in maintenance.
+Use the current release tip under topic 11.2. Main's workflow differs
+only in the development version stamp.
+
+After wrap, design guided submodule absorption with the owner. Choose the
+entry point together. Preview the whole subtree, check linked and stale
+worktrees, parent metadata and running capsules, require explicit consent,
+never prune, and support partial progress and retry. Preserve pins, work,
+index and remotes. Verify relaunch and the existing workspace symlink.
+Maintenance owns candidate verification. Physical path preservation was
+closed by the owner at 5835dfa2. The three original handoffs and their
+experiment details are preserved at f37d0043.
+
 
 **2026-11-02, opened.** The owner described the feature and ruled on its shape in conversation.
 The work order records the rulings. Preparation evidence from inside the 0.3.0 capsule:
@@ -112,13 +130,8 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Verify the state of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103)
-and [#104](https://github.com/mycodespace-ai/devcapsule/pull/104) before resuming.
-The owner merges the design first. Ensure #104 targets release-0.3.1 after
-that merge, rerun relevant checks on any changed base, then the owner
-merges #104. Verify the website link after propagation to main. Follow
-the acceptance list in the work order on the release candidate. The
-Temurin and Gradle showcase follows the two release slices.
+Implement multiple URL and directory operands, retire `--java` and run
+Pair Review. Revisit the showcase after the JDK provider ships.
 
 ## 2026-12-13 — Implementation Pair Review
 
@@ -214,7 +227,7 @@ website pin in the reviewer checkout until the mapping ships.
 
 ## Open Threads
 
-- Awaiting the human — the owner merges #103 then #104 into release-0.3.1.
+- Awaiting the Java provider for the showcase. Gradle remains separate.
 - Review proposals left open — consider custom HTTPS ports and leading-dot
   repository names if needed. Manual .gitmodules edits remain available.
   Retire the legacy host-daemon test file when working on that suite.
@@ -226,6 +239,8 @@ website pin in the reviewer checkout until the mapping ships.
   its unrelated lock change and spike-test.
 
 ## Document Index
+
+- [Java component order](../../work-orders/2026-12-14-java-component.md).
 
 - [Implementation review brief](evidence/2026-12-13-nested-git-implementation-review.md).
 - [Assessment of Gemini’s seven findings](evidence/2026-12-13-nested-git-design-assessment.md).
