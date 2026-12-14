@@ -1,5 +1,0 @@
-who: Costin Cozianu
-branch: ws-wrapped-projects/wrap-sources
-slice: Diagnose and fix wrap's misleading registration refusal for an existing checkout with a verified HEAD
-since: 2026-12-14T15:47:00+00:00
-expires: 2026-12-15T03:47:00+00:00
