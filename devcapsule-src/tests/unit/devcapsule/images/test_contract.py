@@ -51,7 +51,7 @@ def test_declared_services_replace_legacy_fallback() -> None:
 @pytest.mark.parametrize("recipe", [None, "", "invalid"])
 def test_console_path_alone_cannot_establish_console_availability(recipe: str | None) -> None:
     """Without a readable recipe number, a console path cannot promise a working console."""
-    labels = {"devcapsule.base.recipe": "example", "devcapsule.base.webconsole": "/opt/console"}
+    labels = {"devcapsule.base.recipe": "example", "devcapsule.base.webconsole": "/opt/devcapsule-webconsole"}
     if recipe is not None:
         labels["devcapsule.base.recipe-version"] = recipe
 
@@ -67,6 +67,7 @@ def test_console_path_alone_cannot_establish_console_availability(recipe: str | 
         ("ubuntu-24.04", "²", "/opt/devcapsule-webconsole"),
         ("ubuntu-24.04", "11", "/unexpected"),
         ("ubuntu-24.04", "10", "/opt/devcapsule-webconsole"),
+        ("ubuntu-24.04", "9" * 5000, "/opt/devcapsule-webconsole"),
     ],
 )
 def test_console_requires_a_recognizable_installation(family: str, recipe: str, path: str) -> None:
@@ -80,3 +81,18 @@ def test_console_requires_a_recognizable_installation(family: str, recipe: str, 
     availability = web_console_availability(labels)
 
     assert not availability.available
+
+
+@pytest.mark.parametrize("recipe", ["11", "12"])
+def test_console_is_offered_from_its_first_qualified_recipe(recipe: str) -> None:
+    """A base of a named family that labels the console root at recipe 11 or later offers the console."""
+    labels = {
+        "devcapsule.base.recipe": "ubuntu-24.04",
+        "devcapsule.base.recipe-version": recipe,
+        "devcapsule.base.webconsole": "/opt/devcapsule-webconsole",
+    }
+
+    availability = web_console_availability(labels)
+
+    assert availability.available
+    assert availability.base == f"ubuntu-24.04@{recipe}"

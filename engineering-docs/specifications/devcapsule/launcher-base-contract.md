@@ -27,7 +27,8 @@ that built the base is provenance. It never sets a launch requirement.
    substitution does not transfer component validation between families.
 3. Require the appropriate runtime interface and a service declaration
    where the recipe defines one. Check every direct service in the effective
-   provider table. On earlier locks without that table, recover direct
+   provider table. An earlier lock has no table, or only the records that
+   personal pins added for local choices. For it, also recover direct
    services from the manifest and checkout using the platform matrix.
    Require Node with npm for npm packages and Python with venv for wheels.
    If a missing installer affects only an optional component, project run

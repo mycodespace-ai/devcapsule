@@ -66,19 +66,22 @@ class MissingInstaller(CliError):
 
 
 def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, base: ImageDetails) -> None:
-    providers = selected.lock.get("capability-providers")
-    if providers is None and "capabilities" in selected.manifest:
-        # Legacy locks predate provider evidence. Keep their component choices
-        # and recover just the services supplied directly by the original base.
+    from devcapsule.configuration.file_formats import legacy_lock
+    providers = dict(selected.lock.get("capability-providers") or {})
+    if legacy_lock(selected.lock) and "capabilities" in selected.manifest:
+        # Legacy locks predate provider evidence, and personal pins add evidence
+        # for local choices alone. Keep the recorded component choices and
+        # recover the services supplied directly by the original base.
         from devcapsule.configuration.capabilities import CapabilityPolicy, LocalCapabilities
         from devcapsule.configuration.capability_selection import matrix_for
         policy = CapabilityPolicy.read(selected.manifest).departing(selected.departures)
         local = LocalCapabilities.read(selected.checkout)
         matrix = matrix_for(selected.lock)
-        providers = {name: [] for name in (*policy.required, *local.selected)
-                     if name in matrix.capabilities() and not matrix.providers(name)}
+        for name in (*policy.required, *local.selected):
+            if name in matrix.capabilities() and not matrix.providers(name):
+                providers.setdefault(name, [])
     artifacts = locked.ancillary_artifacts
-    needs = LauncherRequirements.for_formation(providers or {}, frozenset(a.artifact_format for a in artifacts))
+    needs = LauncherRequirements.for_formation(providers, frozenset(a.artifact_format for a in artifacts))
     try:
         check_base(base.labels, needs)
     except IncompatibleBase as exc:

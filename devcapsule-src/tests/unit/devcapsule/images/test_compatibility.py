@@ -26,10 +26,12 @@ def test_formation_needs_only_direct_services_and_installers() -> None:
     assert needs.services == {"java", "node", "python"}
 
 
+@pytest.mark.parametrize("family", ["ubuntu-24.04", "nvidia-cuda-devel"])
 @pytest.mark.parametrize("recipe", ["5", "6", "7", "8", "9"])
-def test_historical_recipes_still_supply_their_baseline(recipe: str) -> None:
-    """Older builds predate service declarations and the first two predate the runtime label."""
+def test_historical_recipes_still_supply_their_baseline(family: str, recipe: str) -> None:
+    """Older builds of either family predate service declarations and the first two predate the runtime label."""
     old = labels(recipe)
+    old["devcapsule.base.recipe"] = family
     del old["devcapsule.base.services"]
     if recipe in ("5", "6"):
         del old["devcapsule.base.runtime"]
@@ -38,6 +40,30 @@ def test_historical_recipes_still_supply_their_baseline(recipe: str) -> None:
 
     assert contract.runtime == ("embedded" if recipe == "5" else "launcher-supplied")
     assert {"node", "python"} <= contract.services
+
+
+@pytest.mark.parametrize(
+    ("recipe", "key", "value", "reason"),
+    [
+        ("4", "recipe", "nvidia-cuda-devel", "requires nvidia-cuda-devel@5.*found nvidia-cuda-devel@4"),
+        ("5", "runtime", "launcher-supplied", "requires runtime embedded, found launcher-supplied"),
+        ("6", "runtime", "embedded", "requires runtime launcher-supplied, found embedded"),
+        ("7", "runtime", None, "requires runtime launcher-supplied, found no runtime label"),
+        ("10", "services", None, "services declaration"),
+    ],
+)
+def test_inference_stops_at_the_recipe_that_introduced_each_label(
+    recipe: str, key: str, value: str | None, reason: str,
+) -> None:
+    """Each family has its floor, a stated runtime cannot contradict its recipe, and no label is inferred once its recipe writes it."""
+    image = labels(recipe)
+    if value is None:
+        del image[f"devcapsule.base.{key}"]
+    else:
+        image[f"devcapsule.base.{key}"] = value
+
+    with pytest.raises(IncompatibleBase, match=reason):
+        check_base(image, LauncherRequirements())
 
 
 @pytest.mark.parametrize("family", ["ubuntu-24.04", "nvidia-cuda-devel"])

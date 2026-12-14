@@ -643,10 +643,14 @@ def test_required_download_and_digest_errors_are_not_optional(project: Path, tmp
     assert download.value.url == "https://fixture.invalid/file"
 
 
-def test_project_run_retries_optional_download_without_certifying_full_set(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Project run retries optional download without certifying full set."""
+@pytest.mark.parametrize("failure", ["download", "installer"])
+def test_project_run_retries_optional_download_without_certifying_full_set(
+    project: Path, monkeypatch: pytest.MonkeyPatch, failure: str,
+) -> None:
+    """Project run retries without an optional tool that cannot be downloaded or installed, certifying nothing."""
     from types import SimpleNamespace
     from devcapsule.commands import project as command_module
+    from devcapsule.environment_realization import MissingInstaller
     from devcapsule.materialization import ArtifactUnavailable, ImageDetails, parse_locked_environment
     from devcapsule.components.catalog import COMPONENTS
     commands.configure(project, required=["python"], optional=["browser-automation"])
@@ -659,7 +663,7 @@ def test_project_run_retries_optional_download_without_certifying_full_set(proje
         realized_sets.append(set(selected.lock["components"]))
         if "playwright" in selected.lock["components"]:
             url = COMPONENTS["playwright"].locked_artifacts(selected.lock["components"]["playwright"], "linux-amd64")[0].url
-            raise ArtifactUnavailable(url, "fixture unavailable")
+            raise (ArtifactUnavailable if failure == "download" else MissingInstaller)(url, "fixture unavailable")
         return SimpleNamespace(image=ImageDetails("fixture/image", "sha256:" + "a" * 64, {"devcapsule.base.display": "contained"}, "linux", "amd64"),
                                locked=parse_locked_environment(selected.lock), created=False)
     def launch(options: Any) -> int:

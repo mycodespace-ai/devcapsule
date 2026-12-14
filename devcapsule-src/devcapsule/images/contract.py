@@ -47,6 +47,10 @@ WEBCONSOLE_LABEL = "devcapsule.base.webconsole"
 # should announce, label or not.
 WEBCONSOLE_RECIPE = 11
 WEBCONSOLE_ROOT = "/opt/devcapsule-webconsole"
+"""Where the base installs the console: a hash-pinned venv and the package.
+
+The recipe labels this path and the runtime starts the console from it.
+"""
 
 
 def _recipe_number(value: str | None) -> int | None:

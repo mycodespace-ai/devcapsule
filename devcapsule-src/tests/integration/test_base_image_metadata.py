@@ -128,9 +128,13 @@ def test_console_dependency_changes_require_a_contract_review() -> None:
     )
 
 
-@pytest.mark.parametrize("legacy", [False, True])
-def test_local_service_declaration_must_meet_project_requirements(tmp_path: Path, legacy: bool) -> None:
-    """The actual override must supply required services even if the old lock lacks provider records."""
+def _unreachable(**kwargs: object) -> Never:
+    pytest.fail("an incompatible base reached materialization")
+
+
+@pytest.mark.parametrize("evidence", ["current", "legacy", "legacy-with-personal-pins"])
+def test_local_service_declaration_must_meet_project_requirements(tmp_path: Path, evidence: str) -> None:
+    """The actual override must supply required services even if the old lock lacks their provider records."""
     from dataclasses import replace
 
     from devcapsule.compat import CliError
@@ -141,14 +145,58 @@ def test_local_service_declaration_must_meet_project_requirements(tmp_path: Path
 
     selected = resolved_project(tmp_path)
     selected.manifest["capabilities"] = {"required": ["docker-cli"]}
-    if not legacy:
+    if evidence == "current":
         selected.lock["capability-providers"] = {"docker-cli": []}
-        selected.checkout["authorization"]["base-image"]["lock-digest"] = canonical_digest(selected.lock)
+    elif evidence == "legacy-with-personal-pins":
+        # Composition records a local choice on a lock whose generation predates provider evidence.
+        selected.lock["resolution-matrix-version"] = "embedded-22"
+        selected.lock["capability-providers"] = {"codex-agent": ["codex"]}
+    selected.checkout["authorization"]["base-image"]["lock-digest"] = canonical_digest(selected.lock)
     base = base_image("local:custom")
     actual = replace(base, labels={**base.labels, "devcapsule.base.services": "python"})
 
     with pytest.raises(CliError, match="local:custom.*ubuntu-24.04@6.*docker-cli.*found python"):
         realize_environment(
             selected, base_override=actual.reference, root=tmp_path, trust=HomeTrust(),
-            obtain_image=lambda ref: actual,
+            obtain_image=lambda ref: actual, materialize=_unreachable,
         )
+
+
+@pytest.mark.parametrize(("services", "names_artifact"), [("python", True), ("node", False)])
+def test_missing_installer_names_the_artifact_it_would_install(
+    tmp_path: Path, services: str, names_artifact: bool,
+) -> None:
+    """A base without npm fails on the npm artifact so the caller can decide whether it is optional."""
+    import tomllib
+    from dataclasses import replace
+
+    from devcapsule.compat import CliError
+    from devcapsule.configuration.file_formats import canonical_digest
+    from devcapsule.configuration.trust import HomeTrust
+    from devcapsule.environment_realization import MissingInstaller, realize_environment
+    from devcapsule.materialization import parse_locked_environment
+    from devcapsule.platforms import Platform
+    from devcapsule.resolution_matrix import MATRICES
+    from tests.test_environment_realization import base_image, resolved_project
+
+    matrix = MATRICES[Platform.parse("linux-amd64")]
+    lock = tomllib.loads(matrix.resolve(["python-ide", "codex-agent"]).render_lock())
+    lock["capability-providers"] = {"python": []}
+    npm = [item.url for item in parse_locked_environment(lock).ancillary_artifacts
+           if item.artifact_format == "npm-package"]
+    assert npm, "the fixture needs a component installed by npm"
+    selected = resolved_project(tmp_path)
+    selected = replace(selected, lock=lock, resolution={"runtime": {"component": lock["components"]["interactive-surface"]}})
+    selected.checkout["authorization"]["base-image"].update(
+        reference=lock["base"]["reference"], **{"lock-digest": canonical_digest(lock)})
+    base = base_image("local:custom")
+    actual = replace(base, labels={**base.labels, "devcapsule.base.services": services})
+
+    with pytest.raises(CliError, match="local:custom.*lacks required services") as error:
+        realize_environment(
+            selected, base_override=actual.reference, root=tmp_path, trust=HomeTrust(),
+            obtain_image=lambda ref: actual, materialize=_unreachable,
+        )
+
+    assert (getattr(error.value, "url", None) == npm[0]) is names_artifact
+    assert isinstance(error.value, MissingInstaller) is names_artifact

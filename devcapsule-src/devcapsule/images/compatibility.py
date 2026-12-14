@@ -8,12 +8,14 @@ The caller separately checks platform, image kind, schema and identity.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping
+from typing import Mapping, Sequence
 
 from .contract import (
     EMBEDDED_RUNTIME, FAMILY_LABEL, LAUNCHER_SUPPLIED_RUNTIME, RECIPE_VERSION_LABEL,
     RUNTIME_LABEL, SERVICES_LABEL, BaseContract, BaseImage,
 )
+
+__all__ = ["INSTALLER_SERVICES", "MINIMUM_RECIPES", "IncompatibleBase", "LauncherRequirements", "check_base"]
 
 # Both recipes existed at the oldest retained pin, with the same boot interface.
 MINIMUM_RECIPES = {"ubuntu-24.04": 5, "nvidia-cuda-devel": 5}
@@ -31,7 +33,7 @@ class LauncherRequirements:
 
     @classmethod
     def for_formation(
-        cls, providers: Mapping[str, list[str]], artifact_formats: frozenset[str],
+        cls, providers: Mapping[str, Sequence[str]], artifact_formats: frozenset[str],
     ) -> LauncherRequirements:
         """Use the resolved mandatory and locally selected closure, after optional omissions."""
         direct = {name for name, components in providers.items() if not components}
