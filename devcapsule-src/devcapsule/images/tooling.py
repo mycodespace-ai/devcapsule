@@ -5,6 +5,7 @@ from __future__ import annotations
 import shlex
 
 from devcapsule.images.build import ExecComponent
+from devcapsule.images.contract import WEBCONSOLE_ROOT as WEBCONSOLE_ROOT
 
 NODE_VERSION = "v22.23.1"
 NODE_CURRENT_BIN = "/opt/node/current/bin"
@@ -122,12 +123,6 @@ def maven_tooling_component() -> ExecComponent:
     )
 
 
-WEBCONSOLE_ROOT = "/opt/devcapsule-webconsole"
-"""Where the base installs the capsule web console: its venv and the package.
-
-The runtime starts it from here (``container_runtime/console.py``); keep the
-two in step.
-"""
 WEBCONSOLE_VENV_PYTHON = f"{WEBCONSOLE_ROOT}/venv/bin/python"
 
 

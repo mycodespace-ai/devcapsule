@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-14 on `release-0.3.1`. The unmodified local build command passed twice in the rootless capsule after the nested-user fix. `v0.3.1-rc8` (`4a52d1b6`, SHA-256 `827e53e4…`) is published after PR #107 merged to `main` (`57b127ee`); checksum, manifest, version, and five real-life `project wrap` and nested Git submodule journeys are verified on the downloaded RC8 executable.
+State: active 2026-12-14 on `ws-maintenance/launcher-base-contract` for `release-0.3.1`. The unmodified local build command passed twice in the rootless capsule after the nested-user fix. `v0.3.1-rc8` (`4a52d1b6`, SHA-256 `827e53e4…`) is published after PR #107 merged to `main` (`57b127ee`); checksum, manifest, version, and five real-life `project wrap` and nested Git submodule journeys are verified on the downloaded RC8 executable.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -14,10 +14,69 @@ Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix
 
 
 
-Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `ws-maintenance/launcher-base-contract` from a1aedaf8 for `release-0.3.1`, `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## Launcher and base compatibility — 2026-12-14
+
+The owner assigned the November 25 launcher/base work on
+`ws-maintenance/launcher-base-contract` for a maintenance PR to
+`release-0.3.1`, with Claude Fable 5.2 in Claude Code as Pair Review partner.
+The release stays on its own history. Keep the existing checkout lock,
+`issues.md` and `spike-test` outside this work.
+
+[Engineering contract](../../specifications/devcapsule/launcher-base-contract.md)
+and [user recovery guide](../../../docs/updates/launcher-updates.md).
+R-COMPAT-001, R-RUNTIME-001, R-CONSOLE-001 and R-CONFIG-001 apply.
+
+- Use the oldest retained Ubuntu recipe (5) for both existing recipe
+  families. Historical builds identify the family and recipe before
+  declaring services and runtime. Materialization replaces the embedded
+  entrypoint on recipe 5. Leave the CUDA variant experimental.
+- Check mandatory services and installers against the selected image before
+  downloads or cache reuse. Keep the console and panel optional. Require
+  explicit consent for host X11 on recursive launches too.
+- Inspected the local base pinned by the checkout. Its recipe 11 labels
+  satisfy Python, Docker CLI and the Node installer for Codex. No Docker
+  build or live launch was needed for this check.
+- The initial gate exposed a shared synthetic image in the version-set
+  suite without recipe metadata. After correcting that fixture all 109
+  tests in that module passed. Integration covered 14 cases offline.
+
+### Pair Review of [#108](https://github.com/mycodespace-ai/devcapsule/pull/108)
+
+[Review brief](evidence/2026-12-14-launcher-base-review.md).
+Claude Code with Claude Fable 5.2 delivered
+[#109](https://github.com/mycodespace-ai/devcapsule/pull/109).
+The first review found that a personal pin on a legacy lock can leave
+only partial provider evidence. The fix recovers mandatory direct services
+and adds tests for installer failures and optional retries.
+
+- [Round 1](evidence/2026-12-14-launcher-base-round-1.md) resolved the
+  host-dependent decimal parser. The reader now limits recipe numbers to
+  nine ASCII digits. The boundary tests passed with Python conversion
+  limits of 640 and 0 as well as the default.
+- [Round 2](evidence/2026-12-14-launcher-base-round-2.md) applied
+  R-CONFIG-001 to optional direct services missing from the selected base.
+- [Round 3](evidence/2026-12-14-launcher-base-round-3.md) addressed warning
+  delivery after a retry and without a progress reporter.
+
+Accepted at `0365f0b2` and merged into the implementation branch at
+`0981ca8d`. The two contract unit modules passed 59 cases and the metadata
+and capability-policy integration modules passed 128 cases. The review
+gate passed 3,934 Python and 511 web console tests. Recursive warning
+forwarding was checked by inspection. Retry delivery was tested at the
+realization boundary. No live capsule, image build or candidate qualification
+was part of this PR.
+
+The post-merge `nox -s build` passed on the implementation branch. The
+Python suite passed 3,934 cases with one expected failure and one unexpected
+pass. Coverage for `images/compatibility.py` was 50 of 50 statements and
+12 of 12 branches. The 511 console tests, type checks, 250-page content
+contract and PEX smoke passed. Both integration modules passed again
+(128 cases). The clean, merged reviewer worktree and branch were removed.
 
 ## Base image metadata tests — 2026-12-14
 
@@ -38,7 +97,7 @@ test of installed software was outside this check. The local
 `nox -s build` passed with 3,883 Python tests and 511 web console tests
 passing. The convention check reported zero breaches.
 
-### Open threads for launcher compatibility
+### Earlier open threads for launcher compatibility (addressed in PR #108)
 
 The launcher checks management, schema, kind, platform and any pinned
 identity. A successful check alone says nothing about required services.
@@ -5515,6 +5574,8 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
+Owner review and merge of [#108](https://github.com/mycodespace-ai/devcapsule/pull/108) into `release-0.3.1`. Recheck the release tip after the merge.
+
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Verify the workspace symlink and nested-user fix in a fresh session on the next downloaded candidate. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
@@ -6373,6 +6434,14 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 14, launcher contract. The owner merges #108 into release-0.3.1.
+At release acceptance verify a real older base and recursive console and
+display behavior. Reconcile the original November 25 bug record with
+project management when available here. Follow-ups from Pair Review
+are to isolate recursive consent and legacy service recovery for direct
+unit tests, tailor recovery text by selection and shorten oversized label
+diagnostics. Review logs, scratch and synthetic probe files stay local.
 
 December 14. The [RC8 run](../../releases/v0.3.1/test-runs.json) was diagnostic.
 The local launcher restored the original logical path. Tools that resolve

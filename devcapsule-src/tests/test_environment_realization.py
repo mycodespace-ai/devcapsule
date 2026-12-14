@@ -86,6 +86,8 @@ def base_image(reference: str = BASE_REFERENCE, identity: str = "sha256:base") -
         labels={
             "devcapsule.image.managed": "true",
             "devcapsule.metadata.version": "1",
+            "devcapsule.base.recipe": "ubuntu-24.04",
+            "devcapsule.base.recipe-version": "6",
             "devcapsule.image.kind": "base",
         },
         operating_system="linux",

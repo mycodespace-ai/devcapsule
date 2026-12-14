@@ -98,7 +98,9 @@ from devcapsule.configuration.nodes import (
     PROVIDER_HOST_DIRECTORY,
     build_node_registry,
 )
-from devcapsule.environment_realization import realize_environment, required_local_image, omit_unavailable_optional
+from devcapsule.environment_realization import (
+    MissingInstaller, omit_unavailable_optional, realize_environment, required_local_image,
+)
 from devcapsule.materialization import ArtifactUnavailable, NotOnThisMachine
 from devcapsule.display_client import select_display_transport
 from devcapsule.images.contract import WebConsoleAvailability, web_console_availability
@@ -2525,7 +2527,9 @@ class RecursiveLaunchSuccessorCommand(Command):
 
         try:
             result = launch_successor(
-                root, arguments.run_id, runtime_plan_path=arguments.runtime_plan, on_running=report
+                root, arguments.run_id, runtime_plan_path=arguments.runtime_plan, on_running=report,
+                # Standard output carries the JSON report alone.
+                on_warning=lambda warning: print(warning, file=sys.stderr, flush=True),
             )
         except RecursiveSuccessorError as exc:
             raise ProjectConfigurationError(str(exc)) from exc
@@ -2761,7 +2765,7 @@ class ProjectRunCommand(Command):
                         f"{missing} --print-command prints the command of an environment that is already here. "
                         f"Launch once with {launch}, then print."
                     ) from missing
-                except ArtifactUnavailable as exc:
+                except (ArtifactUnavailable, MissingInstaller) as exc:
                     smaller = omit_unavailable_optional(selected, exc.url)
                     if smaller is None:
                         raise
