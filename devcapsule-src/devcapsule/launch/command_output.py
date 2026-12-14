@@ -9,6 +9,10 @@ from threading import Condition, Thread
 from time import monotonic
 from typing import Callable, Iterator, Sequence
 
+from devcapsule import logs
+from devcapsule._redaction import redact_text
+from devcapsule.launch.session_logs import LAUNCHER_LOG_COMPONENT
+
 
 @contextmanager
 def launch_progress(*, interval: float = 10) -> Iterator[Callable[[str], None]]:
@@ -18,11 +22,17 @@ def launch_progress(*, interval: float = 10) -> Iterator[Callable[[str], None]]:
     started = monotonic()
     finished = False
 
+    events = logs.events_logger(LAUNCHER_LOG_COMPONENT)
+
+    def emit(message: str) -> None:
+        events.info("%s", redact_text(message))
+        print(message, file=sys.stderr, flush=True)
+
     def report(message: str) -> None:
         nonlocal current, started
         with changed:
             current, started = message, monotonic()
-            print(message, file=sys.stderr, flush=True)
+            emit(message)
             changed.notify()
 
     def watch() -> None:
@@ -30,7 +40,7 @@ def launch_progress(*, interval: float = 10) -> Iterator[Callable[[str], None]]:
             while not finished:
                 if not changed.wait(interval):
                     elapsed = int(monotonic() - started)
-                    print(f"[{elapsed}s elapsed] {current}", file=sys.stderr, flush=True)
+                    emit(f"[{elapsed}s elapsed] {current}")
 
     worker = Thread(target=watch, name="devcapsule-launch-progress", daemon=True)
     worker.start()

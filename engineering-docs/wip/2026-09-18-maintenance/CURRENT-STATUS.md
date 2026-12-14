@@ -34,6 +34,12 @@ ten seconds until it changes. The local preview combines #111 and #116.
 A two-file probe exercised the real GStreamer download, snapshot recovery
 and reuse. It stopped before Docker. The 73 materialization unit tests
 and ten focused integration tests passed.
+The owner requested persistent output before materialization. Normal
+`project run` opens the launcher log before checking Docker. A separate
+launcher found a live preparation through `project diagnose`. A failed
+pull left an ended record. The handoff test verified that the ID, start
+time and earlier lines survive container configuration. The local preview
+includes release through #115 and the two open PRs #111 and #116.
 No changes to package pins, lock format or the offline installer.
 
 ## Candidate acceptance handoffs — 2026-12-14

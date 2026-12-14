@@ -43,7 +43,9 @@ message. A reproduced checkout locked 66 native dependencies. The launcher
 now logs each acquisition and snapshot retry before the request. Long
 steps repeat with elapsed time every ten seconds during project launch.
 
-Check progress during acquisition and image preparation.
+The launcher opens its session log before image acquisition. During a
+long download, check that `project diagnose` reports `preparing` in another
+terminal. Check that the attached session continues in that same log.
 Close after a downloaded release candidate acquires Eclipse from an empty
 cache with the original project lock. Snapshot retention is external.
 If all dates miss, report the attempted locations and fail the download.
