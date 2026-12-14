@@ -159,7 +159,7 @@ def test_wrap_diagram_lists_each_option_with_its_values_and_marks_only_the_repea
     grammar = Grammar("tool", (Section("Wrap", (CommandSyntax("wrap", (Track(Seq((
         Opt(Option("--path", "NAME", "path")),
         Opt(Flag("--loose", "loose")),
-        Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier="WHY", repeatable=True)),
+        Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier=("--justify", "WHY"), repeatable=True)),
         Many1(Arg("sources", ("SOURCE",))),
     ))),)),)),))
 
@@ -168,5 +168,5 @@ def test_wrap_diagram_lists_each_option_with_its_values_and_marks_only_the_repea
     rows = [re.sub(r"<[^>]+>", "|", line).split("|") for line in drawing.splitlines()
             if line.strip().startswith('<TR><TD ALIGN')]
     assert [[cell for cell in row if cell.strip()] for row in rows] == [
-        ["--path", "NAME", "&#160;"], ["--loose", "&#160;", "&#160;"], ["--grant", "NAME VALUE [WHY]", "repeatable"]]
+        ["--path", "NAME", "&#160;"], ["--loose", "&#160;", "&#160;"], ["--grant", "NAME VALUE [--justify WHY]", "repeatable"]]
     assert "<I>SOURCE...</I>" in drawing

@@ -35,6 +35,12 @@ as local clone sources. Never relocate a working tree. A directory operand
 uses the checkout's commit and origin without fetching, resetting work or
 changing Git layout. A registered submodule keeps its mapping and pin.
 
+The command, help and generated drawing share a single grammar. Each
+`--set` and `--bind` takes a name and a value. Each `--authorize NAME VALUE`
+may have its own immediately following `--justify JUSTIFICATION`. A bare
+word after the value is a source. The grammar must give every valid command
+one complete reading regardless of alternative order.
+
 Check path conflicts and single-source options before the first registration.
 Keep completed registrations on later failure and support retry. Apply
 project settings once, declare the sources together and regenerate the

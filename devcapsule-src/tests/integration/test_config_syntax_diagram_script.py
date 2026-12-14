@@ -271,7 +271,7 @@ def test_wrap_draws_the_live_option_groups_and_checks_the_committed_rendering(ou
     svg = output / "project-wrap-syntax.svg"
     text = " ".join(ET.parse(svg).getroot().itertext())
     assert all(name in text for name in options_of(WRAP.command("wrap")))
-    assert "NAME VALUE [JUSTIFICATION]" in text and "DIR_OR_URL..." in text
+    assert "NAME VALUE [--justify JUSTIFICATION]" in text and "DIR_OR_URL..." in text
     assert _run(output, "--wrap", "--check").returncode == 0
     svg.write_text(svg.read_text().replace("DIR_OR_URL", "wrong"))
     check = _run(output, "--wrap", "--check")

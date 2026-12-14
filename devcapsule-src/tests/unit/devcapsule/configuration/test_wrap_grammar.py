@@ -26,11 +26,11 @@ def test_one_source_after_a_pair_is_never_an_implicit_justification(family: str)
 
 
 @pytest.mark.parametrize("args", [
-    ["--authorize", "host-browser", "true", "Read docs", "--", "library"],
-    ["library", "--authorize", "host-browser", "true", "Read docs"],
+    ["--authorize", "host-browser", "true", "--justify", "Read docs", "library"],
+    ["library", "--authorize", "host-browser", "true", "--justify", "Read docs"],
 ])
 def test_explicit_recommendation_reason_is_one_word(args: list[str]) -> None:
-    """A justification before the separator or after the sources belongs to its authorization."""
+    """A named justification belongs to its authorization in either position."""
     result = parse(WRAP, WRAP.command("wrap"), args)
     assert result.values["sources"] == ("library",)
     assert result.values["carrier_authorize"] == (("host-browser", "true", "Read docs"),)
@@ -42,8 +42,25 @@ def test_missing_source_gives_a_specific_remedy() -> None:
         parse(WRAP, WRAP.command("wrap"), ["--authorize", "host-browser", "true"])
 
 
-def test_source_after_a_justification_is_refused_rather_than_dropped() -> None:
-    """Once sources began, two words after a grant are never one reason and one source."""
-    with pytest.raises(Mismatch, match="'AlgoMavenAggregatorProject' follows JUSTIFICATION 'AOC2025'"):
-        parse(WRAP, WRAP.command("wrap"),
-              ["AOC2024", "--authorize", "host-x11", "true", "AOC2025", "AlgoMavenAggregatorProject"])
+@pytest.mark.parametrize("suffix", [
+    ["--justify", "why"],
+    ["--authorize", "a", "true", "--justify"],
+    ["--authorize", "a", "true", "--justify", "why", "--justify", "again"],
+    ["--authorize", "a", "true", "another", "--justify", "why"],
+    ["--set", "a", "true", "--justify", "why"],
+])
+def test_justification_requires_an_immediately_preceding_grant(suffix: list[str]) -> None:
+    """Only an authorization can take a reason, once, before the next operand."""
+    with pytest.raises(Mismatch, match="--justify"):
+        parse(WRAP, WRAP.command("wrap"), ["source", *suffix])
+
+
+def test_grants_keep_their_own_reasons_among_sources() -> None:
+    """An intervening grant without a reason leaves the next word to the source list."""
+    result = parse(WRAP, WRAP.command("wrap"), [
+        "first", "--authorize", "a", "true", "--justify=one reason",
+        "--authorize", "b", "false", "second", "--authorize", "c", "true", "--justify", "another",
+        "--", "--justify",
+    ])
+    assert result.values["sources"] == ("first", "second", "--justify")
+    assert result.values["carrier_authorize"] == (("a", "true", "one reason"), ("b", "false"), ("c", "true", "another"))

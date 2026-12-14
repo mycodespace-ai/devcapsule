@@ -22,8 +22,8 @@ COMMANDS = [command for section in CONFIG.sections for command in section.comman
 
 @pytest.mark.parametrize("command", COMMANDS, ids=lambda command: command.name)
 def test_every_drawn_line_of_a_command_is_derived_by_the_use_that_draws_it(command: CommandSyntax) -> None:
-    """Each example line of each use parses to that use and to no earlier one, and is in the project's
-    scope exactly when it carries a scope option. The uses of a command therefore do not shadow one another."""
+    """Each example line of each use parses uniquely to that use, and is in the project's
+    scope exactly when it carries a scope option."""
     for track in command.tracks:
         for line in command_lines(command, track):
             words = [CONFIG.kinds[word][0] if word in CONFIG.kinds else word for word in line[1:]]
@@ -119,7 +119,7 @@ ADVANCED_COMMANDS = [command for section in ADVANCED.sections for command in sec
 @pytest.mark.parametrize("command", ADVANCED_COMMANDS, ids=lambda command: command.name)
 def test_every_line_of_an_advanced_command_is_derived_by_the_use_that_gives_it(command: CommandSyntax) -> None:
     """Each example line of each use of an advanced command, an earlier spelling or the recovery command parses
-    to that use and to no earlier one. Only ``env add`` is in the project's scope, by its scope option."""
+    uniquely to that use. Only ``env add`` is in the project's scope, by its scope option."""
     for track in command.tracks:
         for line in command_lines(command, track):
             match = parse(ADVANCED, command, line[1:])
@@ -242,3 +242,27 @@ def test_the_help_of_env_add_says_who_supplies_the_value_under_each_scope() -> N
     page = render_help("devcapsule project config env add", ADVANCED.command("env add"), "", ADVANCED.kinds)
 
     assert "each developer must supply" in page and "each developer may supply" in page
+
+
+@pytest.mark.parametrize("verb", ["require", "offer", "drop"])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(("words", "family", "names"), [
+    (["env", "FOO"], "env", ("FOO",)),
+    (["env"], None, ("env",)),
+    (["java", "env"], None, ("java", "env")),
+])
+def test_owner_readings_are_independent_of_track_order(
+        verb: str, reverse: bool, words: list[str], family: str | None, names: tuple[str, ...]) -> None:
+    """Only a leading env followed by a name introduces the environment form."""
+    original = ADVANCED.command(verb)
+    command = CommandSyntax(verb, original.tracks[::-1]) if reverse else original
+    result = parse(ADVANCED, command, words)
+    assert (result.values["family"], result.values["names"]) == (family, names)
+    assert not result.outside
+
+
+@pytest.mark.parametrize("verb", ["require", "offer", "drop"])
+def test_environment_names_cannot_take_unverified(verb: str) -> None:
+    """A capability flag never turns an environment declaration into a capability list."""
+    with pytest.raises(Mismatch, match="--unverified applies to capabilities"):
+        parse(ADVANCED, ADVANCED.command(verb), ["env", "FOO", "--unverified"])

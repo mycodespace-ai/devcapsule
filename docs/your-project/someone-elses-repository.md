@@ -52,7 +52,7 @@ The command never moves a checkout.
 For a custom destination use `wrap --path vendor/client URL`. Use
 `--path` and `--upstream` with one source at a time. The sources can follow
 `--authorize NAME VALUE` directly. If you also give a reason for a
-recommendation, put `--` before the first source. See the
+recommendation, put `--justify "reason"` immediately after the value. See the
 [wrap syntax diagram](../reference/cli.md#wrap).
 
 Review and commit the wrapper files and submodule pins. A pin records

@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from devcapsule.cli_grammar import (
-    Alt, Arg, CommandSyntax, Expr, Flag, Grammar, Many1, Mismatch, Opt, Option, Refusal, Rest, Scoped, Section, Seq,
+    Alt, Ambiguous, Arg, CommandSyntax, Expr, Flag, Grammar, Many1, Mismatch, Opt, Option, Refusal, Rest, Scoped, Section, Seq,
     Track,
     brief, command_lines, destinations, domain, former_options, is_kind, options_of, parse, project_rows, render_help,
     scope_options, scoped_commands, selectors, synopsis, tokens, usage,
@@ -430,26 +430,29 @@ def test_incomplete_compound_option_does_not_consume_the_next_flag() -> None:
 
 def test_repeated_option_in_the_synopsis_marks_the_whole_group() -> None:
     """The ellipsis repeats an occurrence, not an arbitrary number of trailing values."""
-    expr = Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier="WHY", repeatable=True))
-    assert tokens(expr) == ("[--grant NAME VALUE [WHY]]...",)
+    expr = Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier=("--justify", "WHY"), repeatable=True))
+    assert tokens(expr) == ("[--grant NAME VALUE [--justify WHY]]...",)
 
 
-GRANT = CommandSyntax("grant", (Track(Seq((
-    Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier="WHY", repeatable=True)),
-    Many1(Arg("rooms", ("ROOM",))),
-))),))
-"""A repeatable pair with an optional qualifier, before one or more words."""
+@pytest.mark.parametrize("reverse", [False, True])
+def test_parser_never_chooses_between_complete_alternatives(reverse: bool) -> None:
+    """An open position and a literal have two strict readings in either order."""
+    branches = (Arg("family", ("env",)), Arg("name", ("NAME",)))
+    cmd = CommandSyntax("add", (Track(Alt(branches[::-1] if reverse else branches)),))
+    with pytest.raises(Ambiguous) as failure:
+        parse(Grammar("tool", (Section("Work", (cmd,)),)), cmd, ["env"])
+    assert "tool add env" in str(failure.value)
+    assert "'family': 'env'" in str(failure.value) and "'name': 'env'" in str(failure.value)
 
 
-@pytest.mark.parametrize("argv", [
-    ["hall", "--grant", "paint", "yes", "attic", "cellar"],
-    ["--grant", "paint", "yes", "attic", "cellar", "--", "hall"],
+@pytest.mark.parametrize("other", [
+    Flag("--grant", "allow"), Option("--grant", "NAME", "simple"), Flag("--justify", "standalone"),
 ])
-def test_word_after_a_qualifier_is_refused_at_either_boundary(argv: list[str]) -> None:
-    """After the words began, or before ``--``, one word after NAME VALUE is the qualifier; a second is
-    refused by name rather than read as a room while the first is read as the reason."""
-    with pytest.raises(Mismatch, match="--grant: 'cellar' follows WHY 'attic'"):
-        parse(Grammar("tool", (Section("Work", (GRANT,)),)), GRANT, argv)
+def test_splitting_an_option_requires_one_syntax(other: Flag | Option) -> None:
+    """No other track can reinterpret an option's arity or turn a qualifier into an independent flag."""
+    grant = Option("--grant", "NAME", "grant", additional=("VALUE",), qualifier=("--justify", "WHY"))
+    with pytest.raises(Mismatch, match="--grant|--justify"):
+        options_of(CommandSyntax("add", (Track(grant), Track(other))))
 
 
 def test_usage_longer_than_two_help_widths_continues_on_indented_lines() -> None:
