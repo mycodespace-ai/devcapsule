@@ -12,7 +12,7 @@ import pytest
 import sys
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.storage import load_toml
-from devcapsule.wrap import GUIDANCE_MARKER, WrapRequest, _add_submodule, wrap_project
+from devcapsule.wrap import GUIDANCE_MARKER, WrapRequest, wrap_project
 
 pytestmark = pytest.mark.integration
 
@@ -53,10 +53,9 @@ def wrapper(tmp_path: Path) -> Path:
     return root
 
 
-def request(root: Path, url: str, **fields) -> WrapRequest:
+def request(root: Path, *sources: str, **fields) -> WrapRequest:
     fields.setdefault("require", ("java",))
-    fields.setdefault("java", "17")
-    return WrapRequest(directory=root, url=url, creator="https://github.com/example", interactive=False, **fields)
+    return WrapRequest(directory=root, sources=sources, creator="https://github.com/example", interactive=False, **fields)
 
 
 def test_a_first_wrap_builds_the_whole_wrapper(tmp_path: Path) -> None:
@@ -72,7 +71,7 @@ def test_a_first_wrap_builds_the_whole_wrapper(tmp_path: Path) -> None:
     assert "Wrote AGENTS.md." in text and "Wrote README.md." in text
     manifest = load_toml(root / ".devcapsule" / "devcapsule.toml")
     assert manifest["capabilities"] == {"required": ["java"]}
-    assert manifest["sources"] == {"RobotCode2025Public": {"java": "17"}}
+    assert manifest["sources"] == {"RobotCode2025Public": {}}
     assert "recommendations" not in manifest  # the IDE is recommended by the owner, 'config recommend ide'
     assert (root / ".devcapsule" / "devcapsule.linux-amd64.lock").is_file()
     # The submodule is registered, staged, and its Git directory stays where Git created it.
@@ -85,7 +84,7 @@ def test_a_first_wrap_builds_the_whole_wrapper(tmp_path: Path) -> None:
     assert agents.startswith(GUIDANCE_MARKER + "\n")
     assert "### `RobotCode2025Public`" in agents and f"- Origin: `{url}`" in agents
     assert "- Intent: learn from it; it is read-only, nothing is pushed." in agents
-    assert 'export JAVA_HOME=/opt/java/17; export PATH="$JAVA_HOME/bin:$PATH"' in agents
+    assert "JAVA_HOME" not in agents
     readme = (root / "README.md").read_text()
     assert readme.startswith(GUIDANCE_MARKER + "\n# frc-learning\n") and "git submodule update --init" in readme
 
@@ -100,8 +99,8 @@ def test_a_second_wrap_extends_the_manifest_and_regenerates_the_guidance(tmp_pat
     assert "Declared source AdvantageKit; the manifest is updated." in text
     assert "Requires:" not in text  # nothing re-initialized; java was already required
     manifest = load_toml(root / ".devcapsule" / "devcapsule.toml")
-    assert manifest["sources"] == {"AdvantageKit": {"upstream": "https://github.com/Mechanical-Advantage/AdvantageKit", "java": "17"},
-                                   "RobotCode2025Public": {"java": "17"}}
+    assert manifest["sources"] == {"AdvantageKit": {"upstream": "https://github.com/Mechanical-Advantage/AdvantageKit"},
+                                   "RobotCode2025Public": {}}
     agents = (root / "AGENTS.md").read_text()
     assert agents.index("### `AdvantageKit`") < agents.index("### `RobotCode2025Public`")
     assert ("- Intent: change it in your fork; pull requests go to the fork's origin, never to the upstream. "
@@ -123,7 +122,7 @@ def test_a_source_with_nothing_named_is_declared_and_its_build_left_unsettled(tm
     """A source with nothing named is declared and its build left unsettled."""
     url = upstream(tmp_path, "notes")
     root = wrapper(tmp_path)
-    wrap_project(request(root, url, require=(), java=None)).render()
+    wrap_project(request(root, url, require=())).render()
     manifest = load_toml(root / ".devcapsule" / "devcapsule.toml")
     assert manifest["capabilities"] == {"required": []}
     assert manifest["sources"] == {"notes": {}}
@@ -168,14 +167,14 @@ def test_the_command_line_reaches_the_operation(tmp_path: Path) -> None:
     url = upstream(tmp_path, "RobotCode2025Public")
     root = wrapper(tmp_path)
     out = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap", url, "--creator", "https://github.com/example", "--ide", "none",
-                     "--upstream", "https://github.com/Mechanical-Advantage/RobotCode2025Public", "--require", "java", "--java", "17"], capture_output=True, text=True, check=True).stdout
+                     "--upstream", "https://github.com/Mechanical-Advantage/RobotCode2025Public", "--require", "java"], capture_output=True, text=True, check=True).stdout
     for folder in (".claude", ".agents"):
         assert (root / folder / "skills/devcapsule-recorded-e2e/SKILL.md").is_file()
     assert "Declared source RobotCode2025Public; the manifest is updated." in out
     assert out.rstrip().endswith("then 'devcapsule project run' opens the capsule.")
     assert load_toml(root / ".devcapsule" / "devcapsule.toml")["sources"]["RobotCode2025Public"]["upstream"] == "https://github.com/Mechanical-Advantage/RobotCode2025Public"
     out = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "config", "show"], capture_output=True, text=True, check=True).stdout
-    assert "source      RobotCode2025Public  java 17" in out
+    assert "source      RobotCode2025Public  no toolchain declared" in out
 
 
 @pytest.mark.parametrize("missing", [False, True])
@@ -188,7 +187,7 @@ def test_registered_path_with_another_url_is_refused_without_changes(tmp_path: P
         shutil.rmtree(root / "vendor/robot")
     before = (root / ".gitmodules").read_bytes()
     with pytest.raises(ProjectConfigurationError, match="registered.*different URL"):
-        _add_submodule(root, url + "-other", "vendor/robot")
+        wrap_project(request(root, "https://example.test/other", path="vendor/robot"))
     assert (root / ".gitmodules").read_bytes() == before
     assert (root / "vendor/robot").exists() is not missing
 
@@ -252,7 +251,7 @@ def test_interactive_eof_reports_the_submodule_left_for_a_rerun(tmp_path: Path) 
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     with pytest.raises(CliError, match="submodule.*remains.*[Rr]erun"):
-        wrap_project(WrapRequest(root, url, interactive=True), input_stream=StringIO(""), output_stream=StringIO())
+        wrap_project(WrapRequest(root, (url,), interactive=True), input_stream=StringIO(""), output_stream=StringIO())
     assert (root / "robot/.git").is_file()
     assert not (root / "AGENTS.md").exists()
     report = wrap_project(request(root, url))
@@ -320,7 +319,7 @@ def test_wrap_adds_missing_capability_and_keeps_the_owners_ide_recommendation(tm
 
 
 @pytest.mark.parametrize("fields", [
-    {"path": "a\nb"}, {"upstream": "https://x\ny"}, {"java": "17.0"},
+    {"path": "a\nb"}, {"upstream": "https://x\ny"},
     {"url": "-oProxyCommand=bad", "path": "robot"}, {"url": "https://x\ny", "path": "robot"},
 ])
 def test_control_characters_and_bad_lines_are_refused_before_git_writes(tmp_path: Path, fields: dict[str, str]) -> None:
@@ -344,3 +343,102 @@ def test_unmapped_index_entry_survives_missing_directory(tmp_path: Path) -> None
         wrap_project(request(root, url))
     assert git(root, "rev-parse", ":robot") == pin
     assert not (root / "robot").exists()
+
+
+def test_mixed_cli_wrap_keeps_existing_checkout_and_clones_one_url(tmp_path: Path) -> None:
+    """A directory and a URL share one wrapper without resetting HEAD, the index or untracked work."""
+    root = wrapper(tmp_path)
+    local = root / "vendor/learning"
+    git(root, "clone", upstream(tmp_path, "one"), str(local))
+    git(local, "remote", "set-url", "origin", "git@example.invalid:team/learning.git")
+    git(local, "switch", "-c", "experiment")
+    (local / "README.md").write_text("staged")
+    git(local, "add", "README.md")
+    (local / "README.md").write_text("unstaged")
+    (local / "notes").write_text("untracked")
+    before = (git(local, "rev-parse", "HEAD"), git(local, "diff", "--cached"), git(local, "diff"))
+    url = Path(upstream(tmp_path, "two")).as_uri()
+    command = [sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap",
+               "--creator", "https://example.test", "--ide", "none", "--require", "java", "./vendor/learning/", url]
+    output = subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    assert "Registered the existing checkout vendor/learning" in output
+    assert output.count("Wrote README.md") == 1
+    assert git(root, "rev-parse", ":vendor/learning") == before[0]
+    assert git(root, "config", "-f", ".gitmodules", "submodule.vendor/learning.url") == "git@example.invalid:team/learning.git"
+    assert (local / ".git").is_dir() and (root / "two/.git").is_file()
+    assert load_toml(root / ".devcapsule/devcapsule.toml")["sources"] == {"vendor/learning": {}, "two": {}}
+    assert (root / "AGENTS.md").read_text().count("### `") == 2
+    assert subprocess.run(command, capture_output=True, text=True, check=True).stdout.count("Kept the submodule") == 2
+    assert git(local, "branch", "--show-current") == "experiment"
+    assert before == (git(local, "rev-parse", "HEAD"), git(local, "diff", "--cached"), git(local, "diff"))
+    assert (local / "notes").read_text() == "untracked"
+
+
+def test_directory_registration_needs_no_transport(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Even without working transports a checkout can be registered in place."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "custom")
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "")
+    wrap_project(request(root, str(root / "custom")))
+    assert git(root, "rev-parse", ":custom") == git(root / "custom", "rev-parse", "HEAD")
+
+
+@pytest.mark.parametrize("second", ["one", "one/child", "../outside", "missing", "plain", "alias", "unborn", "no-origin", "private"])
+def test_invalid_later_operand_is_caught_before_any_registration(tmp_path: Path, second: str) -> None:
+    """A bad, conflicting or unsafe checkout at the end cannot leave the first source behind."""
+    root = wrapper(tmp_path)
+    first = upstream(tmp_path, "one")
+    (root / "plain").mkdir()
+    (root / "alias").symlink_to(tmp_path / "work/one")
+    git(root, "init", "unborn")
+    git(root, "clone", first, "no-origin")
+    git(root / "no-origin", "remote", "remove", "origin")
+    git(root, "clone", first, "private")
+    git(root / "private", "remote", "set-url", "origin", "https://secret@example.test/private")
+    with pytest.raises(ProjectConfigurationError) as error:
+        wrap_project(request(root, first, second))
+    assert "secret" not in str(error.value)
+    assert not (root / ".gitmodules").exists() and not (root / "one").exists()
+    assert not (root / ".devcapsule").exists() and not git(root, "ls-files")
+
+
+@pytest.mark.parametrize("kwargs", [{"path": "target"}, {"upstream": "https://example.test/team/source"}])
+def test_single_source_options_refuse_a_batch(tmp_path: Path, kwargs: dict[str, str]) -> None:
+    """A path or fork annotation must unambiguously refer to one repository."""
+    root = wrapper(tmp_path)
+    with pytest.raises(ProjectConfigurationError, match="one source"):
+        wrap_project(request(root, upstream(tmp_path, "one"), upstream(tmp_path, "two"), **kwargs))
+    assert not (root / ".gitmodules").exists()
+
+
+def test_rewrap_preserves_fork_and_legacy_metadata_without_exporting_it(tmp_path: Path) -> None:
+    """An existing fork's intent and unknown keys survive a batch update of an older manifest."""
+    root = wrapper(tmp_path)
+    wrap_project(request(root, upstream(tmp_path, "old"), upstream="https://example.test/up"))
+    manifest = root / ".devcapsule/devcapsule.toml"
+    manifest.write_text(manifest.read_text().replace('upstream = ', 'java = "17"\nfuture = true\nupstream = '))
+    old = load_toml(manifest)["sources"]["old"]
+    assert old["java"] == "17" and old["future"] is True
+    wrap_project(request(root, "old", upstream(tmp_path, "new")))
+    assert load_toml(manifest)["sources"] == {"old": old, "new": {}}
+    for path in ("README.md", "AGENTS.md"):
+        assert "JAVA_HOME" not in (root / path).read_text()
+        assert "change it in your fork" in (root / path).read_text()
+
+
+def test_removed_java_option_is_rejected_before_wrapping(tmp_path: Path) -> None:
+    """The obsolete option cannot create an incorrectly configured wrapper."""
+    root = wrapper(tmp_path)
+    result = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root),
+                             "wrap", upstream(tmp_path, "one"), "--java", "17"], capture_output=True, text=True)
+    assert result.returncode != 0 and "--java" in result.stderr
+    assert git(root, "status", "--porcelain") == ""
+
+
+def test_wrap_extends_an_existing_project_without_weakening_java(tmp_path: Path) -> None:
+    """A minimum works on an existing wrapper and a later batch cannot lower it."""
+    root = wrapper(tmp_path)
+    wrap_project(request(root, upstream(tmp_path, "one"), require=()))
+    wrap_project(request(root, upstream(tmp_path, "two"), require=("java>=21",)))
+    wrap_project(request(root, "one", "two", require=("java>=17",)))
+    assert load_toml(root / ".devcapsule/devcapsule.toml")["capabilities"]["required"] == ["java>=21"]

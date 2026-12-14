@@ -60,14 +60,12 @@ not authorize ignoring constraints needed for integrity or host-access boundarie
 ### Wrapped sources are an optional table
 
 A wrapper project declares the foreign repositories it holds as submodules
-under `[sources."<path>"]`, one entry per submodule path, with `upstream`
-(the upstream URL when the origin is the developer's fork) and a toolchain
-key named after the capability it refines (`java = "17"`, the Java line the
-source builds with). The declaration adds no capability by itself; the
-capability stays in `[capabilities]`. A launcher without this field reads the
-table as an unknown root table, carries it through its own writes, and runs
-the capsule without the toolchain selection; a launcher with it validates the
-entries and reports them. See R-WRAP-001.
+under `[sources."<path>"]`, one entry per submodule path. The optional
+`upstream` names the original repository when the origin is a fork.
+Capabilities and provider choices belong to the project. Preserve existing
+per-source `java` annotations for older readers and display them as
+metadata. New wraps never generate them or use them for JDK selection.
+Preserve unknown keys on edits. See R-WRAP-001.
 
 ### One explicit launch exception: the required IDE
 

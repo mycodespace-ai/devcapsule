@@ -705,20 +705,17 @@ def _add_owner_options(parser: argparse.ArgumentParser) -> None:
 class ProjectWrapCommand(Command):
     name = "wrap"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.CREATES_HERE
-    help = (
-        "Wrap a foreign repository: add it as a Git submodule, require what "
-        "you name, initialize or extend the manifest and lock, declare it under [sources], and write the "
-        "wrapper's AGENTS.md and README.md. Repeatable for several repositories. Writes schema 2."
-    )
+    help = "Wrap one or more Git checkouts or URLs as submodules. Initialize or extend a schema 2 project."
 
     @classmethod
     def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("url", metavar="URL", help="The repository to wrap: your fork when you mean to change it, the upstream when you mean to learn.")
-        parser.add_argument("--path", metavar="NAME", help="The submodule's directory in the wrapper; default: the repository's name.")
-        parser.add_argument("--upstream", metavar="URL", help="The upstream URL when URL is your fork of it; pull requests then go to the fork, never to the upstream.")
+        parser.add_argument("sources", nargs="+", metavar="DIR_OR_URL",
+                            help="Existing Git checkout inside the wrapper (keep it in place), or URL to clone. "
+                                 "Separate sources from --set, --authorize or --bind values with --.")
+        parser.add_argument("--path", metavar="NAME", help="Target directory for one URL. Defaults to the repository name.")
+        parser.add_argument("--upstream", metavar="URL", help="For a single fork, record the upstream URL. Direct changes to the fork.")
         parser.add_argument("--require", action="append", default=[], metavar="CAPABILITY",
-                            help="A capability this source needs in every checkout, such as java, optionally NAME>=VERSION. Repeatable.")
-        parser.add_argument("--java", metavar="LINE", help="The Java line this source builds with, such as 17; the guidance names it and the capsule selects it.")
+                            help="A tool the project requires, such as java or 'java>=17'. Repeatable.")
         _add_owner_options(parser)
         add_carrier_options(parser)
 
@@ -739,11 +736,10 @@ class ProjectWrapCommand(Command):
         report = wrap_project(
             WrapRequest(
                 directory=_project_context(context).target_path(),
-                url=arguments.url,
+                sources=tuple(arguments.sources),
                 path=arguments.path,
                 upstream=arguments.upstream,
                 require=tuple(arguments.require),
-                java=arguments.java,
                 ide=ide,
                 agents=tuple(arguments.capabilities),
                 project_name=arguments.project_name,

@@ -41,6 +41,7 @@ from .values import normalize_memory_size
 
 __all__ = [
     "declare_source",
+    "declare_sources",
     "edit_capabilities",
     "drop_environment",
     "drop_tools",
@@ -435,27 +436,43 @@ def declare_source(start: Path, path: str, *, upstream: str | None = None, java:
     not know. The lock is untouched: a source adds no capability by itself;
     ``require_tools`` does that, and ``project wrap`` calls both.
     """
-    root, manifest, locks, _matrix = _project(start, check_resolutions=False)
     path = source_path(path, field_name="source path")
     if upstream is not None and (not isinstance(upstream, str) or not upstream.strip() or has_control_characters(upstream)):
         raise ProjectConfigurationError("The upstream is the upstream repository's URL, on one line; it cannot be blank.")
     if java is not None:
         java = java_line(java, field_name="java line")
-    previous = deepcopy(manifest.get("sources", {}))
-    declared = WrappedSources.read(manifest)
-    entries = [source for source in declared.entries if source.path != path]
-    entries.append(WrappedSource(path, upstream, java))
-    candidate = WrappedSources(tuple(sorted(entries, key=lambda source: source.path)))
-    candidate_manifest = deepcopy(manifest)
-    candidate_manifest["sources"] = candidate.document(previous=previous)
-    WrappedSources.read(candidate_manifest)
-    for lock in locks.values():
-        check_documents(candidate_manifest, lock, check_resolutions=False)
-    if not preview:
-        promote(root, candidate_manifest)
-    verb = "Redeclared" if declared.get(path) is not None else "Declared"
-    lines = ["Preview; nothing written." if preview else f"{verb} source {path}; the manifest is updated."]
+    lines = list(_write_sources(start, (WrappedSource(path, upstream, java),), preview=preview))
     lines.append(f"  {path}: " + ("learn from it; the origin is the upstream and nothing is pushed" if upstream is None
                                    else f"change it in your fork of {upstream}; pull requests go to the fork")
                  + (f"; builds with Java {java}" if java is not None else ""))
     return "\n".join(lines)
+
+
+def declare_sources(start: Path, paths: Sequence[str], *, upstream: str | None = None) -> tuple[str, ...]:
+    """Declare one batch in a single manifest edit, preserving previous intent and legacy metadata."""
+    if upstream is not None and len(paths) != 1:
+        raise ProjectConfigurationError("--upstream applies to a single source.")
+    return _write_sources(start, tuple(WrappedSource(path, upstream) for path in paths), preserve=True)
+
+
+def _write_sources(start: Path, sources: Sequence[WrappedSource], *, preview: bool = False,
+                   preserve: bool = False) -> tuple[str, ...]:
+    root, manifest, locks, _matrix = _project(start, check_resolutions=False)
+    previous = manifest.get("sources", {})
+    entries = {entry.path: entry for entry in WrappedSources.read(manifest).entries}
+    lines = []
+    for source in sources:
+        old = entries.get(source.path)
+        if preserve and old:
+            source = WrappedSource(source.path, source.upstream if source.upstream is not None else old.upstream, old.java)
+        entries[source.path] = source
+        verb = "Redeclared" if old else "Declared"
+        lines.append("Preview; nothing written." if preview else f"{verb} source {source.path}; the manifest is updated.")
+    candidate = deepcopy(manifest)
+    candidate["sources"] = WrappedSources(tuple(entries[k] for k in sorted(entries))).document(previous=previous)
+    WrappedSources.read(candidate)
+    for lock in locks.values():
+        check_documents(candidate, lock, check_resolutions=False)
+    if not preview:
+        promote(root, candidate)
+    return tuple(lines)

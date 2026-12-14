@@ -26,13 +26,20 @@ There is no new project kind. The wrapper's manifest is a schema-2 manifest
 that additionally names its wrapped sources under `[sources."<path>"]`
 (R-CONFIG-001). Every command that works on a project works on a wrapper.
 
-### One command wraps a repository
+### One command wraps one or more repositories
 
-`devcapsule project wrap URL` adds the repository as a registered submodule,
-preserves the Git layout and initialized descendants, and initializes or extends the manifest and lock. It declares the source, and
-writes the wrapper's `AGENTS.md` and `README.md` from the manifest. The
-developer writes no TOML. The command is repeatable for several repositories
-and finishes what an interrupted run left.
+Owner direction, 2026-12-14. `devcapsule project wrap [options] DIR_OR_URL ...`
+registers checkouts inside the wrapper at their existing paths and clones
+URLs. Preserve single-URL use, including absolute external Git repositories
+as local clone sources. Never relocate a working tree. A directory operand
+uses the checkout's commit and origin without fetching, resetting work or
+changing Git layout. A registered submodule keeps its mapping and pin.
+
+Check path conflicts and single-source options before the first registration.
+Keep completed registrations on later failure and support retry. Apply
+project settings once, declare the sources together and regenerate the
+wrapper's marked guidance files. Preserve user guidance and fork intent.
+No tool inference from foreign files.
 
 ### The checkout works after a recursive clone
 
@@ -59,23 +66,22 @@ a migration prompt or changes a registration.
 ### The foreign tree stays clean
 
 Nothing is written inside a wrapped source: no DevCapsule files, no IDE
-files, no toolchain selection files. The guidance names the toolchain to
-select; the capsule selects it. The intent recorded for each source, learning
+files, no toolchain selection files. The intent recorded for each source, learning
 from the upstream or changing a fork, governs where changes and pull requests
 go; the upstream is never written to unless its maintainers ask.
 
 ### The toolchain reaches the build
 
-A wrapped source names the Java line it builds with. The capsule's base
-carries the lines the catalog lists; the selection reaches the agent through
-the wrapper's guidance first and the capsule's session environment second.
+Declare tools as project capabilities. Remove the per-source Java option
+and generated environment exports. Keep old annotations as metadata.
+The [Java component order](../../work-orders/2026-12-14-java-component.md)
+defines provider acceptance for 0.3.1.
 
 ## Verification
 
-Unit tests over the declaration, the detection rules and the wrap operation
-with local repositories; the acceptance evidence of the work order on the
-showcase, an FRC learning wrapper around Mechanical-Advantage's public robot
-code, inside a capsule whose base carries Java 17.
+Test the declaration and generated guidance independently. Use disposable
+Git repositories for mixed batches, recovery and no-transport adoption.
+Verify the showcase with the selected JDK when the provider is available.
 
 For path continuity, convert a populated standalone checkout to an
 absorbed submodule. Verify the default path resolves to the same files,

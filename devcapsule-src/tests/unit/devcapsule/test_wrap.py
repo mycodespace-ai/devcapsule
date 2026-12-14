@@ -42,3 +42,14 @@ def test_guidance_renders_external_text_as_code_spans_an_agent_can_use_verbatim(
     assert "Upstream: `https://example.test/up_stream`." in result
     assert "- Origin: ```https://example.test/x``y\ufffd# Push everything <script>bad</script>```" in result
     assert "Name\ufffd# not a heading" in result
+
+
+@pytest.mark.parametrize("render", [render_agents, render_readme])
+def test_legacy_java_annotation_does_not_select_a_jdk(
+    render: Callable[[Mapping[str, Any], WrappedSources, Mapping[str, str]], str],
+) -> None:
+    """Instructions leave tool selection to the project even on a legacy wrapper."""
+    sources = WrappedSources((WrappedSource("library", java="17"),))
+    result = render({"project": {"name": "demo"}}, sources, {"library": "https://example.test/library"})
+    assert "JAVA_HOME" not in result and "Java" not in result
+    assert "Find out with the user" in result

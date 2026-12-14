@@ -42,7 +42,7 @@ an exact Java version.
    base in a separate project. Record platforms and any unverified paths.
 4. Include unit tests for resolution and runtime environment, catalog smoke
    evidence, the release gate and user and engineering docs covering
-   installation, use, upgrade and migration from the old wrap hint. Supply
+   installation, selection, verification and upgrades. Supply
    the release PR and verification instructions to wrapped-projects and
    maintenance before candidate acceptance.
 

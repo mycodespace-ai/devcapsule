@@ -40,7 +40,7 @@ def seed(root: Path) -> Path:
 
 
 def wrap(root: Path, remote: Path) -> None:
-    wrap_project(WrapRequest(directory=root, url=str(remote), creator="https://example.test", interactive=False))
+    wrap_project(WrapRequest(directory=root, sources=(str(remote),), creator="https://example.test", interactive=False))
 
 
 @pytest.fixture

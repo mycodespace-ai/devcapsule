@@ -39,7 +39,7 @@ home instead and disables this fallback to launcher settings.
 | Command | Intent |
 |---|---|
 | `init` | Create the project manifest and platform lock, record your checkout's IDE and capabilities, and resolve when an IDE is chosen. |
-| `wrap` | Add a foreign repository as a submodule, require what you name, create or extend the manifest and lock, declare it as a wrapped source, and write the wrapper's `AGENTS.md` and `README.md`. |
+| `wrap` | Register local Git checkouts and clone URLs as submodules, configure the wrapper and write guidance. |
 | `run` | Derive the launch plan from the project, this home, and this checkout, ask any open questions, and start the capsule. |
 | `config` | Inspect what the next launch uses, change checkout choices or the shared project contract, and validate without launching. |
 | `info` | Show selected software, container environment, and persistent storage paths without changing state. |
@@ -85,31 +85,30 @@ emulated project run natively.
 ### `wrap`
 
 ```text
-devcapsule project wrap URL [--path NAME] [--upstream URL] [--require CAPABILITY]... [--java LINE]
+devcapsule project wrap [--path NAME] [--upstream URL] [--require CAPABILITY]...
                         [--ide IDE] [--with CAPABILITY]...
                         [--name NAME] [--slug SLUG] [--creator CREATOR] [--project-mount PATH]
                         [--unverified] [--set NAME VALUE]... [--authorize NAME VALUE]... [--bind NAME VALUE]...
+                        [--] DIR_OR_URL [DIR_OR_URL ...]
 ```
 
-Run it at the top level of a Git repository, the wrapper. `wrap` adds `URL`
-as a submodule at `--path` (default: the repository's name) using Git's
-native layout, requires the capabilities you name, and
-declares the source under `[sources."NAME"]` in `.devcapsule/devcapsule.toml`
-with the Java line you give, `java = "17"`. Without a manifest it initializes
-one as `init` would; with one it adds what is missing. It infers nothing from
-the source. It then writes `AGENTS.md` and `README.md` from the manifest,
-regenerated on every wrap and left alone when they are yours; a source
-without a Java line is described as unsettled, to be found out with the user.
+Run at the wrapper's Git root. Combine existing Git checkout directories
+inside the wrapper with URLs to clone. A new local registration uses its
+`origin` and current commit, preserving local work. Absolute paths outside
+the wrapper and bare repositories are clone sources. Git retains its native
+layout. Use `--` after the last group of `--set`, `--authorize` or `--bind`
+values before the sources.
 
-`--upstream` says `URL` is your fork of that upstream: changes and pull
-requests go to the fork, never to the upstream. Without it the origin is the
-upstream itself and the intent is to learn; nothing is pushed. A rerun keeps
-a submodule already added from the same URL, and initializes a registered
-submodule whose directory is missing. A different registered URL is refused.
-After a partial Git failure, the error names the state to inspect; no files
-are removed. An initialization interruption leaves the submodule for a rerun.
-Guidance files are replaced only when their entire first line is the generated
-marker. The owner options are `init`'s.
+For one URL, `--path` sets the destination. For one fork, `--upstream`
+identifies the original repository. New sources default to learning
+without pushing. Existing fork declarations survive a rerun.
+
+The command initializes or extends the wrapper once. It applies
+`--require` to the project, declares each `[sources."path"]` and
+refreshes generated guidance. Use `--require java` for any JDK or
+`--require 'java>=17'` for a minimum.
+A retry keeps matching submodules, initializes missing ones and refuses
+a conflicting registration. Inspect partial clones before retrying.
 See [Someone else's repository](../your-project/someone-elses-repository.md).
 
 ### `run`

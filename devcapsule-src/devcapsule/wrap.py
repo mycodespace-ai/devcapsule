@@ -1,25 +1,9 @@
-"""``project wrap``: a foreign repository as a submodule of a wrapper project, declared and explained.
+"""Wrap Git checkouts and URLs as submodules without configuring the foreign trees.
 
-The wrapped-projects work order of 2026-11-02: a developer gives DevCapsule
-a repository that is not theirs and carries no DevCapsule configuration, and
-works on it in a capsule without imposing anything on it.  The configuration
-lives in a small wrapper repository of their own; the foreign code is a Git
-submodule of it.  ``wrap`` does, in order:
-
-1. adds the submodule, leaving Git in charge of its metadata layout;
-2. requires the capabilities the developer names: the launcher infers
-   nothing from a foreign tree (owner's ruling of 2026-11-02); how the
-   source is built is settled inside the capsule, by the agent with the
-   developer, and the guidance says so;
-3. initializes the manifest and lock as ``init`` would, or extends an
-   existing manifest with what was named;
-4. declares the source under ``[sources."<path>"]``;
-5. writes the wrapper's ``AGENTS.md`` and ``README.md``, regenerated from the
-   manifest on every wrap, so an agent and a human each know what is foreign,
-   under whose control, how to build it and which Java to use.
-
-A rerun after an interruption finishes what was left: a submodule already
-added at the path from the same URL is kept, not refused.
+Check the full list locally, then let Git register existing directories
+or clone URLs. Initialize or extend the project once. Declare all sources
+together and render guidance from the resulting manifest. A retry reuses
+registered submodules, including ones left by an interrupted first run.
 """
 
 from __future__ import annotations
@@ -31,11 +15,12 @@ import subprocess
 from typing import Any, Mapping, TextIO
 
 from devcapsule.compat import CliError
-from devcapsule.git_metadata import gitlinks, mappings
+from devcapsule.git_metadata import git, gitlinks, is_worktree_root, mappings
+from devcapsule.configuration.capabilities import meets_minimum, requirement
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.manifest import current_manifest
 from devcapsule.configuration.operations import InitializeReport, InitializeRequest, ProvidedAnswer, initialize_project
-from devcapsule.configuration.owner_commands import declare_source, require_tools
+from devcapsule.configuration.owner_commands import declare_sources, edit_capabilities, require_tools
 from devcapsule.configuration.sources import WrappedSource, WrappedSources, source_path
 from devcapsule.configuration.storage import load_toml
 
@@ -44,23 +29,15 @@ __all__ = ["repository_name", "WrapRequest", "WrapReport", "wrap_project", "GUID
 # The first line of every file wrap writes: the one it may rewrite.
 GUIDANCE_MARKER = "<!-- Written by `devcapsule project wrap`; regenerated on every wrap. Keep your own notes in another file. -->"
 
-# Where the capsule's base image keeps each Java line, by the stable name the
-# runtime guarantees across base updates (design of 2026-11-02, section 2).
-JAVA_HOME_ROOT = "/opt/java"
-
-
 @dataclass(frozen=True)
 class WrapRequest:
     """Everything ``devcapsule project wrap`` collected from its command line."""
 
     directory: Path
-    url: str
+    sources: tuple[str, ...]
     path: str | None = None
     upstream: str | None = None
-    # What the source needs, as the developer names it: project capabilities
-    # every checkout must have, and the Java line the source builds with.
     require: tuple[str, ...] = ()
-    java: str | None = None
     # The owner's own checkout, as for init: never in the manifest.
     ide: str | None = None
     agents: tuple[str, ...] = ()
@@ -77,35 +54,31 @@ class WrapRequest:
 class WrapReport:
     """What one wrap did, in the order it did it."""
 
-    path: str
-    submodule_action: str
+    submodule_actions: tuple[str, ...]
     initialized: InitializeReport | None
     capability_lines: tuple[str, ...]
-    source_line: str
+    source_lines: tuple[str, ...]
     guidance: tuple[str, ...]
     next_steps: tuple[str, ...]
 
     def render(self) -> str:
-        lines = [self.submodule_action]
+        lines = list(self.submodule_actions)
         if self.initialized is not None:
             lines.append(self.initialized.render())
         lines.extend(self.capability_lines)
-        lines.append(self.source_line)
+        lines.extend(self.source_lines)
         lines.extend(self.guidance)
         lines.append("Next: " + " ".join(self.next_steps))
         return "\n".join(lines)
 
 
 def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, output_stream: TextIO | None = None) -> WrapReport:
-    """Wrap one repository into the project at ``request.directory``; see the module docstring for the steps."""
+    """Add the requested sources and configure one shared wrapper."""
     root = request.directory.expanduser().resolve()
     _require_repository_root(root)
-    if not request.url.strip() or request.url.startswith("-") or not request.url.isprintable():
-        raise ProjectConfigurationError(f"Invalid repository URL {request.url!r}.")
-    path = source_path(request.path if request.path is not None else repository_name(request.url), field_name="--path")
-    # Validate source metadata before Git or initialization writes anything.
-    WrappedSources.read({"sources": {path: WrappedSource(path, request.upstream, request.java).document()}})
-    submodule_action = _add_submodule(root, request.url, path)
+    plan = _plan(root, request)
+    paths = tuple(item.path for item in plan)
+    actions = tuple(_add_submodule(root, item) for item in plan)
     manifest_path = root / ".devcapsule" / "devcapsule.toml"
     initialized: InitializeReport | None = None
     capability_lines: list[str] = []
@@ -121,21 +94,29 @@ def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, ou
             )
         except (CliError, KeyboardInterrupt) as exc:
             raise ProjectConfigurationError(
-                f"Initialization did not finish: {exc or 'interrupted'}. The submodule {path} remains. "
+                f"Initialization did not finish: {exc or 'interrupted'}. The submodule registration for {', '.join(paths)} remains. "
                 "Rerun wrap with the missing answers; if configuration files already exist, complete 'project init' first."
             ) from exc
     else:
         manifest = current_manifest(load_toml(manifest_path), manifest_path).document()
-        declared = {name.partition(">=")[0] for name in manifest["capabilities"].get("required", [])}
-        missing = tuple(name for name in needed if name not in declared)
+        declared = dict(requirement(value) for value in manifest["capabilities"].get("required", []))
+        missing = []
+        for value in needed:
+            name, minimum = requirement(value)
+            if name not in declared or (minimum and not meets_minimum(declared[name], minimum)):
+                missing.append(value)
         if missing:
-            capability_lines.append(require_tools(root, missing, allow_unverified=request.allow_unverified).splitlines()[0])
-    source_line = declare_source(root, path, upstream=request.upstream, java=request.java).splitlines()[0]
+            if any(">=" in value for value in missing):
+                change = edit_capabilities(root, "require", missing, allow_unverified=request.allow_unverified)
+            else:
+                change = require_tools(root, missing, allow_unverified=request.allow_unverified)
+            capability_lines.append(change.splitlines()[0])
+    source_lines = declare_sources(root, paths, upstream=request.upstream)
     manifest = current_manifest(load_toml(manifest_path), manifest_path).document()
     guidance = _write_guidance(root, manifest)
-    next_steps = ("Review the changes, commit them (the submodule, .gitmodules, .devcapsule/, AGENTS.md, README.md),",
+    next_steps = ("Review and commit the submodules, .gitmodules, .devcapsule/, skills, AGENTS.md and README.md,",
                   "then 'devcapsule project run' opens the capsule.")
-    return WrapReport(path, submodule_action, initialized, tuple(capability_lines), source_line, guidance, next_steps)
+    return WrapReport(actions, initialized, tuple(capability_lines), source_lines, guidance, next_steps)
 
 
 def _require_repository_root(root: Path) -> None:
@@ -157,40 +138,134 @@ def repository_name(url: str) -> str:
     return name
 
 
-def _add_submodule(root: Path, url: str, path: str) -> str:
-    """Add the submodule unless the same one already stands at ``path``; preserve Git’s own layout."""
-    target = root / path
-    if any(part.is_symlink() for part in (target, *target.parents) if part != root and root in part.parents):
-        raise ProjectConfigurationError(f"{target} passes through a symlink; give a path inside the wrapper without symlinks.")
-    links = gitlinks(root, path)
-    if any(link.stage for link in links):
-        raise ProjectConfigurationError(f"Resolve the Git index conflict at {path} before wrapping.")
-    registered = _registered_url(root, path)
-    if links and not registered:
-        raise ProjectConfigurationError(
-            f"{path} is a gitlink without a URL. Review it in interactive 'devcapsule project run' "
-            "or restore its .gitmodules mapping before wrapping."
-        )
-    if registered is not None:
-        if not links:
-            raise ProjectConfigurationError(f"{path} has a .gitmodules registration but no matching gitlink in the index.")
-        if registered != url:
-            raise ProjectConfigurationError(f"{path} is registered with a different URL ({registered}); give another --path.")
-        if not (target / ".git").exists():
-            _git(root, "submodule", "update", "--init", "--", path)
-        action = f"Kept the submodule {path}, already added from {url}"
-    elif target.exists():
-        raise ProjectConfigurationError(f"{target} exists and is not a submodule added from {url}; inspect any partial clone, then give another --path.")
-    else:
-        try:
-            _git(root, "submodule", "add", "--", url, path)
-        except ProjectConfigurationError as exc:
+@dataclass(frozen=True)
+class _Source:
+    path: str
+    url: str
+    registered: bool
+    local: bool
+
+
+def _plan(root: Path, request: WrapRequest) -> tuple[_Source, ...]:
+    """Resolve the whole batch and check local conflicts before the first Git write."""
+    if not request.sources:
+        raise ProjectConfigurationError("Give at least one directory or Git URL.")
+    if len(request.sources) != 1 and (request.path is not None or request.upstream is not None):
+        raise ProjectConfigurationError("--path and --upstream apply to one source. Wrap that source separately.")
+    modules = mappings(root)
+    links = gitlinks(root)
+    occupied = {link.path for link in links} | set(modules)
+    names = {module.name: path for path, module in modules.items()}
+    planned: dict[str, _Source] = {}
+    for value in request.sources:
+        path, url = _operand(root, value, request.path)
+        WrappedSources.read({"sources": {path: WrappedSource(path, request.upstream).document()}})
+        target = root / path
+        if path in planned or any(other.startswith(path + "/") or path.startswith(other + "/")
+                                  for other in occupied | planned.keys()):
+            raise ProjectConfigurationError(f"Duplicate or overlapping submodule path {path}. Give separate paths.")
+        if path.split("/")[0] in {".devcapsule", ".agents", ".claude", "AGENTS.md", "README.md", ".gitmodules"}:
+            raise ProjectConfigurationError(f"{path} conflicts with wrapper files. Choose another directory.")
+        for part in Path(path).parts:
+            if part.lower() == ".git":
+                raise ProjectConfigurationError(f"{path} enters Git metadata. Choose another directory.")
+        for parent in target.parents:
+            if parent == root:
+                break
+            if (parent / ".git").exists() or (parent.exists() and not parent.is_dir()):
+                raise ProjectConfigurationError(f"{path} crosses a file or another Git checkout.")
+        if target.resolve() != target or target.is_symlink():
+            raise ProjectConfigurationError(f"{path} passes through a symlink. Choose a directory inside the wrapper.")
+        pins = [link for link in links if link.path == path]
+        if any(link.stage for link in pins):
+            raise ProjectConfigurationError(f"Resolve the Git index conflict at {path} before wrapping.")
+        module = modules.get(path)
+        if pins and (not module or not module.url):
             raise ProjectConfigurationError(
-                f"{exc}. Git may have left a partial submodule at {path}; no files were removed. "
-                "Rerun wrap if the submodule was registered; otherwise inspect the path, .gitmodules and Git's modules directory before retrying."
-            ) from exc
-        action = f"Added the submodule {path} from {url}"
-    return action + "."
+                f"{path} is a gitlink without a URL. Review it in interactive 'devcapsule project run' "
+                "or restore its .gitmodules mapping before wrapping."
+            )
+        if module is not None:
+            if not pins or not module.url:
+                raise ProjectConfigurationError(f"{path} has an incomplete .gitmodules registration. Check the index and URL.")
+            if url is not None and module.url != url:
+                raise ProjectConfigurationError(f"{path} is registered with a different URL. Give another --path.")
+            if (target / ".git").exists() and not is_worktree_root(target):
+                raise ProjectConfigurationError(f"Check the registered Git checkout at {path} before wrapping.")
+            planned[path] = _Source(path, module.url, True, url is None)
+            continue
+        if path in names or git(root, "ls-files", "--", path):
+            raise ProjectConfigurationError(f"{path} collides with a submodule name or tracked wrapper files.")
+        if url is None:
+            planned[path] = _Source(path, _checkout_origin(target), False, True)
+        elif target.exists():
+            raise ProjectConfigurationError(
+                f"{target} exists and is not a submodule added from that URL; inspect any partial clone, "
+                "then give another --path or name the checkout explicitly."
+            )
+        else:
+            planned[path] = _Source(path, url, False, False)
+    return tuple(planned.values())
+
+
+def _operand(root: Path, value: str, override: str | None) -> tuple[str, str | None]:
+    """A local working directory is its own destination. Bare repositories remain clone sources."""
+    if not value.strip() or value.startswith("-") or not value.isprintable():
+        raise ProjectConfigurationError("Invalid directory or repository URL.")
+    local = root / value
+    if "://" in value or re.match(r"^(?:[^/@:]+@)?[^/:]+:", value):
+        url = value
+    elif local.is_absolute() and not local.is_relative_to(root) and is_worktree_root(local):
+        # Absolute paths outside the wrapper have always been Git clone sources.
+        url = value
+    elif (local / "HEAD").is_file() and (local / "objects").is_dir() and not (local / ".git").exists() and (
+        git(local, "rev-parse", "--is-bare-repository") == "true\n"
+    ):
+        url = str(local.resolve())
+    else:
+        if not local.is_relative_to(root) or ".." in local.parts:
+            raise ProjectConfigurationError("A checkout must be inside the wrapper. Place it there first or give a clone URL.")
+        path = source_path(local.relative_to(root).as_posix(), field_name="directory")
+        if override is not None and override != path:
+            raise ProjectConfigurationError("--path cannot move a checkout. Name its existing directory.")
+        return path, None
+    return source_path(override if override is not None else repository_name(url), field_name="--path"), url
+
+
+def _checkout_origin(target: Path) -> str:
+    """Only copy a usable fetch address from a standalone checkout, never a credential."""
+    if not is_worktree_root(target):
+        raise ProjectConfigurationError(f"{target} must be an existing Git checkout root or give a clone URL.")
+    if not (target / ".git").is_dir():
+        raise ProjectConfigurationError(f"{target} uses external Git metadata. Register its submodule with Git first.")
+    if not git(target, "rev-parse", "--verify", "--quiet", "HEAD^{commit}", missing=True):
+        raise ProjectConfigurationError(f"{target} needs a commit before it can be a submodule.")
+    origin = git(target, "config", "--local", "--no-includes", "--get-all", "remote.origin.url", missing=True).removesuffix("\n")
+    if not origin.isprintable() or not re.fullmatch(
+        r"(?:(?:https?|git)://[\w.-]+(?::\d+)?/|ssh://(?:[\w.-]+@)?[\w.-]+(?::\d+)?/|"
+        r"(?:[\w.-]+@)?[\w.-]+:(?!/)|(?:file://)?/)[^?#\\\s:]+", origin
+    ):
+        raise ProjectConfigurationError(
+            f"{target} needs one shareable origin URL without embedded credentials. Check git remote -v before wrapping."
+        )
+    return origin
+
+
+def _add_submodule(root: Path, source: _Source) -> str:
+    path, url = source.path, source.url
+    if source.registered:
+        if not (root / path / ".git").exists():
+            _git(root, "submodule", "update", "--init", "--", path)
+        return f"Kept the submodule {path}, already added from {url}."
+    try:
+        _git(root, "submodule", "add", "--", url, path)
+    except ProjectConfigurationError as exc:
+        raise ProjectConfigurationError(
+            f"{exc}. Git may have left a partial submodule at {path}. No files were removed. "
+            "Earlier submodules remain. Inspect the path, .gitmodules and Git's modules directory, then rerun wrap."
+        ) from exc
+    action = "Registered the existing checkout" if source.local else "Added the submodule"
+    return f"{action} {path} from {url}."
 
 
 def _git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -203,7 +278,7 @@ def _git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProce
 def _write_guidance(root: Path, manifest: Mapping[str, Any]) -> tuple[str, ...]:
     """Write AGENTS.md and README.md from the manifest; a file without the marker is the owner's and is left alone."""
     sources = WrappedSources.read(manifest)
-    origins = {source.path: _origin(root, source.path) for source in sources.entries}
+    origins = {path: entry.url or "(missing URL)" for path, entry in mappings(root).items()}
     lines: list[str] = []
     for name, text in (("AGENTS.md", render_agents(manifest, sources, origins)), ("README.md", render_readme(manifest, sources, origins))):
         target = root / name
@@ -213,16 +288,6 @@ def _write_guidance(root: Path, manifest: Mapping[str, Any]) -> tuple[str, ...]:
         target.write_text(text, encoding="utf-8")
         lines.append(f"Wrote {name}.")
     return tuple(lines)
-
-
-def _origin(root: Path, path: str) -> str:
-    return _registered_url(root, path) or "(not in .gitmodules)"
-
-
-def _registered_url(root: Path, path: str) -> str | None:
-    """Find a submodule by its path, which need not equal its Git section name."""
-    entry = mappings(root).get(path)
-    return (entry.url or "") if entry else None
 
 
 def _plain(value: str) -> str:
@@ -244,13 +309,10 @@ def _code_span(value: str) -> str:
     return f"{fence}{padding}{value}{padding}{fence}"
 
 
-def _java_lines(source: WrappedSource) -> list[str]:
-    if source.java is None:
-        return ["- How this source is built, tested and run is not settled yet. Find out with the user, from its own",
-                "  files, before assuming; do not write the answer into the source."]
-    home = f"{JAVA_HOME_ROOT}/{source.java}"
-    return [f"- Builds with Java {source.java}. Before any build, test or run in this directory, select it:",
-            "", "  ```bash", f'  export JAVA_HOME={home}; export PATH="$JAVA_HOME/bin:$PATH"', "  ```"]
+_BUILD_GUIDANCE = (
+    "- How this source is built, tested and run is not settled yet. Find out with the user, from its own",
+    "  files, before assuming. Keep the answer in the wrapper.",
+)
 
 
 def render_agents(manifest: Mapping[str, Any], sources: WrappedSources, origins: Mapping[str, str]) -> str:
@@ -264,15 +326,14 @@ def render_agents(manifest: Mapping[str, Any], sources: WrappedSources, origins:
     for source in sources.entries:
         lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(origins.get(source.path, ''))}",
                       f"- Intent: {source.intent}." + (f" Upstream: {_code_span(source.upstream)}." if source.upstream else "")])
-        lines.extend(_java_lines(source))
+        lines.extend(_BUILD_GUIDANCE)
         lines.append("")
     lines.extend(["## Rules", "",
                   "1. Never push to, or open a pull request against, a source whose intent is to learn.",
                   "   A fork's origin takes the changes; its upstream never does, unless its maintainers ask.",
                   "2. Write nothing inside a wrapped source that is not the change you were asked for: no",
                   "   DevCapsule files, no IDE files, no notes. The wrapper holds the configuration.",
-                  "3. Build, test and run each source with its own tool, from its own directory, with the Java",
-                  "   line named above selected first.",
+                  "3. Build, test and run each source with its own tool, from its own directory.",
                   "4. Changes to the wrapper itself (the manifest, these files) are ordinary commits here.",
                   "5. Review the dependency URLs before running `git submodule update --init --recursive` on a fresh clone.", "",
                   "## Recorded end-user scenarios", "",
@@ -296,6 +357,6 @@ def render_readme(manifest: Mapping[str, Any], sources: WrappedSources, origins:
     for source in sources.entries:
         lines.extend([f"### {_code_span(source.path)}", "", f"- Origin: {_code_span(origins.get(source.path, ''))}",
                       f"- Intent: {source.intent}." + (f" Upstream: {_code_span(source.upstream)}." if source.upstream else "")])
-        lines.extend(_java_lines(source))
+        lines.extend(_BUILD_GUIDANCE)
         lines.append("")
     return "\n".join(lines)
