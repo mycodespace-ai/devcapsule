@@ -64,3 +64,11 @@ def test_grants_keep_their_own_reasons_among_sources() -> None:
     ])
     assert result.values["sources"] == ("first", "second", "--justify")
     assert result.values["carrier_authorize"] == (("a", "true", "one reason"), ("b", "false"), ("c", "true", "another"))
+
+
+def test_grant_between_sources_leaves_all_three_sources() -> None:
+    """A word after NAME VALUE is a source even when another source came first; the grant has no reason."""
+    result = parse(WRAP, WRAP.command("wrap"),
+                   ["AOC2024", "--authorize", "host-x11", "true", "AOC2025", "AlgoMavenAggregatorProject"])
+    assert result.values["sources"] == ("AOC2024", "AOC2025", "AlgoMavenAggregatorProject")
+    assert result.values["carrier_authorize"] == (("host-x11", "true"),)

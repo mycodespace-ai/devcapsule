@@ -12,6 +12,8 @@ import pytest
 import sys
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.storage import load_toml
+from devcapsule.platforms import Platform
+from devcapsule.resolution_matrix import MATRICES
 from devcapsule.wrap import GUIDANCE_MARKER, WrapRequest, wrap_project
 
 pytestmark = pytest.mark.integration
@@ -55,6 +57,7 @@ def wrapper(tmp_path: Path) -> Path:
 
 def request(root: Path, *sources: str, **fields) -> WrapRequest:
     fields.setdefault("require", ("java",))
+    fields.setdefault("canonical_tool", MATRICES[Platform.current()].canonical_name)
     return WrapRequest(directory=root, sources=sources, creator="https://github.com/example", interactive=False, **fields)
 
 
@@ -251,7 +254,7 @@ def test_interactive_eof_reports_the_submodule_left_for_a_rerun(tmp_path: Path) 
     url = upstream(tmp_path, "robot")
     root = wrapper(tmp_path)
     with pytest.raises(CliError, match="submodule.*remains.*[Rr]erun"):
-        wrap_project(WrapRequest(root, (url,), interactive=True), input_stream=StringIO(""), output_stream=StringIO())
+        wrap_project(WrapRequest(root, (url,), MATRICES[Platform.current()].canonical_name, interactive=True), input_stream=StringIO(""), output_stream=StringIO())
     assert (root / "robot/.git").is_file()
     assert not (root / "AGENTS.md").exists()
     report = wrap_project(request(root, url))
@@ -597,10 +600,103 @@ def test_two_authorizations_and_three_sources_reach_the_checkout(tmp_path: Path,
                "--authorize", "base-image", "default"]
     if justify:
         command.extend(["--authorize", "host-x11", "true"])
-    subprocess.run([*command, "--authorize", *last, *names], text=True, capture_output=True, check=True)
+    # No terminal on standard input: initialization takes its defaults instead of asking.
+    subprocess.run([*command, "--authorize", *last, *names], text=True, capture_output=True, check=True,
+                   stdin=subprocess.DEVNULL)
     assert set(load_toml(root / ".devcapsule/devcapsule.toml")["sources"]) == set(names)
     record, = (tmp_path / "config").rglob("devcapsule.checkout.toml")
     grants = load_toml(record)["authorization"]
     assert grants["host-x11"]["value"] is True
     if justify:
         assert grants["host-browser"]["value"] is True
+
+
+def test_grant_between_sources_keeps_all_three_checkouts(tmp_path: Path) -> None:
+    """A bare word after an authorization's value is a source, also after an earlier source."""
+    root = wrapper(tmp_path)
+    url = upstream(tmp_path, "one")
+    names = ["AOC2024", "AOC2025", "AlgoMavenAggregatorProject"]
+    for name in names:
+        git(root, "clone", url, name)
+    subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap",
+                    "--creator", "https://example.test", "--require", "java", "--ide", "eclipse",
+                    "--authorize", "base-image", "default", names[0], "--authorize", "host-x11", "true", *names[1:]],
+                   text=True, capture_output=True, check=True, stdin=subprocess.DEVNULL)
+    assert set(load_toml(root / ".devcapsule/devcapsule.toml")["sources"]) == set(names)
+    assert git(root, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$").split()[1::2] == names
+    record, = (tmp_path / "config").rglob("devcapsule.checkout.toml")
+    assert load_toml(record)["authorization"]["host-x11"]["value"] is True
+
+
+@pytest.mark.parametrize("tool", ["none", "jdk"])
+def test_unknown_requirement_on_an_initialized_wrapper_registers_nothing(tmp_path: Path, tool: str) -> None:
+    """An initialized wrapper has no reading of none, so it is refused like any unknown tool, before Git changes."""
+    root = wrapper(tmp_path)
+    url = upstream(tmp_path, "one")
+    wrap_project(request(root, url))
+    before = git(root, "status", "--porcelain")
+    git(root, "clone", url, "second")
+    result = subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), "wrap",
+                             "--require", tool, "second"], text=True, capture_output=True, stdin=subprocess.DEVNULL)
+    assert result.returncode != 0 and repr(tool) in result.stderr
+    assert git(root, "config", "-f", ".gitmodules", "--get-regexp", r"\.path$").split()[1::2] == ["one"]
+    assert git(root, "status", "--porcelain") == before + "\n?? second/"
+
+
+def _cli(root: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    """The real command line at ``root`` without a terminal, so initialization reports what it cannot ask."""
+    return subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root), *arguments],
+                          text=True, capture_output=True, stdin=subprocess.DEVNULL)
+
+
+def test_wrap_reports_a_missing_reason_in_its_own_spelling(tmp_path: Path) -> None:
+    """The remedy for a recommendation without a reason is the --justify form that wrap's grammar reads."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    result = _cli(root, "wrap", "--creator", "https://example.test", "--require", "java", "--ide", "eclipse",
+                  "--authorize", "base-image", "default", "--authorize", "host-browser", "true", "one")
+    assert result.returncode != 0
+    assert 'host-browser (justification): --authorize host-browser true --justify "JUSTIFICATION"' in result.stderr
+    assert result.stderr.count("--justify") == 1
+
+
+def test_wrap_gives_no_reason_advice_for_another_missing_answer(tmp_path: Path) -> None:
+    """A failure that is not a missing reason names its own remedy and never the reason syntax."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    result = _cli(root, "wrap", "--creator", "https://example.test", "--require", "java", "--ide", "eclipse", "one")
+    assert result.returncode != 0 and "base-image: --authorize base-image" in result.stderr
+    assert "--justify" not in result.stderr and "JUSTIFICATION" not in result.stderr
+
+
+def test_direct_init_keeps_its_positional_reason_spelling(tmp_path: Path) -> None:
+    """Init reads the reason as the third word of --authorize and reports a missing one that way."""
+    root = wrapper(tmp_path)
+    result = _cli(root, "init", "--creator", "https://example.test", "--require", "java", "--ide", "eclipse",
+                  "--authorize", "base-image", "default", "--authorize", "host-browser", "true")
+    assert result.returncode != 0
+    assert 'host-browser (justification): --authorize host-browser true "JUSTIFICATION"' in result.stderr
+    assert "--justify" not in result.stderr
+
+
+@pytest.mark.parametrize("require", [["--require", "none", "--require", "java"], ["--require", "none>=17"]])
+def test_none_beside_a_tool_or_with_a_minimum_registers_nothing_on_a_first_wrap(tmp_path: Path, require: list[str]) -> None:
+    """Only a sole none without a minimum means no requirement; any other use is refused before Git changes."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    result = _cli(root, "wrap", "--creator", "https://example.test", "--ide", "eclipse",
+                  "--authorize", "base-image", "default", *require, "one")
+    assert result.returncode != 0 and "'none'" in result.stderr
+    assert not (root / ".gitmodules").exists() and not git(root, "ls-files")
+    assert not (root / ".devcapsule").exists()
+
+
+def test_first_wrap_with_a_sole_none_initializes_without_tools(tmp_path: Path) -> None:
+    """A first wrap that requires none registers its source and declares no required tool."""
+    root = wrapper(tmp_path)
+    git(root, "clone", upstream(tmp_path, "one"), "one")
+    result = _cli(root, "wrap", "--creator", "https://example.test", "--ide", "eclipse",
+                  "--authorize", "base-image", "default", "--require", "none", "one")
+    assert result.returncode == 0, result.stderr
+    manifest = load_toml(root / ".devcapsule/devcapsule.toml")
+    assert manifest["capabilities"]["required"] == [] and set(manifest["sources"]) == {"one"}

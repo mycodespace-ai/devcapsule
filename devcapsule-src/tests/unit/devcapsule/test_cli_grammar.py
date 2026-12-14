@@ -453,3 +453,28 @@ def test_splitting_an_option_requires_one_syntax(other: Flag | Option) -> None:
     grant = Option("--grant", "NAME", "grant", additional=("VALUE",), qualifier=("--justify", "WHY"))
     with pytest.raises(Mismatch, match="--grant|--justify"):
         options_of(CommandSyntax("add", (Track(grant), Track(other))))
+
+
+def test_usage_longer_than_two_help_widths_continues_on_indented_lines() -> None:
+    """A long usage keeps every part whole and in order, on lines no wider than the 79 columns of the help."""
+    options = tuple(Opt(Option(f"--option-{index:02}", "VALUE", f"dest_{index}")) for index in range(12))
+    wide = CommandSyntax("wide", (Track(Seq((*options, Arg("name", ("NAME",))))),))
+
+    lines = usage("tool wide", wide).splitlines()
+
+    assert lines[0].startswith("usage: tool wide [-h] ") and len(lines) > 1
+    assert all(line.startswith("    [--option-") and len(line) <= 79 for line in lines[1:])
+    assert " ".join(line.strip() for line in lines).split()[4:] == [
+        *(word for index in range(12) for word in (f"[--option-{index:02}", "VALUE]")), "NAME"]
+
+
+def test_help_of_one_use_with_a_wrapped_usage_leaves_out_the_forms() -> None:
+    """The wrapped usage of a command with one use already is its form; the description is followed by the
+    argument table after one blank line."""
+    options = tuple(Opt(Option(f"--option-{index:02}", "VALUE", f"dest_{index}")) for index in range(12))
+    wide = CommandSyntax("wide", (Track(Seq((*options, Arg("name", ("NAME",), help="What to widen.")))),))
+
+    text = render_help("tool wide", wide, "Widen things.", {})
+
+    assert "forms:" not in text
+    assert "NAME\n\nWiden things.\n\narguments:\n  NAME  What to widen.\n" in text

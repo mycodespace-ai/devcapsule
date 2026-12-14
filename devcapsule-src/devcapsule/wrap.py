@@ -12,8 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 import subprocess
-from typing import Any, Mapping, TextIO
+from typing import Any, Callable, Mapping, Sequence, TextIO
 
+from devcapsule.cli_grammar import Option, options_of
 from devcapsule.compat import CliError
 from devcapsule.git_metadata import git, gitlinks, is_worktree_root, mappings
 from devcapsule.configuration.capabilities import meets_minimum, requirement
@@ -23,9 +24,10 @@ from devcapsule.configuration.operations import InitializeReport, InitializeRequ
 from devcapsule.configuration.owner_commands import declare_sources, edit_capabilities, require_tools
 from devcapsule.configuration.sources import WrappedSource, WrappedSources, source_path
 from devcapsule.configuration.storage import load_toml
+from devcapsule.configuration.wrap_grammar import WRAP
 
 __all__ = ["repository_name", "shareable_origin", "carries_credential", "WrapRequest", "WrapReport", "wrap_project", "GUIDANCE_MARKER",
-           "render_agents", "render_readme"]
+           "render_agents", "render_readme", "check_tools"]
 
 # The first line of every file wrap writes: the one it may rewrite.
 GUIDANCE_MARKER = "<!-- Written by `devcapsule project wrap`; regenerated on every wrap. Keep your own notes in another file. -->"
@@ -36,6 +38,8 @@ class WrapRequest:
 
     directory: Path
     sources: tuple[str, ...]
+    # The catalog's own name for a tool. It raises for a tool the catalog does not know.
+    canonical_tool: Callable[[str], str]
     path: str | None = None
     upstream: str | None = None
     require: tuple[str, ...] = ()
@@ -77,11 +81,12 @@ def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, ou
     """Add the requested sources and configure one shared wrapper."""
     root = request.directory.expanduser().resolve()
     _require_repository_root(root)
-    plan = _plan(root, request)
+    manifest_path = root / ".devcapsule" / "devcapsule.toml"
     needed = _strongest(request.require)
+    check_tools(needed, request.agents, request.canonical_tool, initialized=manifest_path.is_file())
+    plan = _plan(root, request)
     paths = tuple(item.path for item in plan)
     actions = tuple(_add_submodule(root, item) for item in plan)
-    manifest_path = root / ".devcapsule" / "devcapsule.toml"
     initialized: InitializeReport | None = None
     capability_lines: list[str] = []
     if not manifest_path.is_file():
@@ -90,13 +95,14 @@ def wrap_project(request: WrapRequest, *, input_stream: TextIO | None = None, ou
                 InitializeRequest(directory=root, require=needed, ide=request.ide, agents=request.agents,
                                   project_name=request.project_name, slug=request.slug, creator=request.creator,
                                   project_mount=request.project_mount, answers=request.answers,
-                                  allow_unverified=request.allow_unverified, interactive=request.interactive),
+                                  allow_unverified=request.allow_unverified, interactive=request.interactive,
+                                  reason_syntax=_reason_syntax()),
                 input_stream=input_stream, output_stream=output_stream,
             )
         except (CliError, KeyboardInterrupt) as exc:
             raise ProjectConfigurationError(
                 f"Initialization did not finish: {exc or 'interrupted'}. The submodule registration for {', '.join(paths)} remains. "
-                "Rerun wrap with the missing answers; if configuration files already exist, complete 'project init' first."
+"Rerun wrap with the missing answers; if configuration files already exist, complete 'project init' first."
             ) from exc
     else:
         manifest = current_manifest(load_toml(manifest_path), manifest_path).document()
@@ -127,6 +133,32 @@ def _require_repository_root(root: Path) -> None:
     top = Path(completed.stdout.strip()).resolve()
     if top != root:
         raise ProjectConfigurationError(f"Wrap at the repository's top level, {top}, where the manifest lives; {root} is inside it.")
+
+
+def check_tools(require: Sequence[str], selected: Sequence[str], canonical_tool: Callable[[str], str], *,
+                initialized: bool) -> None:
+    """Refuse a tool that the catalog does not know, before any Git write.
+
+    ``require`` is the normalized list, one requirement per capability.
+    The first initialization reads ``none``, alone and without a minimum,
+    as no requirement. Beside another requirement, with a minimum, or on
+    an initialized wrapper, ``none`` is an unknown tool.
+    """
+    alone = len(require) == 1 and require[0].lower() == "none"
+    if initialized or not alone:
+        for value in require:
+            name, _minimum = requirement(value)
+            canonical_tool(name)
+    for name in selected:
+        canonical_tool(name)
+
+
+def _reason_syntax() -> str:
+    """How wrap's own grammar writes the reason of an authorization."""
+    option = options_of(WRAP.command("wrap"))["--authorize"]
+    assert isinstance(option, Option) and option.qualifier is not None
+    marker, label = option.qualifier
+    return f'{marker} "{label}"'
 
 
 def _strongest(values: tuple[str, ...]) -> tuple[str, ...]:

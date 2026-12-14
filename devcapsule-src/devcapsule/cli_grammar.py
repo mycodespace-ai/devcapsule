@@ -455,6 +455,7 @@ def usage(prog: str, command: CommandSyntax) -> str:
         parts.append(text if all(_requires_rest(track.expr, rest) for track in command.tracks) else f"[{text}]")
     prefix = f"usage: {prog}"
     single_line = " ".join((prefix, *parts))
+    # Two help widths keep the usage of every project config command on one line, as before.
     if len(single_line) <= 2 * _HELP_WIDTH:
         return single_line
     lines = [prefix]
