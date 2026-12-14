@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-14. Repairing locked Ubuntu downloads on `ws-maintenance/ubuntu-snapshot` for `release-0.3.1` from bfdcee12. RC8 is published. The owner merges release PRs.
+State: active 2026-12-14. Awaiting owner review of the fix for locked Ubuntu downloads on `ws-maintenance/ubuntu-snapshot` for `release-0.3.1` from bfdcee12. RC8 is published. The owner merges release PRs.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,17 @@ Branch association: `ws-maintenance/ubuntu-snapshot` for the download fix on `re
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## Locked Ubuntu packages — 2026-12-14
+
+The [Eclipse download fix](../../bugs/devcapsule/2026-12-14-ubuntu-archive-downloads-return-404.md)
+uses the same snapshot service as Ubuntu APT. Existing locks have no snapshot
+ID. After a live pool 404, try November 7 for the libsoup refresh, October 4
+for Eclipse dependencies and November 18 for the Graphviz and Xfce packages
+selected on November 17 and 18. The download still uses the original
+lock digest. All 16 missing packages verified from fresh caches and on reuse.
+72 materialization unit tests and seven focused integration tests passed.
+No changes to package pins, lock format or the offline installer.
 
 ## Candidate acceptance handoffs — 2026-12-14
 
@@ -5589,7 +5600,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Restore access to rotated Ubuntu packages for existing locks. Keep the release branch separate from main under topic 11.2. The workflow difference is the development version stamp.
+Owner review of `ws-maintenance/ubuntu-snapshot`, then verify cold Eclipse acquisition on the next downloaded candidate with the existing lock. Keep the release branch separate from main under topic 11.2. The workflow difference is the development version stamp.
 
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Verify the nested-user fix in a fresh session on the next downloaded candidate. Earlier plans below are historical.
 
@@ -6449,6 +6460,14 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 14, Ubuntu archives. The owner wants a redesign for the release
+after 0.3.1. Project management received the work order
+`2026-12-14-maintenance-locked-artifact-recovery.md` at coordination
+`ee4b437d6f04`. Assignment is pending. Evaluate capturing a snapshot ID
+with each pin from signed APT metadata. A single date can miss packages
+refreshed separately. Retention and redistribution remain open. Local
+download probes, downloaded bytes and preview builds stay out of Git.
 
 December 14, launcher contract. Verified #108 on release-0.3.1 at `2e58ea8f`.
 At release acceptance verify a real older base and recursive console and

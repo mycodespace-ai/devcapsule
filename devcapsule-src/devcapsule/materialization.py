@@ -14,8 +14,8 @@ import tempfile
 import base64
 import binascii
 import tarfile
-from typing import Any, Callable, Iterator, Mapping
-from urllib.error import URLError
+from typing import Any, BinaryIO, Callable, Iterator, Mapping
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen as _urllib_urlopen
 
@@ -96,6 +96,7 @@ __all__ = [
     "formation_descriptor",
     "formation_identity",
     "npm_install_step",
+    "open_artifact",
     "parse_locked_environment",
     "runtime_config_drift",
     "runtime_enforcement_spec",
@@ -353,6 +354,47 @@ def urlopen(url: str, *, timeout: float = 60) -> Any:
     return _urllib_urlopen(request, timeout=timeout)  # noqa: S310 - project-lock-pinned URL
 
 
+# Ubuntu replaces packages in the live pool. These archive views cover the
+# Eclipse libsoup refresh, the original Eclipse pins and the Graphviz/Xfce
+# pins respectively. Retain the former views when refreshing the catalog.
+_UBUNTU_SNAPSHOTS = ("20261107T120000Z", "20261004T120000Z", "20261118T120000Z")
+_UBUNTU_POOL = re.compile(
+    r"https://(?:archive\.ubuntu\.com/ubuntu|ports\.ubuntu\.com/ubuntu-ports)/"
+    r"(pool/(?:main|universe)/[a-z0-9]+/[a-z0-9][a-z0-9.+-]*/"
+    r"[a-z0-9](?:[a-zA-Z0-9._+~-]|%2[bB])+\.deb)"
+)
+
+
+def open_artifact(spec: ArtifactSpec, opener: Callable[[str], BinaryIO]) -> BinaryIO:
+    """Open the locked URL first. Only a missing Ubuntu package gets a snapshot retry.
+
+    A snapshot serves the same pool path for both Ubuntu archive hosts.
+    The caller verifies the first successful response against the original
+    lock. A transfer or integrity failure never selects another archive.
+    """
+    try:
+        return opener(spec.url)
+    except HTTPError as error:
+        package = _UBUNTU_POOL.fullmatch(spec.url)
+        if error.code != 404 or not spec.sha256 or package is None:
+            raise
+        error.close()
+        attempts = [str(error)]
+
+    for stamp in _UBUNTU_SNAPSHOTS:
+        url = f"https://snapshot.ubuntu.com/ubuntu/{stamp}/{package[1]}"
+        try:
+            return opener(url)
+        except URLError as error:
+            attempts.append(f"{url}: {error}")
+            if isinstance(error, HTTPError):
+                error.close()
+                if error.code == 404:
+                    continue
+            raise ArtifactUnavailable(spec.url, "\n".join(attempts)) from error
+    raise ArtifactUnavailable(spec.url, "\n".join(attempts))
+
+
 def acquire_artifact(spec: ArtifactSpec, root: Path) -> Acquisition:
     algorithm = "sha256"
     expected = spec.sha256
@@ -383,7 +425,7 @@ def acquire_artifact(spec: ArtifactSpec, root: Path) -> Acquisition:
                 prefix=f".{destination.name}.", suffix=".download", dir=destination.parent, delete=False
             ) as output:
                 temporary_path = Path(output.name)
-                with urlopen(spec.url, timeout=60) as response:
+                with open_artifact(spec, urlopen) as response:
                     while chunk := response.read(1024 * 1024):
                         digest.update(chunk)
                         output.write(chunk)
