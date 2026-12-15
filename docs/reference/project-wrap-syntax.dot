@@ -1,0 +1,26 @@
+digraph project_wrap {
+  graph [rankdir=LR, ranksep=0.36, pad=0.2, bgcolor=white, fontname="Helvetica,Arial,sans-serif", fontsize=11, labelloc=b, label="A justification belongs to the authorization immediately before it."];
+  node [fontname="Helvetica,Arial,sans-serif", color="#64748b", fontcolor="#1f2937", fontsize=11, shape=box, style="rounded"];
+  edge [color="#64748b", arrowsize=0.6];
+  start [label=<<FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>devcapsule project<BR/>wrap</B></FONT>>, style="filled,rounded", fillcolor="#1f2937", fontcolor="white"];
+  options [shape=plain, label=<<TABLE BORDER="1" STYLE="ROUNDED,DASHED" CELLBORDER="0" CELLSPACING="3" CELLPADDING="4">
+      <TR><TD COLSPAN="3" BGCOLOR="#e0e7ff"><B>Options in any order</B></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--path</B></FONT></TD><TD ALIGN="LEFT"><I>NAME</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">&#160;</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--upstream</B></FONT></TD><TD ALIGN="LEFT"><I>URL</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">&#160;</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--require</B></FONT></TD><TD ALIGN="LEFT"><I>CAPABILITY</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">repeatable</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--ide</B></FONT></TD><TD ALIGN="LEFT"><I>IDE</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">&#160;</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--with</B></FONT></TD><TD ALIGN="LEFT"><I>CAPABILITY</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">repeatable</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--name</B></FONT></TD><TD ALIGN="LEFT"><I>NAME</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">&#160;</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--slug</B></FONT></TD><TD ALIGN="LEFT"><I>SLUG</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">&#160;</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--creator</B></FONT></TD><TD ALIGN="LEFT"><I>CREATOR</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">&#160;</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--project-mount</B></FONT></TD><TD ALIGN="LEFT"><I>PATH</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">&#160;</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--unverified</B></FONT></TD><TD ALIGN="LEFT"><I>&#160;</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">&#160;</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--set</B></FONT></TD><TD ALIGN="LEFT"><I>NAME VALUE</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">repeatable</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--bind</B></FONT></TD><TD ALIGN="LEFT"><I>NAME VALUE</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">repeatable</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT FACE="DejaVu Sans Mono,Menlo,Consolas,monospace"><B>--authorize</B></FONT></TD><TD ALIGN="LEFT"><I>NAME VALUE [--justify JUSTIFICATION]</I></TD><TD ALIGN="LEFT"><FONT COLOR="#4338ca">repeatable</FONT></TD></TR>
+    </TABLE>>];
+  sources [label=<<I>DIR_OR_URL...</I><BR/><FONT POINT-SIZE="10">one or more</FONT>>];
+  end [shape=circle, label="", style=filled, fillcolor="#1f2937", width=0.10, fixedsize=true];
+  start -> options -> sources -> end;
+  start -> sources [constraint=false];
+}

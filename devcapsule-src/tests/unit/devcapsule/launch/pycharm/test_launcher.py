@@ -69,6 +69,7 @@ from devcapsule.launch.session_logs import SESSION_LOG_DESTINATION, mark_session
 from devcapsule.materialization import RUNTIME_PLAN_PATH
 from devcapsule.platforms import HostOs, Platform
 from devcapsule.project import plan_project
+from devcapsule.recursive_dogfood import ContainerInspection, Mount
 from devcapsule.runtime_configuration import (
     CHANNEL_PATH,
     CONFIGURATION_PATH,
@@ -2263,6 +2264,65 @@ def test_rootless_sudoers_policy_ownership_accepts_host_user_file_without_chown(
 
 
 @pytest.mark.parametrize("rootless", [False, True])
+def test_default_workspace_link_is_private_and_temporary(tmp_path: Path, rootless: bool) -> None:
+    """Only the project link is staged, and cleanup leaves its target intact."""
+    from devcapsule.git_mounts import GitMount
+
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    mount = GitMount(str(tree), tmp_path / "database", "/project-layout/code/.git/modules/lib", "/workspace/code")
+    config = replace(_planned_surface_config(tmp_path, rootless_docker=rootless), git_mount=mount,
+                     project_mount=mount.project_path)
+    files = prepare_temp_runtime_files(config, {"XDG_RUNTIME_DIR": str(tmp_path / "runtime")})
+    try:
+        directory = files.workspace_directory
+        assert directory is not None
+        link = directory / "code"
+        assert list(directory.iterdir()) == [link]
+        assert link.is_symlink() and link.readlink() == tree
+    finally:
+        cleanup_temp_runtime_files(files)
+    assert not directory.exists()
+    assert tree.is_dir()
+
+
+@pytest.mark.parametrize("rootless", [False, True])
+def test_default_project_path_is_the_link_and_git_uses_physical_binds(tmp_path: Path, rootless: bool) -> None:
+    """The terminal and IDE keep the default path while Git sees two isolated writable leaves."""
+    from devcapsule.git_mounts import GitMount
+
+    mount = GitMount("/project-layout/code/lib", tmp_path / "database",
+                     "/project-layout/code/.git/modules/lib", "/workspace/code")
+    config = replace(_planned_surface_config(tmp_path, rootless_docker=rootless, nested_user=rootless),
+                     git_mount=mount, project_mount=mount.project_path)
+    files = replace(_temp_files(tmp_path), workspace_directory=tmp_path / "links")
+    args = build_docker_args(config, files, {})
+    assert args[args.index("--workdir") + 1] == "/workspace/code"
+    assert "PROJECT_PATH=/workspace/code" in args
+    assert f"type=bind,src={config.project},dst={mount.workspace}" in args
+    assert f"type=bind,src={mount.source},dst={mount.destination},bind-recursive=disabled" in args
+    assert f"type=bind,src={files.workspace_directory},dst=/workspace,ro,bind-recursive=disabled" in args
+
+
+@pytest.mark.parametrize("options", [
+    ["--tmpfs", "/workspace:rw"],
+    ["--tmpfs=/workspace/code:rw"],
+    ["--mount", "type=bind,src=/other,dst=/workspace/code/child"],
+    ["-v", "/other:/workspace/code"],
+])
+def test_default_workspace_link_cannot_be_shadowed(tmp_path: Path, options: list[str]) -> None:
+    """Reject Docker options that replace the link or mount through it."""
+    from devcapsule.git_mounts import GitMount
+
+    mount = GitMount("/project-layout/code/lib", tmp_path / "database",
+                     "/project-layout/code/.git/modules/lib", "/workspace/code")
+    config = replace(_planned_surface_config(tmp_path), git_mount=mount,
+                     project_mount=mount.project_path, extra_docker_args=options)
+    with pytest.raises(PycharmRunError, match="Workspace symlink conflicts"):
+        build_docker_args(config, _temp_files(tmp_path), {})
+
+
+@pytest.mark.parametrize("rootless", [False, True])
 def test_nested_project_binds_only_the_selected_git_directory(tmp_path: Path, rootless: bool) -> None:
     """Docker receives the working leaf and its own metadata, with no superproject mount."""
     from devcapsule.git_mounts import GitMount
@@ -2301,3 +2361,38 @@ def test_nested_project_refuses_colliding_extra_mounts(tmp_path: Path, extra_arg
                      project_mount=mount.workspace, extra_docker_args=extra_args)
     with pytest.raises(PycharmRunError, match="conflicts with"):
         build_docker_args(config, _temp_files(tmp_path), {})
+
+
+def staging_container(*directories: Path) -> ContainerInspection:
+    """Only explicitly named directories are mounted, regardless of the runner's home."""
+    return ContainerInspection(
+        identity="c" * 64, name="outer", image="sha256:" + "a" * 64,
+        source_revision=None, network_mode="host", upper_directory=None,
+        mounts=tuple(Mount(source="/host/data", destination=str(directory), kind="bind", writable=True)
+                     for directory in directories),
+    )
+
+
+def test_staging_moves_off_a_container_local_tmpfs(tmp_path: Path) -> None:
+    """Staging moves into the mounted data home if the runtime directory is private."""
+    data = tmp_path / "data"
+    env = {"HOME": str(tmp_path), "XDG_RUNTIME_DIR": "/tmp/private", "XDG_DATA_HOME": str(data)}
+    staged = launcher.host_backed_runtime_environment(env, staging_container(data))
+    assert staged["XDG_RUNTIME_DIR"] == str(data / "devcapsule" / "launch-staging")
+    assert Path(staged["XDG_RUNTIME_DIR"]).is_dir()
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_visible_runtime_directory_is_kept(tmp_path: Path, external: bool) -> None:
+    """A host launch or an already mounted runtime directory needs no restaging."""
+    runtime = tmp_path / "runtime"
+    env = {"HOME": str(tmp_path), "XDG_RUNTIME_DIR": str(runtime)}
+    container = staging_container(runtime) if external else None
+    assert launcher.host_backed_runtime_environment(env, container) == env
+
+
+def test_unmountable_staging_fails_loudly(tmp_path: Path) -> None:
+    """Without any mounts the daemon cannot see the data home, wherever pytest put it."""
+    env = {"HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "nowhere")}
+    with pytest.raises(PycharmRunError, match="not backed by any mount"):
+        launcher.host_backed_runtime_environment(env, staging_container())

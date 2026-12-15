@@ -56,6 +56,8 @@ EXPECTED_NON_IDE_CAPABILITIES: tuple[str, ...] = (
     "codex-agent",
     "docker-cli",
     "dotnet",
+    "gcloud",
+    "github-cli",
     "graphviz",
     "java",
     "maven",
@@ -69,6 +71,8 @@ EXPECTED_NON_IDE_COMPONENTS: tuple[str, ...] = (
     "claude-code",
     "codex",
     "dotnet-sdk",
+    "gcloud",
+    "gh",
     "graphviz",
     "playwright",
     "postgresql-client",
@@ -186,6 +190,8 @@ def test_all_supported_components_initialize_and_prepare_instantiation(tmp_path:
         "claude-code",
         "codex",
         "dotnet-sdk",
+        "gcloud",
+        "gh",
         "graphviz",
         "playwright",
     }
@@ -258,12 +264,16 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
             console_url = wait_for_console_url(session.launcher, session.launcher_log)
             assert desktop_page_answers(console_url) == 200, console_url
 
-            user_spec = f"{os.getuid()}:{os.getgid()}"
+            # Inherit the user the launcher gave Docker. On a rootless daemon
+            # docker exec runs outside the session's nested user namespace.
+            # Forcing the host IDs here loses access to private state mounts.
             probes = {
                 "codex": ("codex", "--version"),
                 "claude-code": ("claude", "--version"),
                 "antigravity-cli": ("antigravity", "--version"),
                 "dotnet-sdk": ("dotnet", "--info"),
+                "gcloud": ("gcloud", "version"),
+                "gh": ("gh", "--version"),
                 "graphviz": ("/opt/graphviz/bin/dot", "-V"),
                 "postgresql-client": ("psql", "--version"),
                 "python": ("python3", "--version"),
@@ -274,13 +284,15 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
             }
             outputs: dict[str, str] = {}
             for name, probe_cmd in probes.items():
-                result = command("docker", "exec", "--user", user_spec, session.container, *probe_cmd)
+                result = command("docker", "exec", session.container, *probe_cmd)
                 outputs[name] = (result.stdout + result.stderr).strip()
 
             assert latest_pins["codex"]["version"] in outputs["codex"]
             assert latest_pins["claude-code"]["version"] in outputs["claude-code"]
             assert latest_pins["antigravity-cli"]["version"] in outputs["antigravity-cli"]
             assert latest_pins["dotnet-sdk"]["version"] in outputs["dotnet-sdk"]
+            assert latest_pins["gcloud"]["version"] in outputs["gcloud"]
+            assert outputs["gh"].startswith(f"gh version {latest_pins['gh']['version']} ")
             assert latest_pins["graphviz"]["version"] in outputs["graphviz"]
             assert latest_pins["postgresql-client"]["version"] in outputs["postgresql-client"]
 

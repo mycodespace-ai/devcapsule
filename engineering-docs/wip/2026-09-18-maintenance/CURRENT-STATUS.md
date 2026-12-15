@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-13 on `release-0.3.1` (`4a52d1b6`); RC8 preflight integration passed (`638 passed, 18 skipped`, live Docker included); `4PR-12-release-0.3.1` prepared for `main` propagation before tagging `v0.3.1-rc8`; `v0.3.1-rc7` verified by the owner on the rootless host.
+State: active 2026-12-15 on `release-0.3.1`. RC9 integration passed at `7093544f`. Awaiting the owner merge of `4PR-13-release-0.3.1` into `main` before tagging.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -14,9 +14,249 @@ Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix
 
 
 
-Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`4PR-12-release-0.3.1` for RC8 main propagation; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`ws-maintenance/launcher-base-contract` merged in #108, reviewed in #109. `4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
+
+
+## RC9 preflight — 2026-12-15
+
+The owner requested RC9 after #111 merged at `7ea85c2c`. The [release overview](../../releases/v0.3.1/README.md)
+and [test runs](../../releases/v0.3.1/test-runs.json) record the initial
+failures, test corrections and successful live Docker integration on
+`7093544f8715db090d741b8a59c298eac953a21b`. Main at `57b127ee` has the development version stamp.
+Keep release history separate under topic 11.2. Propagate via the disposable
+branch at the release evidence commit. Tag the tested revision, not the
+later evidence commit. The website link still points to `eb253238`.
+
+The #111 grammar reproduction now has one environment reading per verb.
+The [record](../../bugs/devcapsule/2026-12-14-cli-grammar-overlapping-derivations.md)
+is closed. The separate original checkout and its local files remain untouched.
+
+## Locked Ubuntu packages — 2026-12-14
+
+The [Eclipse download fix](../../bugs/devcapsule/2026-12-14-ubuntu-archive-downloads-return-404.md)
+uses the same snapshot service as Ubuntu APT. Existing locks have no snapshot
+ID. After a live pool 404, try November 7 for the libsoup refresh, October 4
+for Eclipse dependencies and November 18 for the Graphviz and Xfce packages
+selected on November 17 and 18. The download still uses the original
+lock digest. All 16 missing packages verified from fresh caches and on reuse.
+After the owner reported long silent waits, [PR #116](https://github.com/mycodespace-ai/devcapsule/pull/116)
+also reports numbered transfers, snapshot attempts and build progress by
+default. Normal project runs repeat the current activity on stderr every
+ten seconds until it changes. The local preview combines #111 and #116.
+A two-file probe exercised the real GStreamer download, snapshot recovery
+and reuse. It stopped before Docker. The 73 materialization unit tests
+and ten focused integration tests passed.
+The owner requested persistent output before materialization. Normal
+`project run` opens the launcher log before checking Docker. A separate
+launcher found a live preparation through `project diagnose`. A failed
+pull left an ended record. The handoff test verified that the ID, start
+time and earlier lines survive container configuration. The local preview
+includes release through #115 and the two open PRs #111 and #116.
+No changes to package pins, lock format or the offline installer.
+
+## Candidate acceptance handoffs — 2026-12-14
+
+- When [#111](https://github.com/mycodespace-ai/devcapsule/pull/111) lands, confirm that require, offer and drop read `env FOO` unambiguously, run the ambiguity checks and reconcile the owner's separate local maintenance record. PR #111 was still open at session start.
+- Include the [Java provider](https://github.com/mycodespace-ai/devcapsule/blob/3524f8c7/engineering-docs/work-orders/2026-12-14-java-component.md) in 0.3.1 acceptance after component-catalog delivers it. Verify current installation and selection guidance. The owner excluded migration guidance.
+
+## Submodule path decision — 2026-12-14
+
+The owner [retired the remaining path issue](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md).
+Keep the automatic default symlink and the two isolated project binds.
+Tools may record a different physical path. Exact IDE or agent session
+identity is outside the release criteria. The [user guide](../../../docs/containment/the-boundary.md)
+explains how to reconnect saved sessions. Four bugs remain active in
+the [release table](../../releases/v0.3.1/bugs.md). Keep this release on its
+own history under workflow topic 11.
+
+## Launcher and base compatibility — 2026-12-14
+
+The owner assigned the November 25 launcher/base work on
+`ws-maintenance/launcher-base-contract` for a maintenance PR to
+`release-0.3.1`, with Claude Fable 5.2 in Claude Code as Pair Review partner.
+The release stays on its own history. Keep the existing checkout lock,
+`issues.md` and `spike-test` outside this work.
+
+[Engineering contract](../../specifications/devcapsule/launcher-base-contract.md)
+and [user recovery guide](../../../docs/updates/launcher-updates.md).
+R-COMPAT-001, R-RUNTIME-001, R-CONSOLE-001 and R-CONFIG-001 apply.
+
+- Use the oldest retained Ubuntu recipe (5) for both existing recipe
+  families. Historical builds identify the family and recipe before
+  declaring services and runtime. Materialization replaces the embedded
+  entrypoint on recipe 5. Leave the CUDA variant experimental.
+- Check mandatory services and installers against the selected image before
+  downloads or cache reuse. Keep the console and panel optional. Require
+  explicit consent for host X11 on recursive launches too.
+- Inspected the local base pinned by the checkout. Its recipe 11 labels
+  satisfy Python, Docker CLI and the Node installer for Codex. No Docker
+  build or live launch was needed for this check.
+- The initial gate exposed a shared synthetic image in the version-set
+  suite without recipe metadata. After correcting that fixture all 109
+  tests in that module passed. Integration covered 14 cases offline.
+
+### Pair Review of [#108](https://github.com/mycodespace-ai/devcapsule/pull/108)
+
+[Review brief](evidence/2026-12-14-launcher-base-review.md).
+Claude Code with Claude Fable 5.2 delivered
+[#109](https://github.com/mycodespace-ai/devcapsule/pull/109).
+The first review found that a personal pin on a legacy lock can leave
+only partial provider evidence. The fix recovers mandatory direct services
+and adds tests for installer failures and optional retries.
+
+- [Round 1](evidence/2026-12-14-launcher-base-round-1.md) resolved the
+  host-dependent decimal parser. The reader now limits recipe numbers to
+  nine ASCII digits. The boundary tests passed with Python conversion
+  limits of 640 and 0 as well as the default.
+- [Round 2](evidence/2026-12-14-launcher-base-round-2.md) applied
+  R-CONFIG-001 to optional direct services missing from the selected base.
+- [Round 3](evidence/2026-12-14-launcher-base-round-3.md) addressed warning
+  delivery after a retry and without a progress reporter.
+
+Accepted at `0365f0b2` and merged into the implementation branch at
+`0981ca8d`. The two contract unit modules passed 59 cases and the metadata
+and capability-policy integration modules passed 128 cases. The review
+gate passed 3,934 Python and 511 web console tests. Recursive warning
+forwarding was checked by inspection. Retry delivery was tested at the
+realization boundary. No live capsule, image build or candidate qualification
+was part of this PR.
+
+The post-merge `nox -s build` passed on the implementation branch. The
+Python suite passed 3,934 cases with one expected failure and one unexpected
+pass. Coverage for `images/compatibility.py` was 50 of 50 statements and
+12 of 12 branches. The 511 console tests, type checks, 250-page content
+contract and PEX smoke passed. Both integration modules passed again
+(128 cases). The clean, merged reviewer worktree and branch were removed.
+
+## Base image metadata tests — 2026-12-14
+
+The November 25 launcher/base assignment remains open for 0.3.1.
+R-COMPAT-001, R-RUNTIME-001 and R-CONSOLE-001 apply. The image records
+the builder release and source revision for provenance. A rebuild with a
+different release can carry the same contract.
+
+Under `devcapsule-src/tests/`, 14 new unit cases in
+`unit/devcapsule/images/test_contract.py` and
+`unit/devcapsule/test_materialization.py` cover unreadable recipes,
+legacy defaults, service declarations, console fallback and invalid
+managed-base labels. Five cases in `integration/test_base_image_metadata.py`
+passed with `pytest -m integration`. They feed final Dockerfile labels
+from both recipes, with and without contained display, to the base
+validator and contract, console and display readers. The separate Docker
+test of installed software was outside this check. The local
+`nox -s build` passed with 3,883 Python tests and 511 web console tests
+passing. The convention check reported zero breaches.
+
+### Earlier open threads for launcher compatibility (addressed in PR #108)
+
+The launcher checks management, schema, kind, platform and any pinned
+identity. A successful check alone says nothing about required services.
+Specify which capabilities each launcher needs and how to handle missing
+or unknown declarations on older images. Then test refusal and optional
+degradation across pinned, local and cached launches. No support cutoff
+was chosen. Keep the release branch on its own history.
+
+## Local build optimization moved to the first release after 0.3.1 — 2026-12-14
+
+The owner's December 14 decision supersedes the efficiency portion of
+`0420d950`. Keep full local build reliability and fresh-candidate verification
+in 0.3.1. The hosted input filter and guard stay in place. The existing
+validation and PR rules still apply. Project management and
+workflow-improvements received the correction at `f88b5e5e`.
+
+Maintenance owns [the open optimization](../../bugs/devcapsule/2026-11-10-markdown-only-changes-run-the-python-unit-suite.md)
+for the first release after 0.3.1. Bind its exact target when the owner
+names the version. Compare full, unchanged and unrelated-input runs on the
+same host. Account for environment setup, tests and packaging. Verify that
+product, documentation, mixed and uncertain changes still run the necessary
+checks. Coordinate corresponding rule changes with workflow-improvements.
+
+## Local build reliability — 2026-12-14
+
+The [December 9 bug](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
+now targets 0.3.1 under the December 13 assignment. The launcher still
+supplies the requested identity. The entrypoint consumes it once. Eclipse
+unit tests now inspect a session built from values, and staging tests use
+explicit mounts. No test needs a real namespace change to check a command.
+R-PRODUCT-001. Release fixes flow to main at the next candidate integration.
+
+The baseline on `350ede38` had 241 failures with a long explicit pytest
+base. One Eclipse test entered an unmapped namespace, followed by 227
+UID lookup failures. The rest were one mount fixture collision and 12 long
+socket paths. Both child environment regression tests failed before the fix.
+
+- Plain `.venv/bin/python -m nox -s build` passed twice in the existing
+  rootless session with `DEVCAPSULE_NESTED_USER` still present, first after
+  the Eclipse fix (132 s), then with staging also fixed (126 s). Both runs
+  passed 3,869 Python tests and 511 web console tests. The final gate
+  reported 89 legacy files and zero convention breaches. Both runs reused
+  Nox environments and built and smoked the local PEX. The dirty checkout
+  excluded the public PEX.
+- The two affected integration modules passed 18 checks, with one distinct
+  group ownership check skipped. All 19 mount and staging checks passed
+  with scratch under the mounted home. The 109 release docs and protocol
+  checks passed. The Nox type check passed. A separate direct type check
+  in `.venv` with Playwright 1.63.0 installed reports a Cookie versus
+  SetCookieParam mismatch at `tests/e2e/test_concurrent_auth.py:85`.
+- First passing pytest tree about 60 MiB. Sampled /tmp usage rose by
+  at most 84 MiB over baseline in that run. Long explicit temporary paths
+  still risk Unix socket limits. Sent a proposed correction of the 2 GB
+  guidance to workflow-improvements at `6f62dc0f`. No validation rule or
+  hosted input filter changed.
+- The pre-existing Linux lock edit, `issues.md` and `spike-test` remain
+  uncommitted and unchanged. They belong to the owner.
+
+### Open threads for local builds
+
+- Owner rating for the nested-user record remains open. Verify the actual
+  IDs and child environment in a fresh rootless session on the next candidate.
+- Transient test directories and local build logs are outside the records.
+
+## RC8 checkout conversion — 2026-12-14
+
+The owner assigned [project path preservation](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md)
+to maintenance for this release. The later decision above supersedes the
+request for candidate verification of IDE identity.
+Requirements: R-PRODUCT-001, R-WRAP-001, R-PRODUCT-002.
+
+The local build first failed with 233 tests, including the
+[nested-user failure](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
+and a host staging test under the mounted home. A fresh Nox environment,
+`env -u DEVCAPSULE_NESTED_USER` and pytest scratch under `/tmp` passed
+the gate (3,853 unit passes, 511 web console passes). Build scratch stayed
+on disk. The ordinary launch environment still needs the December 13 work.
+
+The symlink fix passed the same gate with the workaround (3,862 unit
+passes, 511 web console passes), plus 160 focused unit and integration
+checks. The local executable passed the live Codex, venv and nested Git
+checks, including recreation, historical names and a custom destination.
+See the linked bug for evidence and the accepted limitation.
+
+## Codex upgrade triage — 2026-12-13
+
+Triage severity and release target for the [confirmed Codex runtime mismatch](../../bugs/devcapsule/2026-12-13-codex-upgrade-starts-older-runtime.md). Verify the proposed cold-start repair against a populated checkout.
+
+## December 13 build assignment — efficiency rescheduled December 14
+
+Project-management moved both parts into 0.3.1, superseding the earlier successor scheduling. During release acceptance, reproduce the ordinary full build failure in a fresh rootless nested-user session, reconcile the December 9 environment bug and the local criterion of the November 10 Markdown-only build bug, and compare full, unchanged and unrelated-input builds on the same host. Preserve the hosted input guard and coordinate validation-rule changes with workflow-improvements. The full assignment is in receipt `0420d950`.
+
+## RC8 published and `wrap` / Git submodules verified in real life — 2026-12-13
+
+The owner merged [PR #107](https://github.com/mycodespace-ai/devcapsule/pull/107) (`4PR-12-release-0.3.1`, reconciled at `a068a0c0`) into `main` at `57b127ee`. Maintenance verified `origin/main` ancestry (`main` stays at `0.3.2.dev0`, GitHub's `website` submodule link on `main` confirmed at `eb253238…`) and `scripts/release-protocol.py v0.3.1-rc8` (`mainline`, `0` unintegrated commits), tagged `4a52d1b661d94034b0cd35539c0610d037c4737e` as `v0.3.1-rc8`, and pushed the tag.
+
+- [Publication run 49143483296](https://github.com/mycodespace-ai/devcapsule/actions/runs/49143483296) succeeded in `10m19s` (`3,853` hosted unit passes; `637 passed, 18 skipped, 1 deselected` hosted packaging integration passes) and published [prerelease `v0.3.1-rc8`](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc8).
+- Downloaded into `/home/devcapsule/.cache/devcapsule-releases/v0.3.1-rc8`: `devcapsule.pex`, SHA-256 `827e53e40ad9701bf110ffa2a419d10969bf53c13908c401afb8be31b576e1c9`; checksum, manifest, and `version --json` (`0.3.1rc8` / `v0.3.1-rc8` / `4a52d1b6`) agree.
+- **Real-life `project wrap` and nested Git submodule verification on downloaded `v0.3.1-rc8`:** all five journeys passed against isolated `DEVCAPSULE_CONFIG_HOME`, real PTYs, live rootless Docker `29.9.3`, and public GitHub HTTPS (recorded in [test-runs.json](../../releases/v0.3.1/test-runs.json)):
+  1. `project wrap` preserved native Git submodule pointer files (`D-0018`), kept foreign `L2` clean, generated guidance and recorded-E2E skill kits, survived recursive collaborator clone (`L1 -> L2 -> L3 -> L4`) and clean/dirty `wrap` reruns, and launched a live `L1` `xfce4-terminal` capsule reporting `0.3.1rc8` and recursive submodule status.
+  2. Live capsule launch at absorbed intermediate submodule `L1/L2/L3` created exactly two host-translated workspace binds (`L3` working tree and `L1/.git/modules/L2/modules/alt-L3`), enforced strict ancestor isolation (`L1` and `L2` files and Git databases absent; web console `/api/project/tree` scoped to `L3`), answered `project info` and `config show`, committed inside `L4` and added a nested `L5` submodule inside `L4`, survived capsule relaunch, and left host Git status clean and parent pins unchanged.
+  3. Untrusted external `objects/info/alternates` was refused before Docker (`exit 2`).
+  4. Interactive PTY raw-gitlink repair wrote `.gitmodules` without touching the Git index or pin and proceeded quietly on repeat launch.
+  5. Credential-free anonymous HTTPS `git clone --recurse-submodules` of `v0.3.1-rc8` populated `website` at `eb25323894966a240c2d4391bfb0be1cffc5bccc` with clean `git status`.
+- **Two minor CLI usability observations surfaced to the owner (non-blocking):** (1) `project wrap --help` renders `argparse`'s `usage: ... [--authorize NAME [VALUE ...]] URL` with `URL` after `nargs="+"` `--authorize`, so placing `URL` right after `--authorize` swallows `URL` unless `URL` is placed first (`wrap URL ...`, as the guide shows) or after `--`; (2) when `.devcapsule/devcapsule.toml` already exists, `project wrap` silently ignores checkout/init flags (`--ide`, `--authorize`, `--set`, `--bind`, `--with`, `--name`, `--slug`, `--creator`, `--project-mount`).
+- **Intake acknowledged (`2026-12-13-project-management-local-build-inputs.md`, receipt `bca76a82`):** per owner scheduling of 2026-12-13, local build input-skipping moves out of `0.3.1` to the first release after `0.3.1` (`maintenance` leads, coordinating validation and PR rules with `workflow-improvements`); during `0.3.1` bug reconciliation, reconcile local criterion 2 of [`2026-11-10-markdown-only-changes-run-the-python-unit-suite.md`](../../bugs/devcapsule/2026-11-10-markdown-only-changes-run-the-python-unit-suite.md) with this ruling while keeping the hosted route fix and evidence intact.
+- Planned next step: continue `0.3.1` release acceptance on the downloaded `v0.3.1-rc8` executable (`SHA-256: 827e53e40ad9701bf110ffa2a419d10969bf53c13908c401afb8be31b576e1c9`), reconcile [`2026-11-10-markdown-only-changes-run-the-python-unit-suite.md`](../../bugs/devcapsule/2026-11-10-markdown-only-changes-run-the-python-unit-suite.md) with the 2026-12-13 successor ruling, and resolve the remaining items in [the release overview](../../releases/v0.3.1/README.md).
 
 
 ## RC8 preflight — 2026-12-13
@@ -5441,7 +5681,9 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Continue release acceptance on the downloaded `v0.3.1-rc6` executable (`SHA-256: 792e87bf8988709742f2ceba870f9d4dcf0c8827b7a09dc857fd7da9f255df3b`). [The release overview](../../releases/v0.3.1/README.md) lists the remaining validation, documentation and owner decisions under *Remaining before final 0.3.1 — 2026-12-05*. Earlier plans below are historical.
+After the owner merges `4PR-13-release-0.3.1`, fetch main and verify it contains the release evidence and source `7093544f`. Validate the release protocol. Publish `v0.3.1-rc9` at `7093544f8715db090d741b8a59c298eac953a21b` and verify the downloaded assets.
+
+Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) on the downloaded candidate. Verify cold Eclipse acquisition and nested-user behavior in a fresh rootless session. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits
@@ -6299,6 +6541,34 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 15, RC9. The host-side project configuration refresh blocks final
+publication. The selectable Java component remains assigned to component-catalog.
+The separate host VS Code PR #65 remains outside this candidate. Temporary
+test files and private launcher logs stay local.
+
+December 14, Ubuntu archives. The owner wants a redesign for the release
+after 0.3.1. Project management received the work order
+`2026-12-14-maintenance-locked-artifact-recovery.md` at coordination
+`ee4b437d6f04`. Assignment is pending. Evaluate capturing a snapshot ID
+with each pin from signed APT metadata. A single date can miss packages
+refreshed separately. Retention and redistribution remain open. Local
+download probes, downloaded bytes and preview builds stay out of Git.
+
+December 14, launcher contract. Verified #108 on release-0.3.1 at `2e58ea8f`.
+At release acceptance verify a real older base and recursive console and
+display behavior. Reconcile the original November 25 bug record with
+project management when available here. Follow-ups from Pair Review
+are to isolate recursive consent and legacy service recovery for direct
+unit tests, tailor recovery text by selection and shorten oversized label
+diagnostics. Review logs, scratch and synthetic probe files stay local.
+
+December 14. The [RC8 run](../../releases/v0.3.1/test-runs.json) was diagnostic.
+The local launcher restored the original logical path. Tools that resolve
+symlinks still see a physical path under `/project-layout`. The owner
+accepted that compatibility limit and retired the issue.
+No test capsule remains. The existing platform lock edit, `issues.md` and
+`spike-test` predate this task and remain untouched.
 
 RC4 publication and the SDK verification are complete. Final acceptance remains open. The unmerged host IDE PR was outside the tested revision. Diagnostic logs remain local. The bug and test-run record preserve the two failure points. The previous requests to merge #56 and #57 below are historical.
 

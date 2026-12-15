@@ -1,7 +1,7 @@
 ---
 description: Require or offer capabilities, set version minimums, recommend providers, and choose what your checkout runs.
 weight: 25
-updated: 2026-10-30
+updated: 2026-12-14
 ---
 # Capabilities and components
 
@@ -89,6 +89,72 @@ developer's host. The final image contains `/opt/graphviz`; its build headers,
 package-manager changes and source stay in the isolated build stage.
 Both Linux amd64 and arm64 capsule platforms have recorded build and rendering
 acceptance. Linux arm64 capsules launched from macOS use the same component.
+
+### Google Cloud CLI (`gcloud`)
+
+Require Google Cloud CLI for every checkout, or offer it as an optional component:
+
+```sh
+devcapsule project config add gcloud --required --because "the project deploys to Google Cloud"
+# Alternatively:
+devcapsule project config add gcloud --offered --because "cloud administration is optional"
+```
+
+Commit the updated manifest and platform lock. On the next `project run`,
+DevCapsule verifies the pinned Apache-2.0 Google Cloud CLI archive, unpacks it
+offline into `/opt/gcloud`, puts `/opt/gcloud/bin` (`gcloud`, `gsutil`, `bq`)
+on `PATH`, and disables automatic update checks
+(`CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK=1`). `gcloud` is additive
+and separate from the unselected Gemini CLI.
+
+Host `~/.config/gcloud` and host Application Default Credentials (ADC) are
+never mounted by default. Inside the capsule, `CLOUDSDK_CONFIG` points to a
+checkout-scoped, mode `0700` persistent state slot at `/home/devcapsule/.gcloud`,
+so interactive logins (`gcloud auth login`, `gcloud auth application-default login`)
+and named configurations persist across `stop` and `start` without exposing
+your host credentials. To pass an explicit short-lived OAuth2 access token from
+the host environment instead, bind the optional secret input:
+
+```sh
+devcapsule project config bind gcloud/access-token host-environment:CLOUDSDK_AUTH_ACCESS_TOKEN
+```
+
+Linux `amd64` has verified offline materialization and runtime smoke coverage;
+Linux `arm64` carries a checksum-pinned archive and requires `--unverified`
+until native `arm64` smoke runs.
+
+### GitHub CLI (`github-cli` / `gh`)
+
+Add GitHub CLI to a single checkout, or share it through the project manifest:
+
+```sh
+devcapsule project config add github-cli
+# Or share with the project:
+devcapsule project config add github-cli --offered --because "pull-request tooling is optional"
+```
+
+Both `github-cli` and `gh` resolve to the `gh` component. On the next
+`project run`, DevCapsule verifies the pinned MIT-licensed release tarball,
+unpacks it offline into `/opt/gh` (keeping `/opt/gh/LICENSE` beside
+`/opt/gh/bin/gh`), puts `/opt/gh/bin` on `PATH`, and disables automatic update
+notifications (`GH_NO_UPDATE_NOTIFIER=1`).
+
+Host `~/.config/gh` is never mounted by default. Inside the capsule,
+`GH_CONFIG_DIR` points to a checkout-scoped, mode `0700` persistent state slot
+at `/home/devcapsule/.gh`. Settings and file-backed tokens persist across
+`stop` and `start`. The `gh auth login` command prefers a system credential
+store. If that store is unavailable, `gh` saves the token in a plain text file
+in the config directory.
+To supply a personal access token from the host environment instead, bind the
+optional secret input:
+
+```sh
+devcapsule project config bind gh/token host-environment:GH_TOKEN
+```
+
+Linux `amd64` has verified offline materialization, isolated config, and
+`GH_TOKEN` resolution smoke coverage; Linux `arm64` carries a checksum-pinned
+archive and requires `--unverified` until native `arm64` smoke runs.
 
 ### Other capability edits
 

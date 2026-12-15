@@ -25,6 +25,12 @@ class GitMount:
     workspace: str
     source: Path
     destination: str
+    alias: str | None = None
+
+    @property
+    def project_path(self) -> str:
+        """The path tools open, even when the working tree binds elsewhere."""
+        return self.alias or self.workspace
 
 
 def check_bind_path(path: str) -> None:
@@ -39,7 +45,15 @@ def translate(root: Path, database: Path, configured: str, slug: str) -> GitMoun
         raise ProjectConfigurationError("Git metadata must be disjoint from the project for a second bind.")
     suffix = root.relative_to(common)
     anchor = Path(configured)
-    if configured != f"/workspace/{slug}" and not re.fullmatch(r"/workspace/[a-f0-9]{12}-[A-Za-z0-9._-]+", configured):
+    alias = None
+    if configured == f"/workspace/{slug}" or re.fullmatch(r"/workspace/[a-f0-9]{12}-[A-Za-z0-9._-]+", configured):
+        # Keep the original name free for a symlink, including historical
+        # project IDs whose digest cannot be recomputed from another clone.
+        if anchor.parent != Path("/workspace") or anchor.name == "..":
+            raise ProjectConfigurationError(f"Invalid workspace alias {configured!r}.")
+        alias = configured
+        anchor = Path("/project-layout") / anchor.name
+    else:
         anchor = anchor.parents[len(suffix.parts) - 1] if len(anchor.parents) >= len(suffix.parts) else Path("/")
         if anchor == Path("/") or anchor / suffix != Path(configured):
             raise ProjectConfigurationError(
@@ -53,7 +67,7 @@ def translate(root: Path, database: Path, configured: str, slug: str) -> GitMoun
             normalize_project_mount(str(path), slug)
     except ProjectMountError as exc:
         raise ProjectConfigurationError(f"Cannot preserve {configured!r}: {exc}. Use /workspace/{slug}.") from exc
-    return GitMount(str(workspace), database, str(destination))
+    return GitMount(str(workspace), database, str(destination), alias)
 
 
 def _reject(path: Path, reason: str) -> NoReturn:

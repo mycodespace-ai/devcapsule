@@ -112,6 +112,8 @@ def install_external_fakes(monkeypatch, events, *, contained=True):
             events.append("obtain-base")
             return ImageDetails(reference, LOCAL_ID, {
                 "devcapsule.image.managed": "true", "devcapsule.metadata.version": "1",
+                "devcapsule.base.recipe": "ubuntu-24.04",
+                "devcapsule.base.recipe-version": "6",
                 "devcapsule.image.kind": "base", **(CONTAINED if contained else {}),
             }, "linux", "amd64")
         def prepare(base):

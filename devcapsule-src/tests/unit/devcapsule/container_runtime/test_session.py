@@ -178,6 +178,19 @@ def test_launch_of_an_eclipse_surface_is_the_command_its_adapter_plans(tmp_path:
     assert launch.files == {} and launch.environment == {}
 
 
+def test_root_starts_eclipse_as_the_capsule_user_in_the_foreground(tmp_path: Path) -> None:
+    """The Eclipse surface runs as the capsule user even when root prepares the session."""
+    plan = RuntimePlan.for_component(
+        ECLIPSE.runtime_template(), project_path="/workspace/project", home=str(tmp_path), identity=DEVELOPER,
+    )
+    session = Session(plan, None, CapsuleUser(DEVELOPER, 0), image_without_console(tmp_path))
+
+    child, = session.children(())
+
+    assert child.name == "eclipse" and child.foreground
+    assert child.command == ("gosu", f"{DEVELOPER.uid}:{DEVELOPER.gid}", *eclipse.plan(plan).command)
+
+
 def test_launch_refuses_a_component_whose_adapter_the_runtime_does_not_know(tmp_path: Path) -> None:
     """A plan whose component names an unknown adapter raises ``RuntimePlanError`` when its launch is asked for."""
     document = jetbrains_document(tmp_path)

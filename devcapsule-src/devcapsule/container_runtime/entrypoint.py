@@ -71,7 +71,9 @@ def run(plan: RuntimePlan, job: tuple[str, ...] | None = None) -> int:
     # Enter the nested user namespace before anything is prepared or started:
     # the kernel requires one thread, and every child must inherit it.
     try:
-        namespace_files = nested_user_namespace_files(os.environ.get(NESTED_USER_ENV), os.geteuid())
+        # This is a one-shot launch instruction. No supervised child should replay it.
+        request = os.environ.pop(NESTED_USER_ENV, None)
+        namespace_files = nested_user_namespace_files(request, os.geteuid())
         if namespace_files:
             os.unshare(os.CLONE_NEWUSER)
         for path, text in namespace_files:

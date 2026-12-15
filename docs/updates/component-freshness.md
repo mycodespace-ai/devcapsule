@@ -3,7 +3,7 @@ description: What an update check can and cannot establish, which vendor feeds D
 aliases:
   - /docs/guides/component-freshness/
 weight: 3
-updated: 2026-10-30
+updated: 2026-12-14
 ---
 # How DevCapsule checks component freshness
 
@@ -52,6 +52,8 @@ installers:
 | .NET SDK | [Microsoft release index](https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json) | Latest stable SDK from active or maintenance channels; selection needs a reviewed lock update. |
 | Playwright | [PyPI package metadata](https://pypi.org/pypi/playwright/json) | Latest release with a non-yanked wheel; selection needs matching wheel and browser pins. |
 | Graphviz | [Official GitLab release metadata](https://gitlab.com/api/v4/projects/4207231/releases/permalink/latest) | Latest stable source release for either Linux capsule architecture; an update needs reviewed source/dependency pins and rendering acceptance. |
+| Google Cloud CLI (`gcloud`) | [Official rapid-channel snapshot JSON](https://dl.google.com/dl/cloudsdk/channels/rapid/components-2.json) | Latest upstream release version for either Linux capsule architecture; an update needs reviewed `linux-amd64` and `linux-arm64` archive pins. |
+| GitHub CLI (`gh`) | [GitHub latest-release JSON](https://api.github.com/repos/cli/cli/releases/latest) | Latest stable, non-draft release containing the platform tarball and `checksums.txt`; an update needs reviewed `linux-amd64` and `linux-arm64` archive pins. |
 
 PostgreSQL client comes from the base image, whose lock records only the major
 version. Because the lock cannot tell which Ubuntu package revision or security

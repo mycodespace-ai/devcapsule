@@ -329,3 +329,20 @@ def test_exhausted_unverified_refusal_does_not_recommend_the_flag_again() -> Non
     assert message.index("v2: does not ship java") < message.index("v1: does not ship node")
     assert "Run it as an experiment" not in message
     assert "--unverified cannot help here" in message
+
+
+def test_eclipse_and_browser_use_distinct_providers() -> None:
+    """The explicit Eclipse surface can run beside Java and browser automation."""
+    formation = AMD64.resolve(["eclipse-ide", "java", "browser-automation"])
+    assert formation.resolved == {"eclipse-ide": "eclipse", "java": None, "browser-automation": "playwright"}
+
+
+def test_java_ide_defaults_to_intellij() -> None:
+    """A generic Java IDE request still selects IntelliJ."""
+    assert AMD64.resolve(["java-ide"]).resolved["java-ide"] == "intellij"
+
+
+def test_java_ide_and_eclipse_conflict() -> None:
+    """A single formation cannot select both interactive surfaces."""
+    with pytest.raises(ResolutionError, match="exactly one"):
+        AMD64.resolve(["java-ide", "eclipse-ide"])

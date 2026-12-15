@@ -2,7 +2,7 @@
 description: What a capsule and its coding agents can reach on your computer by default, what stays isolated, and which permissions you can grant or withdraw.
 role: containment
 weight: 1
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 # The boundary
 
@@ -15,7 +15,7 @@ You can inspect and withdraw saved authorizations.
 
 | What crosses | How it works | Why |
 |---|---|---|
-| Project working tree | Mounted read-write at `/workspace/<slug>` (or the manifest's `project.mount`) | Edits change your real files, including `.git`; keep an independent backup |
+| Project working tree | Available read-write at `/workspace/<slug>` or the manifest's `project.mount` | Edits change your real files, including `.git`. Keep an independent backup. |
 | Per-checkout persistent home and component slots | Managed host directories under your [configuration home](../configuration/home.md), mounted into the capsule | Preserves IDE preferences, plugins/extensions, agent sign-ins, and `/opt/xtras` across container replacements ([What persists](../sessions/what-persists.md)) |
 | Outbound internet (`bridge` network) | Outbound connections work, including to reachable host and LAN services; host loopback is separate, and only session endpoints are published by default | Package managers, language servers, and hosted AI APIs need outbound HTTPS |
 | Contained desktop and web console | Loopback-only (`127.0.0.1`) ports with fresh per-run tokens for the desktop tab and (on base recipe `11`+) the read-only/request [web console](../sessions/web-console.md) | Gives you the IDE desktop and session inspector in your browser without exposing your host display session |
@@ -39,8 +39,26 @@ metadata. Code in the capsule can change what Git later runs on the host.
 There is no additional permission prompt. Parent working trees and parent
 Git databases stay outside these binds.
 
-At the default mount, the project path can gain components to preserve
-Git's relative references. Use `$PROJECT_PATH` inside the capsule.
+The default path `/workspace/<slug>` stays usable when a standalone
+checkout becomes a submodule. The same applies to older names such as
+`/workspace/123456789abc-my-project`. When Git needs both mounts,
+DevCapsule places them under `/project-layout` to preserve their relative
+paths. It creates a temporary directory containing only a symlink to the
+working tree and mounts that directory read-only at `/workspace`.
+The working tree stays writable through the link.
+
+Use `$PROJECT_PATH` for the original path. Tools such as `pwd -P` show
+the physical directory under `/project-layout`. The launch summary and
+`project run --print-command` show the link and its destination.
+DevCapsule recreates the link each launch and leaves your checkout unchanged.
+
+An IDE or coding agent that saves the physical path may treat the checkout
+as a new project. If a session seems missing, compare `echo "$PROJECT_PATH"`
+with `pwd -P` at the project root. Try reopening the project through
+`$PROJECT_PATH`. In Codex, `codex resume --all` also lists sessions saved
+under other directories. For other tools, give your coding agent both
+paths and ask it to help reconnect the existing project or session.
+
 An explicit custom path has to preserve those references exactly.
 If it cannot, use the standard `/workspace/<slug>` setting instead.
 DevCapsule refuses unsupported external dependencies, including linked
