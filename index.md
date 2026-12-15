@@ -156,6 +156,7 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Work Orders
 
+- [Java as a selectable component for 0.3.1](engineering-docs/work-orders/2026-12-14-java-component.md)
 - [Nested Git submodules and raw gitlink migration — 0.3.1](engineering-docs/work-orders/2026-12-13-nested-git-submodules.md)
 - [Project initialization profiles (`--profile static-web`) and `project init` slot value queries — 0.3.1](engineering-docs/work-orders/2026-12-01-project-profiles.md)
 - [CLI syntax and help discovery — owner decisions and review](engineering-docs/work-orders/2026-11-17-cli-syntax-and-discovery.md)
@@ -329,6 +330,7 @@ history; record current decisions in the active documents above.
 
 ## Bugs
 
+- [Wrap blames ignore rules for unrelated Git failures](engineering-docs/bugs/devcapsule/2026-12-14-wrap-git-add-diagnostics.md)
 - [An upgraded Codex starts an older runtime in a recreated capsule](engineering-docs/bugs/devcapsule/2026-12-13-codex-upgrade-starts-older-runtime.md)
 - [Converting a checkout to a submodule changes the capsule project path](engineering-docs/bugs/devcapsule/2026-12-14-submodule-changes-project-path.md)
 - [Ubuntu archive `.deb` artifact downloads fail with `HTTP Error 403: Forbidden`](engineering-docs/bugs/devcapsule/2026-12-01-ubuntu-archive-downloads-return-403.md)

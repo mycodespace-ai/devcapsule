@@ -306,8 +306,11 @@ def _owner(verb: str, summary: str, reason: bool) -> CommandSyntax:
     )
     return CommandSyntax(verb, (
         Track(Seq((Arg("family", ("env",)), _VARIABLES, *options))),
-        Track(Seq((Many1(Arg("names", ("CAPABILITY",))), *options, Opt(Flag("--unverified", "allow_unverified")))),
-              summary),
+        Track(Seq((Many1(Arg("names", ("CAPABILITY",)), reserved_prefixes=frozenset({"env"})),
+                   *options, Opt(Flag("--unverified", "allow_unverified")))), summary),
+    ), refusals=(
+        Refusal(f"--unverified applies to capabilities, not 'config {verb} env'.",
+                given=frozenset({"--unverified"}), first_word="env"),
     ))
 
 

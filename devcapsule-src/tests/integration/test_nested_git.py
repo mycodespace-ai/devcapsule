@@ -11,6 +11,8 @@ from devcapsule.commands._gitlinks import Dialogue, offer_gitlink_migration
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.configuration.rawlinks import sidecar
 from devcapsule.git_mounts import inspect_project
+from devcapsule.platforms import Platform
+from devcapsule.resolution_matrix import MATRICES
 from devcapsule.wrap import WrapRequest, wrap_project
 
 pytestmark = pytest.mark.integration
@@ -40,7 +42,8 @@ def seed(root: Path) -> Path:
 
 
 def wrap(root: Path, remote: Path) -> None:
-    wrap_project(WrapRequest(directory=root, url=str(remote), creator="https://example.test", interactive=False))
+    wrap_project(WrapRequest(directory=root, sources=(str(remote),), creator="https://example.test", interactive=False,
+                             canonical_tool=MATRICES[Platform.current()].canonical_name))
 
 
 @pytest.fixture

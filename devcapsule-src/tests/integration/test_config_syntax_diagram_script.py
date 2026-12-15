@@ -258,3 +258,21 @@ def test_graphviz_displays_literal_punctuation_in_words_and_titles() -> None:
 
     labels = [node.text for node in ET.fromstring(image.stdout).iter("{http://www.w3.org/2000/svg}text")]
     assert word in labels and title in labels
+
+
+@needs_dot
+def test_wrap_draws_the_live_option_groups_and_checks_the_committed_rendering(output: Path) -> None:
+    """Wrap's own diagram includes every option and detects edits independently of the config drawing."""
+    from devcapsule.cli_grammar import options_of
+    from devcapsule.configuration.wrap_grammar import WRAP
+    assert _DOT is not None
+    rendered = _run(output, "--wrap", "--dot", _DOT)
+    assert rendered.returncode == 0, rendered.stderr
+    svg = output / "project-wrap-syntax.svg"
+    text = " ".join(ET.parse(svg).getroot().itertext())
+    assert all(name in text for name in options_of(WRAP.command("wrap")))
+    assert "NAME VALUE [--justify JUSTIFICATION]" in text and "DIR_OR_URL..." in text
+    assert _run(output, "--wrap", "--check").returncode == 0
+    svg.write_text(svg.read_text().replace("DIR_OR_URL", "wrong"))
+    check = _run(output, "--wrap", "--check")
+    assert check.returncode == 1 and svg.name in check.stderr and "--wrap" in check.stderr

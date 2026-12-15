@@ -304,6 +304,9 @@ class InitializeRequest:
     # here, or, for a new project on a host of several platforms, asked.
     platform: Platform | None = None
     preset: ManifestPreset | None = None
+    # How the calling command writes a recommendation's reason after
+    # --authorize NAME VALUE. A missing reason is reported in this spelling.
+    reason_syntax: str = '"JUSTIFICATION"'
 
 
 @dataclass(frozen=True)
@@ -554,7 +557,8 @@ def initialize_project(
     else:
         _reject_answers_needing_an_ide(request.answers, preview_manifest, shared_lock, authoring=authoring)
 
-    recommendations = _elicit_recommendations(elicitor, existing_manifest, authored=authored, preset=preset)
+    recommendations = _elicit_recommendations(elicitor, existing_manifest, authored=authored, preset=preset,
+                                              reason_syntax=request.reason_syntax)
     # A recommendation answered without its justification is unanswered:
     # report it now rather than authoring an incomplete block.
     if elicitor.missing():
@@ -1159,7 +1163,7 @@ def _yes_no_validator(name: str) -> Any:
 
 def _elicit_recommendations(
     elicitor: Elicitor, existing_manifest: Mapping[str, Any] | None,
-    *, authored: frozenset[str] = frozenset(), preset: ManifestPreset | None,
+    *, authored: frozenset[str] = frozenset(), preset: ManifestPreset | None, reason_syntax: str,
 ) -> list[tuple[str, str]]:
     """Ask curated project-authoring questions, separately from local consent.
 
@@ -1217,7 +1221,7 @@ def _elicit_recommendations(
             name,
             facet="justification",
             description=f"Justification recorded beside the {name} recommendation",
-            remedy=f'--authorize {name} {rendered} "JUSTIFICATION"',
+            remedy=f"--authorize {name} {rendered} {reason_syntax}",
             existing=(
                 str(declared.get("justification"))
                 if declared is not None and declared.get("justification")

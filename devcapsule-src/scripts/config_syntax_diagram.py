@@ -1,4 +1,4 @@
-"""Draw the ordinary ``devcapsule project config`` commands with Graphviz.
+"""Draw the project config and project wrap grammars with Graphviz.
 
 The drawing is a function of the launcher's grammar,
 ``devcapsule.configuration.config_grammar.CONFIG``: one cluster per
@@ -21,11 +21,13 @@ from itertools import product
 from pathlib import Path
 
 from devcapsule.cli_grammar import (
-    Alt, Arg, Expr, Flag, Grammar, Many1, Opt, Option, Rest, Scoped, Section, Seq, is_kind,
+    Alt, Arg, Expr, Flag, Grammar, Many1, Mismatch, Opt, Option, Rest, Scoped, Section, Seq, is_kind, tokens,
 )
-from devcapsule.configuration.config_grammar import CONFIG
+from devcapsule.configuration.config_grammar import ADVANCED, CONFIG
+from devcapsule.configuration.wrap_grammar import WRAP
+from devcapsule.grammar_validation import validate
 
-__all__ = ["DOT_NAME", "SVG_NAME", "diagram", "main", "stale"]
+__all__ = ["DOT_NAME", "SVG_NAME", "diagram", "main", "stale", "wrap_diagram"]
 
 DOT_NAME = "project-config-syntax.dot"
 SVG_NAME = "project-config-syntax.svg"
@@ -275,6 +277,41 @@ def diagram(grammar: Grammar) -> str:
     ])
 
 
+def wrap_diagram(grammar: Grammar) -> str:
+    """Draw the single wrap track with its independent options in a compact table."""
+    command = grammar.command("wrap")
+    track, = command.tracks
+    assert isinstance(track.expr, Seq)
+    *options, sources = track.expr.items
+    rows = []
+    for item in options:
+        assert isinstance(item, Opt) and isinstance(item.inner, (Flag, Option))
+        option = item.inner
+        suffix = option.spelling.partition(" ")[2] if isinstance(option, Option) else ""
+        repeat = "repeatable" if isinstance(option, Option) and option.repeatable else "&#160;"
+        rows.append(f'      <TR><TD ALIGN="LEFT"><FONT FACE="{_MONO}"><B>{_html(option.name)}</B></FONT></TD>'
+                    f'<TD ALIGN="LEFT"><I>{_html(suffix) or "&#160;"}</I></TD>'
+                    f'<TD ALIGN="LEFT"><FONT COLOR="{_COMMAND_LINE}">{repeat}</FONT></TD></TR>')
+    return "\n".join([
+        "digraph project_wrap {",
+        f'  graph [rankdir=LR, ranksep=0.36, pad=0.2, bgcolor=white, fontname="{_SANS}", fontsize=11, '
+        'labelloc=b, label="A justification belongs to the authorization immediately before it."];',
+        f'  node [fontname="{_SANS}", color="{_LINE}", fontcolor="{_INK}", fontsize=11, shape=box, style="rounded"];',
+        f'  edge [color="{_LINE}", arrowsize=0.6];',
+        f'  start [label=<<FONT FACE="{_MONO}"><B>{_html(grammar.root)}<BR/>{_html(command.name)}</B></FONT>>, '
+        f'style="filled,rounded", fillcolor="{_INK}", fontcolor="white"];',
+        '  options [shape=plain, label=<<TABLE BORDER="1" STYLE="ROUNDED,DASHED" CELLBORDER="0" CELLSPACING="3" CELLPADDING="4">',
+        f'      <TR><TD COLSPAN="3" BGCOLOR="{_COMMAND_FILL}"><B>Options in any order</B></TD></TR>',
+        *rows,
+        '    </TABLE>>];',
+        f'  sources [label=<<I>{_html(" ".join(tokens(sources)))}</I><BR/><FONT POINT-SIZE="10">one or more</FONT>>];',
+        f'  end [shape=circle, label="", style=filled, fillcolor="{_INK}", width=0.10, fixedsize=true];',
+        '  start -> options -> sources -> end;',
+        '  start -> sources [constraint=false];',
+        "}", "",
+    ])
+
+
 _RENDER_MARKER = "<!-- project config render "
 
 
@@ -290,13 +327,16 @@ def stale(grammar: Grammar, dot_text: str | None, svg_text: str | None) -> list[
     Check the DOT against the grammar. Check the SVG checksum against its
     complete text and the expected DOT, even when the source file is missing.
     """
-    expected = diagram(grammar)
+    return _differences(diagram(grammar), dot_text, svg_text, DOT_NAME, SVG_NAME)
+
+
+def _differences(expected: str, dot_text: str | None, svg_text: str | None, dot_name: str, svg_name: str) -> list[str]:
     findings = []
     if dot_text != expected:
-        findings.append(f"{DOT_NAME} differs from the grammar.")
+        findings.append(f"{dot_name} differs from the grammar.")
     rendering, marker, _ = (svg_text or "").rpartition(_RENDER_MARKER)
     if not marker or svg_text != _stamp_svg(expected, rendering):
-        findings.append(f"{SVG_NAME} differs from the rendering of the current grammar.")
+        findings.append(f"{svg_name} differs from the rendering of the current grammar.")
     return findings
 
 
@@ -305,6 +345,8 @@ class _Options:
     dot: Path
     svg: Path
     renderer: str
+    source: str
+    switch: str
 
 
 def _check(options: _Options) -> int:
@@ -314,21 +356,21 @@ def _check(options: _Options) -> int:
         except (FileNotFoundError, UnicodeDecodeError):
             return None
 
-    findings = stale(CONFIG, read(options.dot), read(options.svg))
-    for message in _check_messages(findings):
+    findings = _differences(options.source, read(options.dot), read(options.svg), options.dot.name, options.svg.name)
+    for message in _check_messages(findings, options.switch):
         print(message, file=sys.stderr)
     return int(bool(findings))
 
 
-def _check_messages(findings: list[str]) -> list[str]:
+def _check_messages(findings: list[str], switch: str) -> list[str]:
     if not findings:
         return []
-    return [*findings, "Run 'python scripts/config_syntax_diagram.py' in devcapsule-src with Graphviz. "
+    return [*findings, f"Run 'python scripts/config_syntax_diagram.py{switch}' in devcapsule-src with Graphviz. "
             "Then commit both files."]
 
 
 def _render(options: _Options) -> int:
-    dot = diagram(CONFIG)
+    dot = options.source
     try:
         # Keep the new image in memory until Graphviz exits successfully.
         result = subprocess.run([options.renderer, "-Tsvg"], input=dot, encoding="utf-8",
@@ -353,8 +395,19 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[2] / "docs" / "reference",
                         help="Directory for the DOT and SVG files (default: docs/reference).")
     parser.add_argument("--dot", default="dot", help="Graphviz executable (default: dot on PATH).")
+    parser.add_argument("--wrap", action="store_true", help="Draw or check project wrap instead of project config.")
     arguments = parser.parse_args()
-    options = _Options(arguments.output / DOT_NAME, arguments.output / SVG_NAME, arguments.dot)
+    try:
+        for grammar in ((WRAP,) if arguments.wrap else (CONFIG, ADVANCED)):
+            validate(grammar)
+    except Mismatch as error:
+        print(error, file=sys.stderr)
+        return 1
+    if arguments.wrap:
+        options = _Options(arguments.output / "project-wrap-syntax.dot", arguments.output / "project-wrap-syntax.svg",
+                           arguments.dot, wrap_diagram(WRAP), " --wrap")
+    else:
+        options = _Options(arguments.output / DOT_NAME, arguments.output / SVG_NAME, arguments.dot, diagram(CONFIG), "")
     return arguments.operation(options)
 
 
