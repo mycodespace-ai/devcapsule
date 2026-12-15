@@ -223,6 +223,26 @@
       "date": "2026-12-14",
       "result": "failed on RC8 after conversion. A manual symlink restored the default picker and pip. The physical directory still changed.",
       "evidence": "engineering-docs/bugs/devcapsule/2026-12-14-submodule-changes-project-path.md. The default Cwd filter showed zero sessions without the alias and one with it. The original prompt reopened. Project and child commits persisted. Docker stop ended the sessions with 143. The test container and fixture were removed."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "7ea85c2c359395d17a9f57dd8319d53ceefbbd03",
+      "tests": "nox -s integration, including the Docker all-components launch and the standalone gcloud and gh installation probes",
+      "environment": "Linux x86-64 maintenance capsule, rootless Docker 29.9.3, Python 3.12.3, pytest 9.1.1. DEVCAPSULE_NESTED_USER unset in the test session. Local PEX built from release-0.3.1.",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-15",
+      "result": "failed: 3 failed, 746 passed, 10 skipped in 237.84s",
+      "evidence": "First RC9 preflight after #111. The all-components test forced host IDs outside the nested namespace. gcloud could not read private state. The gcloud and gh smoke tests could not create caches in /opt/devcapsule-gate."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "7093544f8715db090d741b8a59c298eac953a21b",
+      "tests": "nox -s integration, including the Docker all-components launch and the standalone gcloud and gh installation probes",
+      "environment": "Linux x86-64 maintenance capsule, rootless Docker 29.9.3, Python 3.12.3, pytest 9.1.1. DEVCAPSULE_NESTED_USER unset in the test session. Local PEX built from release-0.3.1.",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-15",
+      "result": "passed: 749 passed, 10 skipped in 247.86s",
+      "evidence": "RC9 preflight after correcting test identity and cache selection. The live test launched Xfce Terminal, verified the desktop and web console, probed installed tools including gcloud and gh, and ran Chromium through Playwright. The separate offline gh and gcloud tests ran as UID 1000. No launcher, image or lock changes in the correction."
     }
   ]
 }

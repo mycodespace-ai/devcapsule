@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-14. `v0.3.1-rc8` is published (`4a52d1b6`, SHA-256 `827e53e4…`). Five Git journeys passed on the downloaded executable. A subsequent checkout conversion reproduced a path regression. Release acceptance remains open.
+Updated 2026-12-15. RC9 preflight passed at `7093544f`. RC8 remains the latest published candidate. Final acceptance is open.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -14,7 +14,7 @@ and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
 
-## Remaining before final 0.3.1 — 2026-12-14
+## Remaining before final 0.3.1 — 2026-12-15
 
 This list updates the December 5 table. The Graphviz row is
 done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
@@ -29,7 +29,7 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 | `project config` grammar as data | Owner direction of December 8. Slices 1, 2 ([PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92), `3329b410`, reviewed in #93 and #95) and 3 ([PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96), `8c4b295c`, reviewed in #97) are merged in `release-0.3.1` and propagated to `main` in #99. The owner's ruling remains open on the listed behavior changes (refusing repeated options, `authorize ACCESS none --recommended`, one-row-per-use advanced help, and `--unverified` after `require|offer|drop env`). |
 | `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
 | Release-dependent test fixtures | Confirmed minor. The owner can keep this in the cycle or retarget it. It does not gate the candidate. |
-| All-component freshness review | `linux-amd64` re-checked through #74 and #79 (`embedded-37`). The `linux-arm64` pins were left untouched for lack of a test environment, and the old Antigravity hold has no recorded resolution. Fourteen pinned Ubuntu packages in Eclipse's native closure return HTTP 404 again and have no bug record yet; `component-catalog` triages them. |
+| Component acceptance | Check freshness before final acceptance. The ARM pins still lack a test environment and the previous Antigravity hold needs a recorded resolution. The RC9 source includes gcloud and gh in `embedded-39`. The [selectable Java provider](../../work-orders/2026-12-14-java-component.md) is still pending. Testing the base JDK does not verify provider selection. |
 | Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
 
 On December 14 the owner moved [local Nox build optimization](bugs.md#moved-to-the-first-release-after-031)
@@ -39,12 +39,33 @@ On December 14 the owner [retired the submodule path issue](../../bugs/devcapsul
 Keep the automatic `/workspace` symlink. Tools may treat the physical path
 as a new project.
 
-[Sixteen records](bugs.md) target 0.3.1. Eleven are closed and one is
-retired. Four remain open (one confirmed/blocking, one confirmed/minor,
-one confirmed/untriaged and one fixed/untriaged).
+[Nineteen records](bugs.md) target 0.3.1. Thirteen are closed and one is
+retired. Three issues are confirmed and two fixes await verification.
 The [nested-user fix](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
 needs a fresh rootless session on the next candidate. Check the user IDs,
 the child environment and the local build without overrides.
+
+## RC9 preflight — 2026-12-15
+
+The release includes [#108](https://github.com/mycodespace-ai/devcapsule/pull/108)
+for launcher and base image compatibility, [#110](https://github.com/mycodespace-ai/devcapsule/pull/110)
+and [#115](https://github.com/mycodespace-ai/devcapsule/pull/115) for Google Cloud
+and GitHub CLIs, [#116](https://github.com/mycodespace-ai/devcapsule/pull/116)
+for Ubuntu downloads and early diagnostics, and
+[#111](https://github.com/mycodespace-ai/devcapsule/pull/111) for multiple
+wrap sources and CLI grammar checks. The release also includes the workspace
+alias and nested-user environment fixes.
+
+The [integration record](test-runs.json) includes the three failures on
+`7ea85c2c` and the corrected run on `7093544f` (749 passed, 10 skipped in 247.86s).
+The all-components probe now uses the identity that the launcher gave Docker.
+The standalone CLI tests default to the checked artifact cache. The changes
+leave the capsule's private state permissions intact. The website submodule
+is clean at `eb253238` locally and on GitHub.
+
+Propagate the release through `4PR-13-release-0.3.1` before tagging
+`v0.3.1-rc9` at the tested revision. Verify the downloaded executable and
+the two pending fixes before deciding acceptance.
 
 ## RC8 published — 2026-12-13
 

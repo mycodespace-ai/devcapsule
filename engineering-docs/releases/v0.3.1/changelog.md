@@ -6,6 +6,20 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
+RC9 preparation at `7093544f` includes the following changes.
+
+- `project wrap` accepts several existing checkouts and remote URLs together.
+  A browser authorization can carry its own `--justify` argument. A Git failure
+  names the command and shows the diagnostic.
+- Add Google Cloud CLI with `gcloud` or GitHub CLI with `github-cli`.
+- The launcher checks the base image contract before acquiring components.
+  An absorbed submodule retains its default workspace alias. The nested user
+  setting no longer passes to child processes.
+- `project run` records progress before the image exists. Use `project diagnose`
+  to locate the launcher's log while downloads are running. After Ubuntu
+  removes a locked package, the launcher tries dated Ubuntu archives and
+  checks the same digest.
+
 RC8 was published on 2026-12-13 at `4a52d1b6`: `project wrap` preserves Git's native submodule layout (`D-0018`), capsule launches at absorbed nested submodules bind both the selected working tree and its verified writable Git directory, interactive `project run` offers raw-gitlink migration, `.gitmodules` restores the public `website` mapping, and all ordinary and advanced `project config` commands parse from typed grammar values (verified in real life on the downloaded executable).
 
 RC7 was published on 2026-12-08 at `702dc6a2`: on a rootless Docker daemon the capsule's session runs under the host user's IDs, not as root, so Claude Code accepts its seeded permission mode; and a launch with `--ide xfce4-terminal` no longer uses PyCharm's directories or stops on PyCharm's lock.
@@ -76,11 +90,11 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
   IDE smokes ran on. Nothing changes for `linux-amd64`, which keeps the
   0.3.0 base.
 - **`project wrap` and nested Git submodules.** Run at the top of a wrapper
-  Git repository, `project wrap` adds someone else's repository as a submodule
+  Git repository, `project wrap` registers one or more local checkouts or URLs as submodules
   while keeping Git's native submodule layout (`D-0018`), including on reruns
   after `git clone --recurse-submodules`. It requires the capabilities you
-  name, creates or extends the manifest and lock, declares the source under
-  `[sources."<path>"]` with its Java line and optional fork upstream, and
+  name, creates or extends the manifest and lock, declares each source under
+  `[sources."<path>"]` with an optional fork upstream, and
   writes `AGENTS.md` and `README.md` from the manifest without inferring from
   the foreign tree. Launching a capsule on an absorbed nested submodule mounts
   both the submodule working tree and its verified writable Git directory so

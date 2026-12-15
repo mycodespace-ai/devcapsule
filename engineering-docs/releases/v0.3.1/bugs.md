@@ -25,10 +25,14 @@ Reconciled 2026-12-07 on `ws-maintenance/rootless-nested-user`: two records file
 
 Reconciled 2026-12-08 at release source `da6d6263` after `v0.3.1-rc7`: the two records of 2026-12-07 are closed at the owner's direction. Fifteen records target 0.3.1, eleven closed and four unresolved (one confirmed/blocking, one fixing/major, one confirmed/minor, one confirmed/untriaged).
 
+RC9 preflight, 2026-12-15, release source `7093544f`. Reconciled all 19 targeted records. 13 are closed and 1 retired. 2 fixes await candidate verification. Of 3 confirmed issues, only the project configuration refresh blocks final publication.
+
 ## Records targeted at 0.3.1
 
 | Record | Status | Severity | Owner | Disposition | Next action |
 |---|---|---|---|---|---|
+| [CLI grammar ambiguity](../../bugs/devcapsule/2026-12-14-cli-grammar-overlapping-derivations.md) | closed | minor | maintenance | #111 rejects competing readings. The independent parse now finds only the environment form for all three verbs. | Verified on `7093544f`. |
+| [Wrap blames ignore rules for unrelated Git failures](../../bugs/devcapsule/2026-12-14-wrap-git-add-diagnostics.md) | closed | minor | wrapped-projects | #111 shows the Git invocation and its diagnostic. | Verified by wrapped-projects before merge. |
 | [Eclipse acquisition fails after Ubuntu replaces locked packages](../../bugs/devcapsule/2026-12-14-ubuntu-archive-downloads-return-404.md) | fixed | major | maintenance | All 16 missing amd64 and arm64 packages recovered with their locked hashes. | Verify cold Eclipse acquisition on the next downloaded candidate. |
 | [The nested-user launch request reaches session children](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md) | fixed | untriaged | maintenance | The entrypoint consumes the request once. Both child environment checks pass locally. | Verify the next candidate in a fresh rootless capsule and check the ordinary build. |
 | [Submodule conversion changes the capsule project path](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md) | retired | untriaged | maintenance | Owner accepted the physical path change on 2026-12-14. Keep the automatic `/workspace` symlink. | No further fix or IDE identity check required. |
