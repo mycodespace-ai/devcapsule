@@ -8,6 +8,7 @@ evidence contract of Deliverable 5 in
 from __future__ import annotations
 
 from contextlib import contextmanager
+import fcntl
 import gzip
 import io
 import json
@@ -164,6 +165,20 @@ def _read_session_manifest(directory: Path) -> tuple[dict[str, Any], str | None]
     return parsed, None
 
 
+def _live_preparation(directory: Path, manifest: Mapping[str, Any]) -> bool:
+    if manifest.get("phase") != "preparing" or manifest.get("ended-at"):
+        return False
+    try:
+        with _open_directory(directory) as fd:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+    except OSError:
+        pass
+    return False
+
+
 def select_session_directory(
     logs_root: Path,
     *,
@@ -200,6 +215,10 @@ def select_session_directory(
     for entry in reversed(candidates):
         manifest_doc, _ = _read_session_manifest(entry)
         if manifest_doc.get("ended-at"):
+            continue
+        if manifest_doc.get("phase") == "preparing":
+            if _live_preparation(entry, manifest_doc):
+                return entry, "active"
             continue
         container_name = str(manifest_doc.get("container") or "")
         if is_container_running is not None:
@@ -1398,6 +1417,9 @@ def diagnose_project(
         runtime_probe=runtime_probe,
         host_probes=host_probes,
     )
+
+    if session_dir is not None and _live_preparation(session_dir, manifest_doc):
+        summary["state"] = "preparing"
 
     snapshot: dict[str, Any] = redact_json_value(
         {

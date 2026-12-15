@@ -57,6 +57,7 @@ EXPECTED_NON_IDE_CAPABILITIES: tuple[str, ...] = (
     "docker-cli",
     "dotnet",
     "gcloud",
+    "github-cli",
     "graphviz",
     "java",
     "maven",
@@ -71,6 +72,7 @@ EXPECTED_NON_IDE_COMPONENTS: tuple[str, ...] = (
     "codex",
     "dotnet-sdk",
     "gcloud",
+    "gh",
     "graphviz",
     "playwright",
     "postgresql-client",
@@ -189,6 +191,7 @@ def test_all_supported_components_initialize_and_prepare_instantiation(tmp_path:
         "codex",
         "dotnet-sdk",
         "gcloud",
+        "gh",
         "graphviz",
         "playwright",
     }
@@ -268,6 +271,7 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
                 "antigravity-cli": ("antigravity", "--version"),
                 "dotnet-sdk": ("dotnet", "--info"),
                 "gcloud": ("gcloud", "version"),
+                "gh": ("gh", "--version"),
                 "graphviz": ("/opt/graphviz/bin/dot", "-V"),
                 "postgresql-client": ("psql", "--version"),
                 "python": ("python3", "--version"),
@@ -286,6 +290,7 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
             assert latest_pins["antigravity-cli"]["version"] in outputs["antigravity-cli"]
             assert latest_pins["dotnet-sdk"]["version"] in outputs["dotnet-sdk"]
             assert latest_pins["gcloud"]["version"] in outputs["gcloud"]
+            assert outputs["gh"].startswith(f"gh version {latest_pins['gh']['version']} ")
             assert latest_pins["graphviz"]["version"] in outputs["graphviz"]
             assert latest_pins["postgresql-client"]["version"] in outputs["postgresql-client"]
 

@@ -43,6 +43,7 @@ from ...container_runtime.contract import (
 from ... import logs
 from ..session_logs import (
     LAUNCHER_LOG_COMPONENT,
+    LaunchPreparation,
     SESSION_LOG_DESTINATION,
     mark_session_ended,
     session_logs_root,
@@ -306,6 +307,7 @@ class PycharmRunOptions:
     nested_user: bool = False
     # The invoking host user, read once by the entry layer when available.
     host_user: HostUser | None = None
+    preparation: LaunchPreparation | None = None
 
 
 @dataclass
@@ -369,6 +371,7 @@ class PycharmRunConfig:
     # SESSION_LOG_DESTINATION: the launcher's own log, the supervisor's, and
     # one file per supervised child (see devcapsule.logs).
     session_id: str = ""
+    session_started_at: float | None = None
     session_log_directory: Path | None = None
     log_budget_bytes: int = logs.DEFAULT_BUDGET_BYTES
     interactive_state_mounts: tuple[tuple[str, str, str], ...] = ()
@@ -483,6 +486,8 @@ def run_pycharm(options: PycharmRunOptions, env: Mapping[str, str] | None = None
                 watcher = channel_watcher(config, files)
                 if watcher is not None:
                     watcher.start()
+                if options.preparation is not None and config.session_log_directory is not None:
+                    options.preparation.attached = True
                 try:
                     result = run_attached(
                         command, runtime_env, container_name=config.name, on_interrupt=stop_watching.set,
@@ -736,7 +741,7 @@ def begin_session_logs(config: PycharmRunConfig, env: Mapping[str, str]) -> None
         write_session_manifest(directory, session_manifest(
             session_id=config.session_id, project=config.project, project_mount=config.project_mount,
             image=config.image, container_name=config.name, component=component,
-            budget_bytes=config.log_budget_bytes,
+            budget_bytes=config.log_budget_bytes, started_at=config.session_started_at,
             network_mode=config.network_mode,
             display=_session_display_metadata(config),
             console=_session_console_metadata(config),
@@ -747,6 +752,8 @@ def begin_session_logs(config: PycharmRunConfig, env: Mapping[str, str]) -> None
     _session_events.info(
         "session %s start: image %s, container %s, project %s", config.session_id, config.image, config.name, config.project,
     )
+    if config.session_started_at is not None:
+        return  # The host pruned this checkout at the start of preparation.
     removed = logs.prune_sessions(directory.parent, budget_bytes=config.log_budget_bytes, current=directory.name)
     if removed:
         _session_events.info(
@@ -1203,7 +1210,7 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
                 console_listen, console_port, CONSOLE_TOKEN_DESTINATION,
                 source_path=console_development_source(project, runtime_plan.project_mount, env),
             ))
-    session_id = logs.new_session_id()
+    session_id = options.preparation.session_id if options.preparation else logs.new_session_id()
     session_log_path = session_logs_root(project, env) / session_id
     session_log_directory: Path | None
     try:
@@ -1313,6 +1320,7 @@ def build_run_config(options: PycharmRunOptions, env: Mapping[str, str]) -> Pych
         open_display_url=options.open_display_url,
         console_host_port=console_host_port,
         session_id=session_id,
+        session_started_at=options.preparation.started_at if options.preparation else None,
         session_log_directory=session_log_directory,
         log_budget_bytes=log_budget_bytes,
         console_token=console_token,

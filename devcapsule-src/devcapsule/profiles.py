@@ -84,6 +84,7 @@ CAPABILITY_DESCRIPTIONS: Mapping[str, str] = MappingProxyType(
         "browser-automation": "Playwright and headless Chromium for browser checks and recorded E2E runs.",
         "dotnet": ".NET SDK toolchain.",
         "gcloud": "Google Cloud CLI (gcloud, gsutil, bq) with isolated checkout state.",
+        "github-cli": "GitHub CLI (gh) with isolated checkout state and optional token binding.",
         "graphviz": "Graphviz diagram layout tools (dot, neato, sfdp).",
         "python": "Python 3.12 runtime supplied by the base image.",
         "node": "Node.js 22 and npm supplied by the base image.",

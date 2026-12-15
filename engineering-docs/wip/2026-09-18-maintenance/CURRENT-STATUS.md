@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-14 on `release-0.3.1`. PR #108 merged at `2e58ea8f`. The owner retired the submodule path issue and retained the automatic symlink. The unmodified local build command passed twice in the rootless capsule after the nested-user fix. `v0.3.1-rc8` (`4a52d1b6`, SHA-256 `827e53e4…`) is published after PR #107 merged to `main` (`57b127ee`); checksum, manifest, version, and five real-life `project wrap` and nested Git submodule journeys are verified on the downloaded RC8 executable.
+State: active 2026-12-14. Awaiting owner review of the fix for locked Ubuntu downloads on `ws-maintenance/ubuntu-snapshot` for `release-0.3.1` from bfdcee12. RC8 is published. The owner merges release PRs.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -14,10 +14,38 @@ Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix
 
 
 
-Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`ws-maintenance/launcher-base-contract` merged in #108, reviewed in #109. `4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `ws-maintenance/ubuntu-snapshot` for the download fix on `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`ws-maintenance/launcher-base-contract` merged in #108, reviewed in #109. `4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## Locked Ubuntu packages — 2026-12-14
+
+The [Eclipse download fix](../../bugs/devcapsule/2026-12-14-ubuntu-archive-downloads-return-404.md)
+uses the same snapshot service as Ubuntu APT. Existing locks have no snapshot
+ID. After a live pool 404, try November 7 for the libsoup refresh, October 4
+for Eclipse dependencies and November 18 for the Graphviz and Xfce packages
+selected on November 17 and 18. The download still uses the original
+lock digest. All 16 missing packages verified from fresh caches and on reuse.
+After the owner reported long silent waits, [PR #116](https://github.com/mycodespace-ai/devcapsule/pull/116)
+also reports numbered transfers, snapshot attempts and build progress by
+default. Normal project runs repeat the current activity on stderr every
+ten seconds until it changes. The local preview combines #111 and #116.
+A two-file probe exercised the real GStreamer download, snapshot recovery
+and reuse. It stopped before Docker. The 73 materialization unit tests
+and ten focused integration tests passed.
+The owner requested persistent output before materialization. Normal
+`project run` opens the launcher log before checking Docker. A separate
+launcher found a live preparation through `project diagnose`. A failed
+pull left an ended record. The handoff test verified that the ID, start
+time and earlier lines survive container configuration. The local preview
+includes release through #115 and the two open PRs #111 and #116.
+No changes to package pins, lock format or the offline installer.
+
+## Candidate acceptance handoffs — 2026-12-14
+
+- When [#111](https://github.com/mycodespace-ai/devcapsule/pull/111) lands, confirm that require, offer and drop read `env FOO` unambiguously, run the ambiguity checks and reconcile the owner's separate local maintenance record. PR #111 was still open at session start.
+- Include the [Java provider](https://github.com/mycodespace-ai/devcapsule/blob/3524f8c7/engineering-docs/work-orders/2026-12-14-java-component.md) in 0.3.1 acceptance after component-catalog delivers it. Verify current installation and selection guidance. The owner excluded migration guidance.
 
 ## Submodule path decision — 2026-12-14
 
@@ -5584,6 +5612,8 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
+Owner review of `ws-maintenance/ubuntu-snapshot`, then verify cold Eclipse acquisition on the next downloaded candidate with the existing lock. Keep the release branch separate from main under topic 11.2. The workflow difference is the development version stamp.
+
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Verify the nested-user fix in a fresh session on the next downloaded candidate. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
@@ -6442,6 +6472,14 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 14, Ubuntu archives. The owner wants a redesign for the release
+after 0.3.1. Project management received the work order
+`2026-12-14-maintenance-locked-artifact-recovery.md` at coordination
+`ee4b437d6f04`. Assignment is pending. Evaluate capturing a snapshot ID
+with each pin from signed APT metadata. A single date can miss packages
+refreshed separately. Retention and redistribution remain open. Local
+download probes, downloaded bytes and preview builds stay out of Git.
 
 December 14, launcher contract. Verified #108 on release-0.3.1 at `2e58ea8f`.
 At release acceptance verify a real older base and recursive console and

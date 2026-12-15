@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from email.message import Message
 import hashlib
 import http.server
 import io
 import json
 from pathlib import Path
+import re
 import tarfile
 import threading
+from urllib.error import HTTPError, URLError
 from zipfile import ZipFile
 
 import pytest
@@ -16,6 +19,7 @@ import pytest
 from devcapsule.compat import CliError
 from devcapsule.components import LockedArtifactDeclaration
 from devcapsule.components.gcloud import GcloudComponent
+from devcapsule.components.gh import GhComponent
 from devcapsule.components.graphviz import GraphvizComponent
 from devcapsule.images.build import ExecStep, ImageBuildSpec
 from devcapsule.materialization import (
@@ -24,6 +28,7 @@ from devcapsule.materialization import (
     UNPACKED_DIRECTORY,
     UNPACKED_MARKER,
     ArtifactSpec,
+    ArtifactUnavailable,
     ImageDetails,
     acquire_artifact,
     canonical_image_name,
@@ -35,6 +40,7 @@ from devcapsule.materialization import (
     formation_descriptor,
     formation_identity,
     npm_install_step,
+    open_artifact,
     parse_locked_environment,
     sha256_file,
     surface_materialization_spec,
@@ -198,6 +204,127 @@ def test_acquire_artifact_sends_explicit_user_agent_over_http(tmp_path: Path) ->
     assert result.path.read_bytes() == payload
     assert len(seen_agents) == 1
     assert "DevCapsule" in seen_agents[0]
+
+
+_ARCHIVE = "https://archive.ubuntu.com/ubuntu/"
+_PORTS = "https://ports.ubuntu.com/ubuntu-ports/"
+_POOL = "pool/main/g/gst-plugins-base1.0/example_1%2bubuntu_amd64.deb"
+
+
+def _http_error(url: str, code: int) -> HTTPError:
+    return HTTPError(url, code, "test response", Message(), io.BytesIO())
+
+
+@pytest.mark.parametrize(("archive", "path"), [
+    (_ARCHIVE, _POOL),
+    (_PORTS, "pool/universe/liba/libaudio/libaudio_1.2~test+1_arm64.deb"),
+])
+def test_open_artifact_recovers_the_exact_pool_path_after_a_missing_build(archive: str, path: str) -> None:
+    """The live URL comes first, then dated Ubuntu snapshots until one has the identical pool path."""
+    spec = ArtifactSpec("test", archive + path, hashlib.sha256(b"package").hexdigest())
+    requests: list[str] = []
+
+    def store(url: str) -> io.BytesIO:
+        requests.append(url)
+        if len(requests) <= 2:
+            raise _http_error(url, 404)
+        return io.BytesIO(b"package")
+
+    reports: list[str] = []
+    with open_artifact(spec, store, report=reports.append) as response:
+        assert response.read() == b"package"
+    assert requests[0] == spec.url and len(set(requests)) == len(requests) == 3
+    assert len(reports) == 2
+    for url, message in zip(requests[1:], reports, strict=True):
+        assert "404" in message and url.split("/")[4] in message
+        assert re.fullmatch(r"https://snapshot\.ubuntu\.com/ubuntu/\d{8}T\d{6}Z/" + re.escape(path), url)
+
+
+@pytest.mark.parametrize("url", [
+    "https://example.test/ubuntu/" + _POOL,
+    "https://archive.ubuntu.com.example.test/ubuntu/" + _POOL,
+    "https://user@archive.ubuntu.com/ubuntu/" + _POOL,
+    "https://ports.ubuntu.com/ubuntu/" + _POOL,
+    "http://archive.ubuntu.com/ubuntu/" + _POOL,
+    _ARCHIVE + _POOL + "?token=private",
+    _ARCHIVE + _POOL + "#fragment",
+    _ARCHIVE + _POOL + ".tar.gz",
+    _ARCHIVE + "pool/main/g/../file.deb",
+    _ARCHIVE + "pool/main/g/test/a%2fb.deb",
+])
+def test_open_artifact_does_not_forward_unrelated_or_private_urls(url: str) -> None:
+    """A missing file outside the supported Ubuntu package URLs only contacts the locked location."""
+    spec = ArtifactSpec("test", url, hashlib.sha256(b"package").hexdigest())
+    requests: list[str] = []
+
+    def missing(location: str) -> io.BytesIO:
+        requests.append(location)
+        raise _http_error(location, 404)
+
+    with pytest.raises(HTTPError) as failure:
+        open_artifact(spec, missing)
+    assert failure.value.code == 404 and requests == [url]
+
+
+@pytest.mark.parametrize("code", [403, 429, 500])
+def test_open_artifact_does_not_retry_other_http_errors(code: int) -> None:
+    """Refusals, throttling and server errors on the original URL do not select a mirror."""
+    spec = ArtifactSpec("test", _ARCHIVE + _POOL, hashlib.sha256(b"package").hexdigest())
+    requests: list[str] = []
+
+    def refuse(url: str) -> io.BytesIO:
+        requests.append(url)
+        raise _http_error(url, code)
+
+    with pytest.raises(HTTPError) as failure:
+        open_artifact(spec, refuse)
+    assert failure.value.code == code and requests == [spec.url]
+
+
+def test_open_artifact_stops_on_a_transport_failure() -> None:
+    """An unreachable archive gives no evidence that the file has been removed."""
+    spec = ArtifactSpec("test", _ARCHIVE + _POOL, hashlib.sha256(b"package").hexdigest())
+
+    def offline(url: str) -> io.BytesIO:
+        assert url == spec.url
+        raise URLError("offline")
+
+    with pytest.raises(URLError, match="offline"):
+        open_artifact(spec, offline)
+
+
+def test_open_artifact_requires_an_ubuntu_sha256_pin_for_snapshot_lookup() -> None:
+    """Other integrity schemes never enable Ubuntu snapshot lookup."""
+    spec = ArtifactSpec("test", _ARCHIVE + _POOL, "", integrity="sha512-" + "A" * 86 + "==")
+
+    def missing(url: str) -> io.BytesIO:
+        assert url == spec.url
+        raise _http_error(url, 404)
+
+    with pytest.raises(HTTPError):
+        open_artifact(spec, missing)
+
+
+@pytest.mark.parametrize("code", [404, 503])
+def test_snapshot_failure_reports_every_attempt_and_retains_the_original_identity(code: int) -> None:
+    """All misses exhaust the dated views. A different failure stops immediately. The lock URL identifies the component."""
+    spec = ArtifactSpec("test", _ARCHIVE + _POOL, hashlib.sha256(b"package").hexdigest())
+    requests: list[str] = []
+
+    def unavailable(url: str) -> io.BytesIO:
+        requests.append(url)
+        raise _http_error(url, 404 if url == spec.url else code)
+
+    with pytest.raises(ArtifactUnavailable) as failure:
+        open_artifact(spec, unavailable)
+    assert failure.value.url == spec.url
+    if code == 404:
+        assert len(requests) > 2
+    else:
+        assert len(requests) == 2
+    assert len(set(requests)) == len(requests)
+    assert all(url in str(failure.value) for url in requests)
+    assert f"HTTP Error {code}" in str(failure.value)
 
 
 def test_formation_descriptor_is_canonical_and_excludes_checkout_data(tmp_path: Path) -> None:
@@ -843,6 +970,37 @@ def test_gcloud_contribution_stages_verified_archive_and_exports_only_opt_gcloud
     assert ("CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK", "1") in plan.env
 
 
+def test_gh_contribution_stages_verified_archive_and_exports_only_opt_gh(tmp_path: Path) -> None:
+    """The build plan stages the supplied archive and runs the component recipe before exporting its prefix."""
+    version = "3.4.5"
+    source = tmp_path / "input.tar.gz"
+    archive_bytes = b"synthetic archive"
+    source.write_bytes(archive_bytes)
+    declaration = LockedArtifactDeclaration(
+        component_id="gh", version=version, url="https://example.test/gh.tar.gz",
+        sha256=hashlib.sha256(archive_bytes).hexdigest(),
+        destination="/opt/gh/.build/gh.tar.gz", artifact_format="file", permissions=0o644,
+        environment=(("PATH", "/opt/gh/bin:${PATH}"), ("GH_NO_UPDATE_NOTIFIER", "1")),
+    )
+    recipe = GhComponent().build_recipe(version, "linux-amd64")
+
+    spec = surface_materialization_spec(
+        base_reference="base:fixture", base_identity="sha256:base", image="image:fixture",
+        surface_root=tmp_path / "surface", component_template=tmp_path / "template",
+        artifact=artifact(tmp_path / "surface.tar.gz"), platform="linux-amd64",
+        ancillary_files=((source, declaration),),
+    )
+
+    plan = spec.build_plan()
+    stage, = (stage for stage in plan.stages if stage.name == "gh")
+    group, = stage.plan.file_groups
+    entry, = group
+    assert (entry.source, entry.destination, entry.permissions) == (source, declaration.destination, 0o644)
+    assert stage.plan.exec_steps == tuple(ExecStep(command) for command in recipe.commands)
+    assert stage.exports == ("/opt/gh",)
+    assert set(declaration.environment) <= set(plan.env)
+
+
 def test_deb_surface_installs_the_pinned_main_package_and_dependency_together(tmp_path: Path) -> None:
     """A native surface passes both verified package files intact to one offline dpkg installation."""
     terminal, dependency = tmp_path / "terminal.deb", tmp_path / "dependency.deb"
@@ -869,6 +1027,42 @@ def test_deb_surface_installs_the_pinned_main_package_and_dependency_together(tm
         inspect_image=built.get, build=build,
     )
     assert created
+
+
+def test_materialization_logs_each_transfer_cache_check_and_build_phase(tmp_path: Path) -> None:
+    """The launcher names each step before blocking and keeps private download locations out of progress."""
+    terminal = tmp_path / "private-path.deb"
+    terminal.write_bytes(b"terminal")
+    surface = ArtifactSpec("1", terminal.as_uri(), sha256_file(terminal), None)
+    root = tmp_path / "cache"
+    package = b"library"
+    digest = hashlib.sha256(package).hexdigest()
+    cached = root / "artifacts" / "sha256" / digest
+    cached.parent.mkdir(parents=True)
+    cached.write_bytes(package)
+    dep = LockedArtifactDeclaration("xfce4-terminal", "1", _ARCHIVE + _POOL, digest,
+                                    "/tmp/dependency.deb", artifact_format="deb-package")
+    messages: list[str] = []
+    built: dict[str, ImageDetails] = {}
+
+    def build(spec: ImageBuildSpec) -> None:
+        assert messages[-1].startswith("Building Docker image")
+        plan = spec.build_plan()
+        built[plan.image] = image_details(plan.image, dict(plan.labels))
+
+    ensure_materialized_surface(
+        base_reference="base:test", base_identity="sha256:base", platform="linux-amd64",
+        component_id="xfce4-terminal", recipe_id="xfce4-terminal-deb", recipe_version="1",
+        artifact=surface, ancillary_artifacts=(dep,), cache_root=root,
+        inspect_image=built.get, build=build, report=messages.append,
+    )
+    assert messages[0].startswith("[1/2] Downloading") and "xfce4-terminal" in messages[0]
+    assert messages[1].startswith("[2/2] Verifying cached") and messages[1].endswith(_POOL.split("/")[-1])
+    assert "1 downloaded, 1 cached" in messages[2]
+    assert "Staging" in messages[3]
+    assert messages[-2].startswith("Checking Docker image")
+    assert messages[-1].endswith("is ready.")
+    assert all(terminal.name not in message and "://" not in message for message in messages)
 
 
 def test_surface_materialization_spec_stamps_complete_formation_labels(tmp_path: Path) -> None:

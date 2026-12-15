@@ -243,3 +243,17 @@ def test_gcloud_is_an_additive_catalog_capability_on_amd64() -> None:
     assert gcloud["platform"] == "linux-amd64"
     assert gcloud["delivery-policy"] == "local-materialization"
     assert gcloud["build-recipe"] == "gcloud-archive-v1"
+
+
+def test_github_cli_is_an_additive_catalog_capability_on_amd64() -> None:
+    """The shipped linux-amd64 matrix offers github-cli (component gh) alongside an independently selected IDE."""
+    formation = MATRIX.resolve(["frontend-ide", "github-cli"])
+    assert formation.unverified == ()
+    assert MATRIX.canonical_name("gh") == "github-cli"
+    lock = tomllib.loads(formation.render_lock())
+    assert lock["components"]["interactive-surface"] == "codium"
+    gh = lock["components"]["gh"]
+    assert gh["platform"] == "linux-amd64"
+    assert gh["delivery-policy"] == "local-materialization"
+    assert gh["license"] == "MIT"
+    assert gh["build-recipe"] == "gh-archive-v1"

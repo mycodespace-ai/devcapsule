@@ -1,7 +1,7 @@
 ---
 description: What to do when the first session stops at Docker, initialization, downloads, pending decisions, the browser, or the keyboard.
 weight: 1
-updated: 2026-10-30
+updated: 2026-12-14
 ---
 # First-session troubleshooting
 
@@ -21,10 +21,9 @@ updated: 2026-10-30
 | `the capsule may still be running` after a second Ctrl+C | Run the `docker stop` command the launcher printed. |
 | A shortcut closed the tab | The browser owns certain window and tab shortcuts. Reopen the printed desktop URL and trigger that action from the IDE menus. |
 
-If a session started, run `devcapsule project diagnose --export` (see
+If the launcher printed a log path, run `devcapsule project diagnose --export` (see
 [Diagnostics and logs](diagnostics-and-logs.md#when-asking-for-help)) and
 [open an issue](https://github.com/mycodespace-ai/devcapsule/issues/new) with your
 OS, the output of `devcapsule version`, and the failing command and error.
-If no session started, attach the terminal error instead; no session logs exist
-yet. Review any text or archive before posting and remove private project details,
+If the launcher stopped before it could create a log, attach the terminal error. Review any text or archive before posting and remove private project details,
 access tokens, and live desktop URLs.

@@ -14,6 +14,7 @@ embedded resolution matrix.
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import getpass
 from importlib.resources import files
@@ -29,7 +30,8 @@ import termios
 import shlex
 from typing import TYPE_CHECKING, Any, Callable, ClassVar, Mapping, NoReturn, Sequence
 
-from devcapsule.launch.command_output import preparation_diagnostics
+from devcapsule.launch.command_output import launch_progress, preparation_diagnostics
+from devcapsule.launch.session_logs import preparation_log
 from devcapsule.commands.framework import (
     STABLE_JSON_HELP,
     CarrierAnswer,
@@ -2615,7 +2617,8 @@ class ProjectRunCommand(Command):
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         if not arguments.print_command:
-            return cls._run(arguments, context)
+            with ExitStack() as sessions:
+                return cls._run(arguments, context, sessions=sessions)
         commands: list[str] = []
         # Keep both Python narration and inherited child-process output off
         # stdout. Emit only after preparation and its cleanup have succeeded.
@@ -2628,7 +2631,7 @@ class ProjectRunCommand(Command):
 
     @classmethod
     def _run(cls, arguments: argparse.Namespace, context: object | None,
-             command_report: Callable[[str], None] | None = None) -> int:
+             command_report: Callable[[str], None] | None = None, *, sessions: ExitStack | None = None) -> int:
         start = _project_context(context).start_path()
         flags = _run_flags(arguments, manifest_for(start)[1])
         if flags.ide is not None or flags.force:
@@ -2728,6 +2731,9 @@ class ProjectRunCommand(Command):
         image_labels: Mapping[str, str] = {}
         realized = None
         degraded_download = False
+        preparation = None
+        if sessions is not None:
+            preparation = sessions.enter_context(preparation_log(root, effective_mount, component, os.environ))
         rootless_docker = daemon_is_rootless()
         host_user = current_host_user()
         selected_sudo = host_access.development_sudo and not arguments.no_recursive_e2e
@@ -2744,7 +2750,8 @@ class ProjectRunCommand(Command):
                         realized = realize_environment(selected, report=print, prepare_base=prepare_display,
                                                        trust=staged_trust, fetch=False)
                     else:
-                        realized = realize_environment(selected, report=print, prepare_base=prepare_display)
+                        with launch_progress() as report:
+                            realized = realize_environment(selected, report=report, prepare_base=prepare_display)
                     break
                 except NotOnThisMachine as missing:
                     launch = shlex.join(["devcapsule", "project", "--path", str(root), "run"])
@@ -2866,6 +2873,7 @@ class ProjectRunCommand(Command):
                 project=root,
                 inherit_legacy_configuration=False,
                 command_report=command_report,
+                preparation=preparation,
                 project_mount=effective_mount,
                 git_mount=git_mount,
                 image=image,

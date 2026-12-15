@@ -197,6 +197,8 @@ def realize_environment(
         obtain = required_local_image
     else:
         obtain = lambda reference: ensure_local_image(reference, capsule_platform)
+    if report is not None and fetch:
+        report("Checking the Docker base image.")
     base = obtain(base_reference)
     validate_base_image(
         base,

@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active 2026-12-14; implemented `gcloud` (Google Cloud CLI `595.0.0`, matrix `embedded-38`) on `ws-component-catalog/gcloud` off `origin/release-0.3.1` (`a1aedaf8`) with offline Docker smoke on `linux-amd64`, pinned `linux-arm64` archive, rapid-channel freshness probe, isolated `CLOUDSDK_CONFIG` slot, and optional `CLOUDSDK_AUTH_ACCESS_TOKEN` binding; ready for PR into `release-0.3.1`; `gh` queued next for 0.3.1 and IDE localization queued for the first release after 0.3.1
+State: active 2026-12-14; PR #110 (`gcloud` `595.0.0`, matrix `embedded-38`) merged into `release-0.3.1` at `bfdcee12`; implemented `gh` (GitHub CLI `2.107.0`, capability `github-cli`, matrix `embedded-39`) on `ws-component-catalog/gh` off `origin/release-0.3.1` (`bfdcee12`) with Codex GPT-6.2 Astra Pair Review (`ws-component-catalog/gh-review`, accepted at `8d1dab11`, merged at `83766899`) and post-merge offline Docker smoke on `linux-amd64`; ready for PR into `release-0.3.1`; IDE localization queued for the first release after 0.3.1
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-component-catalog/gcloud` from `origin/release-0.3.1` (`a1aedaf8`). Previous `ws-component-catalog/version-upgrades` integrated through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
+Branch association: `ws-component-catalog/gh` from `origin/release-0.3.1` (`bfdcee12`). Previous `ws-component-catalog/gcloud` integrated through PR #110 (`bfdcee12`), `ws-component-catalog/version-upgrades` through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
 
 Integration target: `release-0.3.1`
 
@@ -34,6 +34,13 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+- 2026-12-14. PR #110 (`gcloud` `595.0.0`, matrix `embedded-38`) merged into `release-0.3.1` at `bfdcee12`. Implemented `gh` (GitHub CLI `2.107.0`, MIT) as capability `github-cli` (alias `gh`) on `ws-component-catalog/gh` forked from `origin/release-0.3.1` (`bfdcee12`), advancing the embedded matrix to `embedded-39` (`5f9db740`), followed by a branch-based Pair Review with Codex GPT-6.2 Astra (`ws-component-catalog/gh-review`, `8d1dab11`, accepted without a round and merged at `83766899`):
+  - **Artifacts and materialization:** Pinned official GitHub Releases tarballs for `linux-amd64` (`3ff57ee1…`) and `linux-arm64` (`2aa49071…`) verified against `gh_2.107.0_checksums.txt` in `devcapsule/components/gh_pin.py`, with shared strict URL/authority/port/version validation in `devcapsule/components/gh_release.py`. Added `GhComponent` (`devcapsule/components/gh.py`) with offline Python archive extraction (`gh-archive-v1`, rejecting symlinks/traversal/`.build`, normalizing modes `0o755`/`0o644`, verifying non-empty `/opt/gh/LICENSE` and exact first-line `gh version 2.107.0 ` banner with exit code 0), exporting `/opt/gh`, adding `/opt/gh/bin` to `PATH`, and setting `GH_NO_UPDATE_NOTIFIER=1`.
+  - **Persistence and auth boundary (`R-PRODUCT-002`, `R-SCOPE-001`):** Host `~/.config/gh` is never mounted by default. File-backed credentials and configuration live in checkout-scoped mode `0700` state slot `gh/config` at `/home/devcapsule/.gh`, exposed via `GH_CONFIG_DIR`. Declared optional secret binding `gh/token` (`host-environment:GH_TOKEN`), verified never to persist token bytes into checkout records or `config show --json`.
+  - **Freshness probe:** Added `GhDiscovery` (`devcapsule/components/gh_discovery.py`) reading `https://api.github.com/repos/cli/cli/releases/latest` via a caller-supplied reader, refusing drafts and prereleases, and requiring both platform tarball and `checksums.txt` assets, plus the baseline entry in `component-status/policy-v1.json`.
+  - **Catalog, locks, tests, and docs:** Wired `gh` into `components/catalog.py`, `profiles.py` (`CAPABILITY_DESCRIPTIONS`), and `resolution_matrix.py` (`embedded-39`, `github-cli` canonical name with `gh` alias, verified `linux-amd64` edge, unverified `linux-arm64` pin until native arm64 smoke runs). Regenerated all 12 golden locks. Added convention-compliant unit tests (`test_gh.py`, `test_gh_discovery.py`, `test_materialization.py`), integration/recipe/Docker smoke tests (`test_gh_component.py`, `test_resolution_matrix.py`, `test_all_components_instantiation.py`), design/validation note (`engineering-docs/implementation-notes/devcapsule/2026-12-14-gh-component.md`), and user docs (`docs/configuration/capabilities.md`, `docs/updates/component-freshness.md`).
+  - **Pair Review:** Owner approved substituting `gpt-6.2-astra` (high effort) after Codex `0.167.0` refused `gpt-6.3-astra` on this ChatGPT account, and approved branch-based Pair Review over SSH because `gh` is absent in this capsule. Accepted `8d1dab11` without a round; brief, assessment, and loop log committed.
 
 - 2026-12-14. Implemented `gcloud` (Google Cloud CLI `595.0.0`, Apache-2.0) on `ws-component-catalog/gcloud` forked from `origin/release-0.3.1` (`a1aedaf8`), advancing the embedded matrix to `embedded-38` (commit `e86d48b8`):
   - **Artifacts and materialization:** Pinned official `dl.google.com` archives for `linux-amd64` (`74261a12…`) and `linux-arm64` (`3b18e617…`) in `devcapsule/components/gcloud_pin.py`. Added `GcloudComponent` (`devcapsule/components/gcloud.py`) with offline contribution-stage unpacking (`gcloud-archive-v1`) exporting `/opt/gcloud`, adding `/opt/gcloud/bin` to `PATH`, and setting `CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK=1`. Kept `gcloud` strictly separate from the unselected Gemini CLI.
@@ -308,12 +315,18 @@ No release or website publishing.
 
 ## Planned Next Step
 
-1. Owner reviews and merges `ws-component-catalog/gcloud` into `release-0.3.1` (PR for `gcloud` `595.0.0`, matrix `embedded-38`).
-2. Implement `gh` (GitHub CLI) as an available optional component targeting `release-0.3.1` (if still scheduled for 0.3.1).
-3. First release after `0.3.1`: localize selectable IDE additions (`2026-12-13-project-management-localize-ide-additions.md`, using Xfce Terminal PR #62 to remove duplicated lists and wiring).
-4. Existing rollback, pin recovery, and proposal-export questions remain in Open Threads.
+1. Owner reviews and merges `ws-component-catalog/gh` into `release-0.3.1` (PR for `gh` `2.107.0`, capability `github-cli`, matrix `embedded-39`).
+2. First release after `0.3.1`: localize selectable IDE additions (`2026-12-13-project-management-localize-ide-additions.md`, using Xfce Terminal PR #62 to remove duplicated lists and wiring).
+3. Optional follow-ups from the `gh` Pair Review and earlier rollback, pin recovery, and proposal-export questions remain in Open Threads.
 
 ## Validation And External State
+
+- `gh` `2.107.0` (`ws-component-catalog/gh`, post-merge `83766899`, 2026-12-14):
+  - **Live Docker smoke (`linux-amd64`):** `tests/integration/test_gh_component.py::test_gh_materializes_offline_and_runs_isolated_as_non_root` built the revised Python offline archive installer (`gh-archive-v1`) on the pinned `recipe-11` base with `network=none`, ran as `uid/gid 1000:1000`, verified exact first-line `gh version 2.107.0 ` banner, `/opt/gh/LICENSE`, removal of `/opt/gh/.build`, isolated config writes under `GH_CONFIG_DIR` without creating `~/.config/gh`, unauthenticated `gh auth status` refusal, and `GH_TOKEN` resolution via `gh auth token`.
+  - **Live freshness probe:** `GhComponent().discovery_channel().check(...)` queried `https://api.github.com/repos/cli/cli/releases/latest` for `linux-amd64` and `linux-arm64`; reported `2.107.0` current (`available`, no candidates) and offered `2.107.0` for `2.100.0`.
+  - **Automated checks:** `mypy` passed (413 files, 0 issues); `validate_unittests_follow_conventions.py` passed (0 breaches; 114 convention files, 89 legacy files / 1,099 legacy tests); `bump-version.py --check` (`0.3.1`) and `config_syntax_diagram.py --check` passed; unit suite passed **4,043** tests (1 skipped, 1 xfailed, 1 xpassed; 1 pre-existing legacy `uid=0` test in `tests/test_recursive_host.py::test_staging_cleans_up_after_preparation_failure` excluded); advisory diff coverage vs. `origin/release-0.3.1` **99%** (127/128 lines; 100% on `catalog.py`, `gh_discovery.py`, `gh_pin.py`, `gh_release.py`, `resolution_matrix.py`; 100% branch coverage across `gh*.py`, only `gh.py:62` missed); `nox -r -s smoke docs-contract webconsole pex` passed (`docs-contract` skipped for uninitialized `website` submodule; `webconsole` 511 passed; `pex` built in 19s); offline `tests/integration/` passed (**678 passed, 28 skipped, 3 deselected**); focused `gh`/matrix/catalog integration + Docker smoke passed (**43 passed**, 1 deselected live full-IDE test).
+  - **Not validated (and not caught by the hosted gate):** Native `linux-arm64` runtime smoke (pin stays unverified on `linux-arm64`), interactive `gh auth login`, real cross-restart credential persistence, an authenticated GitHub API call, and full live all-components IDE container launch (`test_all_components_instantiation.py::test_all_supported_components_instantiate_live_capsule`).
+  - **External/local state:** Temporary review worktree `/home/devcapsule/worktrees/component-catalog-review` and local `ws-component-catalog/gh-review` removed (`origin/ws-component-catalog/gh-review` retained at `8d1dab11`); verified amd64 archive cached under `/opt/devcapsule-gate/gh-cache`; PyCharm edits to `.idea/modules.xml` and `.idea/project.iml` remain uncommitted and outside Git.
 
 - `gcloud` `595.0.0` (`ws-component-catalog/gcloud`, 2026-12-14):
   - **Live Docker smoke (`linux-amd64`):** `tests/integration/test_gcloud_component.py::test_gcloud_materializes_offline_and_runs_isolated_as_non_root` built the contribution stage offline (`network=none`) on the pinned `recipe-11` base, verified `Google Cloud SDK 595.0.0`, ran as `uid/gid 1000:1000`, verified `gcloud config set project` wrote to `CLOUDSDK_CONFIG` without creating `~/.config/gcloud`, and removed `/opt/gcloud/.build` and scratch image.
@@ -463,6 +476,12 @@ No release or website publishing.
 
 ## Open Threads
 
+- **Unimplemented proposals from the 2026-12-14 `gh` Pair Review (`ws-component-catalog/gh-review`, `8d1dab11`):**
+  1. Apply the same strict URL parser (`gh_release.py` pattern) and non-`grep` version/archive verification to sibling components (`gcloud`, `graphviz`) in a separate review.
+  2. Move discovery network-reader construction to command/publisher entry layers (shared discovery channel interface limitation under *Host Inputs*).
+  3. Collect native `linux-arm64` runtime smoke evidence, real cross-restart `gh auth login` persistence, and authenticated GitHub API smoke evidence.
+- **Review worktree cleanup:** Removed temporary review worktree `/home/devcapsule/worktrees/component-catalog-review` and local branch `ws-component-catalog/gh-review` after merging `8d1dab11` into `ws-component-catalog/gh` (`83766899`).
+
 The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [release run record](../../releases/v0.3.1/test-runs.json) contains the full integration result. Release merge, candidate-revision validation and RC4 publication remain outstanding. The original component-catalog checkout’s local edits were outside this fix.
 
 - The amd64 graphical smoke covers separate shell tabs, working directory
@@ -518,6 +537,8 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
 
 ## Workstream Document Index
 
+- [GitHub CLI (`gh`) component design and validation note](../../implementation-notes/devcapsule/2026-12-14-gh-component.md) — `gh` `2.107.0` slice (`ws-component-catalog/gh`)
+- [GitHub CLI (`gh`) Pair Review brief](evidence/2026-12-14-gh-component/review-brief.md) and [assessment](evidence/2026-12-14-gh-component/assessment.md) — Codex GPT-6.2 Astra Pair Review (`ws-component-catalog/gh-review`, `8d1dab11`)
 - [Commit-pinned implementation and test correctness](../../implementation-notes/devcapsule/2026-10-06-configuration-correctness.md) — owner-requested review
 - [Persistent selection versus execution projection](../../implementation-notes/devcapsule/2026-10-08-configuration-composition-correctness.md) — fix argument, commit-pinned
 - [Optional omission loses local version pin](../../bugs/devcapsule/2026-10-06-optional-omission-loses-local-version-pin.md) — closed 2026-10-08 on the merge of #171 and #170

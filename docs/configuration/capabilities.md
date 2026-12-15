@@ -123,6 +123,39 @@ Linux `amd64` has verified offline materialization and runtime smoke coverage;
 Linux `arm64` carries a checksum-pinned archive and requires `--unverified`
 until native `arm64` smoke runs.
 
+### GitHub CLI (`github-cli` / `gh`)
+
+Add GitHub CLI to a single checkout, or share it through the project manifest:
+
+```sh
+devcapsule project config add github-cli
+# Or share with the project:
+devcapsule project config add github-cli --offered --because "pull-request tooling is optional"
+```
+
+Both `github-cli` and `gh` resolve to the `gh` component. On the next
+`project run`, DevCapsule verifies the pinned MIT-licensed release tarball,
+unpacks it offline into `/opt/gh` (keeping `/opt/gh/LICENSE` beside
+`/opt/gh/bin/gh`), puts `/opt/gh/bin` on `PATH`, and disables automatic update
+notifications (`GH_NO_UPDATE_NOTIFIER=1`).
+
+Host `~/.config/gh` is never mounted by default. Inside the capsule,
+`GH_CONFIG_DIR` points to a checkout-scoped, mode `0700` persistent state slot
+at `/home/devcapsule/.gh`. Settings and file-backed tokens persist across
+`stop` and `start`. The `gh auth login` command prefers a system credential
+store. If that store is unavailable, `gh` saves the token in a plain text file
+in the config directory.
+To supply a personal access token from the host environment instead, bind the
+optional secret input:
+
+```sh
+devcapsule project config bind gh/token host-environment:GH_TOKEN
+```
+
+Linux `amd64` has verified offline materialization, isolated config, and
+`GH_TOKEN` resolution smoke coverage; Linux `arm64` carries a checksum-pinned
+archive and requires `--unverified` until native `arm64` smoke runs.
+
 ### Other capability edits
 
 ```sh
