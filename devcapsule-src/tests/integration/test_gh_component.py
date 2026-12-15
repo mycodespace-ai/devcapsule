@@ -28,7 +28,7 @@ from devcapsule.images.build import (
     ImageBuildSpec,
     render_build_context,
 )
-from devcapsule.materialization import ArtifactSpec, acquire_artifact
+from devcapsule.materialization import ArtifactSpec, acquire_artifact, cache_root
 from devcapsule.platforms import Platform
 from devcapsule.resolution_matrix import MATRICES, ResolutionError
 
@@ -142,8 +142,7 @@ def test_gh_materializes_offline_and_runs_isolated_as_non_root() -> None:
     recipe = GH.build_recipe(declaration.version, platform.value)
     assert recipe is not None
 
-    cache_dir = Path(os.environ.get("DEVCAPSULE_GH_CACHE", "/opt/devcapsule-gate/gh-cache"))
-    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir = Path(os.environ.get("DEVCAPSULE_GH_CACHE") or cache_root())
     acquired = acquire_artifact(
         ArtifactSpec(declaration.version, declaration.url, declaration.sha256, variant="gh"),
         cache_dir,

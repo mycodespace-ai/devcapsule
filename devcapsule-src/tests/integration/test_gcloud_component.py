@@ -21,7 +21,7 @@ from devcapsule.images.build import (
     FileGroupComponent,
     ImageBuildSpec,
 )
-from devcapsule.materialization import ArtifactSpec, acquire_artifact
+from devcapsule.materialization import ArtifactSpec, acquire_artifact, cache_root
 from devcapsule.platforms import Platform
 from devcapsule.resolution_matrix import MATRICES
 
@@ -103,8 +103,7 @@ def test_gcloud_materializes_offline_and_runs_isolated_as_non_root(tmp_path: Pat
     recipe = GCLOUD.build_recipe(declaration.version, platform.value)
     assert recipe is not None
 
-    cache_dir = Path(os.environ.get("DEVCAPSULE_GCLOUD_CACHE", "/opt/devcapsule-gate/gcloud-cache"))
-    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir = Path(os.environ.get("DEVCAPSULE_GCLOUD_CACHE") or cache_root())
     acquired = acquire_artifact(
         ArtifactSpec(declaration.version, declaration.url, declaration.sha256, variant="gcloud"),
         cache_dir,

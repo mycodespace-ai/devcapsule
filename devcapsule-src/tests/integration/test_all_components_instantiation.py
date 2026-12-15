@@ -264,7 +264,9 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
             console_url = wait_for_console_url(session.launcher, session.launcher_log)
             assert desktop_page_answers(console_url) == 200, console_url
 
-            user_spec = f"{os.getuid()}:{os.getgid()}"
+            # Inherit the user the launcher gave Docker. On a rootless daemon
+            # docker exec runs outside the session's nested user namespace.
+            # Forcing the host IDs here loses access to private state mounts.
             probes = {
                 "codex": ("codex", "--version"),
                 "claude-code": ("claude", "--version"),
@@ -282,7 +284,7 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
             }
             outputs: dict[str, str] = {}
             for name, probe_cmd in probes.items():
-                result = command("docker", "exec", "--user", user_spec, session.container, *probe_cmd)
+                result = command("docker", "exec", session.container, *probe_cmd)
                 outputs[name] = (result.stdout + result.stderr).strip()
 
             assert latest_pins["codex"]["version"] in outputs["codex"]
