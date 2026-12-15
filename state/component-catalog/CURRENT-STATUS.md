@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active 2026-12-14; PR #110 (`gcloud` `595.0.0`, matrix `embedded-38`) merged into `release-0.3.1` at `bfdcee12`; implemented `gh` (GitHub CLI `2.107.0`, capability `github-cli`, matrix `embedded-39`) on `ws-component-catalog/gh` off `origin/release-0.3.1` (`bfdcee12`) with Codex GPT-6.2 Astra Pair Review (`ws-component-catalog/gh-review`, accepted at `8d1dab11`, merged at `83766899`) and post-merge offline Docker smoke on `linux-amd64`; ready for PR into `release-0.3.1`; IDE localization queued for the first release after 0.3.1
+State: paused 2026-12-15; PR #110 (`gcloud` `595.0.0`, matrix `embedded-38`, `bfdcee12`) and PR #115 (`gh` `2.107.0`, matrix `embedded-39`, `6b2a8ffa`) merged into `release-0.3.1`; Java Temurin 17 intake forwarded to `project-management` at owner direction; IDE localization queued for the first release after `0.3.1`
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-component-catalog/gh` from `origin/release-0.3.1` (`bfdcee12`). Previous `ws-component-catalog/gcloud` integrated through PR #110 (`bfdcee12`), `ws-component-catalog/version-upgrades` through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
+Branch association: `ws-component-catalog/post-0-3-1` from `origin/release-0.3.1` (`1fdd76ce`). Previous `ws-component-catalog/gh` integrated through PR #115 (`6b2a8ffa`), `ws-component-catalog/gcloud` through PR #110 (`bfdcee12`), `ws-component-catalog/version-upgrades` through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
 
 Integration target: `release-0.3.1`
 
@@ -34,6 +34,11 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+- 2026-12-15. Paused `component-catalog` at owner direction after both `0.3.1` component PRs merged into `origin/release-0.3.1`:
+  - **Integrated deliverables:** PR #110 (`gcloud` `595.0.0`, `embedded-38`, merged at `bfdcee12`) and PR #115 (`gh` `2.107.0`, `embedded-39`, merged at `6b2a8ffa`).
+  - **Intake forwarded:** Started `ws-component-catalog/post-0-3-1` from `origin/release-0.3.1` (`1fdd76ce`), took `2026-12-14-wrapped-projects-java-component.md` and `2026-12-14-wrapped-projects-java-docs.md` (`55472c98`), and forwarded both to `project-management` via `2026-12-15-component-catalog-java-temurin-declined.md` (`468788d7512f`) because the owner stated there will not be a great need for Java Temurin. `project-management` owns closing or re-scoping `engineering-docs/work-orders/2026-12-14-java-component.md` and reconciling `0.3.1` acceptance expectations with `wrapped-projects` and `maintenance`.
+  - **Records only:** No PR opened for pause records alone (`WORKFLOW.md` topic 8.6); state and decision log published live to `coordination` and branch pushed to `origin`.
 
 - 2026-12-14. PR #110 (`gcloud` `595.0.0`, matrix `embedded-38`) merged into `release-0.3.1` at `bfdcee12`. Implemented `gh` (GitHub CLI `2.107.0`, MIT) as capability `github-cli` (alias `gh`) on `ws-component-catalog/gh` forked from `origin/release-0.3.1` (`bfdcee12`), advancing the embedded matrix to `embedded-39` (`5f9db740`), followed by a branch-based Pair Review with Codex GPT-6.2 Astra (`ws-component-catalog/gh-review`, `8d1dab11`, accepted without a round and merged at `83766899`):
   - **Artifacts and materialization:** Pinned official GitHub Releases tarballs for `linux-amd64` (`3ff57ee1…`) and `linux-arm64` (`2aa49071…`) verified against `gh_2.107.0_checksums.txt` in `devcapsule/components/gh_pin.py`, with shared strict URL/authority/port/version validation in `devcapsule/components/gh_release.py`. Added `GhComponent` (`devcapsule/components/gh.py`) with offline Python archive extraction (`gh-archive-v1`, rejecting symlinks/traversal/`.build`, normalizing modes `0o755`/`0o644`, verifying non-empty `/opt/gh/LICENSE` and exact first-line `gh version 2.107.0 ` banner with exit code 0), exporting `/opt/gh`, adding `/opt/gh/bin` to `PATH`, and setting `GH_NO_UPDATE_NOTIFIER=1`.
@@ -315,9 +320,9 @@ No release or website publishing.
 
 ## Planned Next Step
 
-1. Owner reviews and merges `ws-component-catalog/gh` into `release-0.3.1` (PR for `gh` `2.107.0`, capability `github-cli`, matrix `embedded-39`).
-2. First release after `0.3.1`: localize selectable IDE additions (`2026-12-13-project-management-localize-ide-additions.md`, using Xfce Terminal PR #62 to remove duplicated lists and wiring).
-3. Optional follow-ups from the `gh` Pair Review and earlier rollback, pin recovery, and proposal-export questions remain in Open Threads.
+1. First release after `0.3.1`: localize selectable IDE additions (`2026-12-13-project-management-localize-ide-additions.md`, using Xfce Terminal PR #62 to remove duplicated lists and wiring).
+2. Optional follow-up slice: port the `gh_release.py` strict URL parser and Python offline archive-installer hardening to sibling components (`gcloud`, `graphviz`), and collect native `linux-arm64` smoke evidence when an arm64 host is available.
+3. Reconcile remaining open threads (rollback, pin recovery, proposal export) when resuming after `0.3.1`.
 
 ## Validation And External State
 
@@ -476,11 +481,13 @@ No release or website publishing.
 
 ## Open Threads
 
-- **Unimplemented proposals from the 2026-12-14 `gh` Pair Review (`ws-component-catalog/gh-review`, `8d1dab11`):**
-  1. Apply the same strict URL parser (`gh_release.py` pattern) and non-`grep` version/archive verification to sibling components (`gcloud`, `graphviz`) in a separate review.
-  2. Move discovery network-reader construction to command/publisher entry layers (shared discovery channel interface limitation under *Host Inputs*).
-  3. Collect native `linux-arm64` runtime smoke evidence, real cross-restart `gh auth login` persistence, and authenticated GitHub API smoke evidence.
-- **Review worktree cleanup:** Removed temporary review worktree `/home/devcapsule/worktrees/component-catalog-review` and local branch `ws-component-catalog/gh-review` after merging `8d1dab11` into `ws-component-catalog/gh` (`83766899`).
+- **Awaiting the human / `project-management`:** Whether `engineering-docs/work-orders/2026-12-14-java-component.md` (Temurin JDK 17) is dropped or deferred after the owner's 2026-12-15 pause direction; turns on whether `wrapped-projects` and `maintenance` still expect a Java component for `0.3.1` candidate acceptance (forwarded via `2026-12-15-component-catalog-java-temurin-declined.md`).
+- **Weighed and unresolved:**
+  1. Porting the `gh_release.py` strict URL parser and non-`grep` offline Python archive installer to sibling components (`gcloud`, `graphviz`) in a separate slice.
+  2. Moving discovery network-reader construction to command/publisher entry layers (shared discovery channel interface limitation under *Host Inputs*).
+  3. Collecting native `linux-arm64` smoke evidence for `gcloud`, `gh`, and `xfce4-terminal`, plus interactive `gh auth login` cross-restart persistence and authenticated GitHub API smoke.
+  4. Earlier configuration choices (`versions rollback` composition retention, corrupt local pins recovery, `versions proposal` effective-lock export).
+- **Deliberately not preserved:** Temporary review worktree `/home/devcapsule/worktrees/component-catalog-review` and local branch `ws-component-catalog/gh-review` were removed after merging `8d1dab11` (`origin/ws-component-catalog/gh-review` remains); no containers are running. Local checkout still holds `devcapsule-src/.venv`, verified download caches under `/opt/devcapsule-gate/{gcloud-cache,gh-cache}`, and uncommitted PyCharm edits to `.idea/modules.xml` and `.idea/project.iml` (outside Git).
 
 The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [release run record](../../releases/v0.3.1/test-runs.json) contains the full integration result. Release merge, candidate-revision validation and RC4 publication remain outstanding. The original component-catalog checkout’s local edits were outside this fix.
 
