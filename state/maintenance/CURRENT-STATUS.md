@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-14. Awaiting owner review of the fix for locked Ubuntu downloads on `ws-maintenance/ubuntu-snapshot` for `release-0.3.1` from bfdcee12. RC8 is published. The owner merges release PRs.
+State: active 2026-12-15 on `release-0.3.1`. RC9 integration passed at `7093544f`. Awaiting the owner merge of `4PR-13-release-0.3.1` into `main` before tagging.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -14,10 +14,24 @@ Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix
 
 
 
-Branch association: `ws-maintenance/ubuntu-snapshot` for the download fix on `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`ws-maintenance/launcher-base-contract` merged in #108, reviewed in #109. `4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`ws-maintenance/launcher-base-contract` merged in #108, reviewed in #109. `4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC9 preflight — 2026-12-15
+
+The owner requested RC9 after #111 merged at `7ea85c2c`. The [release overview](../../releases/v0.3.1/README.md)
+and [test runs](../../releases/v0.3.1/test-runs.json) record the initial
+failures, test corrections and successful live Docker integration on
+`7093544f8715db090d741b8a59c298eac953a21b`. Main at `57b127ee` has the development version stamp.
+Keep release history separate under topic 11.2. Propagate via the disposable
+branch at the release evidence commit. Tag the tested revision, not the
+later evidence commit. The website link still points to `eb253238`.
+
+The #111 grammar reproduction now has one environment reading per verb.
+The [record](../../bugs/devcapsule/2026-12-14-cli-grammar-overlapping-derivations.md)
+is closed. The separate original checkout and its local files remain untouched.
 
 ## Locked Ubuntu packages — 2026-12-14
 
@@ -5612,9 +5626,9 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Owner review of `ws-maintenance/ubuntu-snapshot`, then verify cold Eclipse acquisition on the next downloaded candidate with the existing lock. Keep the release branch separate from main under topic 11.2. The workflow difference is the development version stamp.
+After the owner merges `4PR-13-release-0.3.1`, fetch main and verify it contains the release evidence and source `7093544f`. Validate the release protocol. Publish `v0.3.1-rc9` at `7093544f8715db090d741b8a59c298eac953a21b` and verify the downloaded assets.
 
-Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) from RC8. Verify the nested-user fix in a fresh session on the next downloaded candidate. Earlier plans below are historical.
+Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) on the downloaded candidate. Verify cold Eclipse acquisition and nested-user behavior in a fresh rootless session. Earlier plans below are historical.
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits
@@ -6472,6 +6486,11 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 15, RC9. The host-side project configuration refresh blocks final
+publication. The selectable Java component remains assigned to component-catalog.
+The separate host VS Code PR #65 remains outside this candidate. Temporary
+test files and private launcher logs stay local.
 
 December 14, Ubuntu archives. The owner wants a redesign for the release
 after 0.3.1. Project management received the work order
