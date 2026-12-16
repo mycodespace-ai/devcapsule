@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-15. RC9 preflight passed at `7093544f`. RC8 remains the latest published candidate. Final acceptance is open.
+Updated 2026-12-16. RC9 is tagged at `7093544f`. Publication awaits a retry. RC8 remains the latest published candidate.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -45,6 +45,15 @@ The [nested-user fix](../../bugs/devcapsule/2026-12-09-nested-user-variable-stay
 needs a fresh rootless session on the next candidate. Check the user IDs,
 the child environment and the local build without overrides.
 
+## RC9 publication attempt 1 — 2026-12-16
+
+[Run 49759511955, attempt 1](https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955/attempts/1)
+verified the tag, source tests and type checks. During packaging, Science
+exhausted its download retries with `httpx.ReadTimeout` while building
+the Linux x86-64 executable for CPython 3.12.14. Packaging integration
+did not start and no assets were staged. The recovery procedure for
+unchanged inputs calls for rerunning the failed job on the existing tag.
+
 ## RC9 preflight — 2026-12-15
 
 The release includes [#108](https://github.com/mycodespace-ai/devcapsule/pull/108)
@@ -63,9 +72,9 @@ The standalone CLI tests default to the checked artifact cache. The changes
 leave the capsule's private state permissions intact. The website submodule
 is clean at `eb253238` locally and on GitHub.
 
-Propagate the release through `4PR-13-release-0.3.1` before tagging
-`v0.3.1-rc9` at the tested revision. Verify the downloaded executable and
-the two pending fixes before deciding acceptance.
+[PR #117](https://github.com/mycodespace-ai/devcapsule/pull/117) merged at
+`3fc33541`. This brought the tested revision and integration record onto
+main. The annotated tag `v0.3.1-rc9` points to `7093544f`.
 
 ## RC8 published — 2026-12-13
 

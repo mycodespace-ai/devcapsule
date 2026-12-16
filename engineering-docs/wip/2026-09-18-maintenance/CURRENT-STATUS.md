@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-15 on `release-0.3.1`. RC9 integration passed at `7093544f`. Awaiting the owner merge of `4PR-13-release-0.3.1` into `main` before tagging.
+State: blocked 2026-12-16 on `release-0.3.1`. RC9 tagged at `7093544f`. The first GitHub build timed out fetching a dependency. Awaiting an owner rerun or authority to retry.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,21 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC9 publication attempt 1 — 2026-12-16
+
+The owner merged [#117](https://github.com/mycodespace-ai/devcapsule/pull/117)
+at `3fc33541`. Verified ancestry of the source and Docker record on main.
+The workflow version on main remains `0.3.2.dev0`. Under topic 11 the
+release branch stays separate. The release gate passed without an exception.
+The annotated `v0.3.1-rc9` tag points to
+`7093544f8715db090d741b8a59c298eac953a21b`.
+
+[Run 49759511955, attempt 1](https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955/attempts/1)
+passed source validation then failed before staging any assets. See the
+[release overview](../../releases/v0.3.1/README.md) for the download timeout.
+The local build wrapped three Java checkouts with Eclipse and preserved
+their pins and uncommitted edits. The downloaded PEX still needs verification.
 
 ## RC9 preflight — 2026-12-15
 
@@ -5626,7 +5641,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After the owner merges `4PR-13-release-0.3.1`, fetch main and verify it contains the release evidence and source `7093544f`. Validate the release protocol. Publish `v0.3.1-rc9` at `7093544f8715db090d741b8a59c298eac953a21b` and verify the downloaded assets.
+Check the [publication run](https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955) for a retry. Use the existing tag with unchanged inputs. Once publication succeeds, verify all three assets, executable identity and three-source wrap.
 
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) on the downloaded candidate. Verify cold Eclipse acquisition and nested-user behavior in a fresh rootless session. Earlier plans below are historical.
 
@@ -6486,6 +6501,10 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 16, RC9. Asked the owner to rerun the failed GitHub Actions job
+or authorize the agent to do so under the release guide. The local smoke
+fixture was removed. The original checkout remains untouched.
 
 December 15, RC9. The host-side project configuration refresh blocks final
 publication. The selectable Java component remains assigned to component-catalog.
