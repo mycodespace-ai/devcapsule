@@ -6,7 +6,7 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
-RC9 preparation at `7093544f` includes the following changes.
+[v0.3.1-rc9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9) was published on 2026-12-16 at `7093544f` with these changes.
 
 - `project wrap` accepts several existing checkouts and remote URLs together.
   A browser authorization can carry its own `--justify` argument. A Git failure

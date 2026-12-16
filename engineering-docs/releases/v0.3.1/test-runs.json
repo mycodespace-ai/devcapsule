@@ -243,6 +243,18 @@
       "date": "2026-12-15",
       "result": "passed: 749 passed, 10 skipped in 247.86s",
       "evidence": "RC9 preflight after correcting test identity and cache selection. The live test launched Xfce Terminal, verified the desktop and web console, probed installed tools including gcloud and gh, and ran Chromium through Playwright. The separate offline gh and gcloud tests ran as UID 1000. No launcher, image or lock changes in the correction."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "7093544f8715db090d741b8a59c298eac953a21b",
+      "candidate-tag": "v0.3.1-rc9",
+      "candidate-sha256": "af13bd18854d24149e758b1b5396312659dde6ab489d0197f2031d15d0cf8e6c",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the release PEX on GitHub, followed by local checks of the downloaded PEX, help and project wrap with three Git checkouts",
+      "environment": "GitHub Actions Linux x86-64, run 49759511955. Linux x86-64 maintenance capsule with an isolated home and temporary Git repositories for the wrap check.",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-16",
+      "result": "passed: 737 passed, 19 skipped, 3 deselected in 296.22s (hosted). Download verification and three-source wrap passed locally.",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955/attempts/2. Verified the checksum, release manifest including frozen inputs, version and source identity. Checked top-level, project run, pycharm build and project wrap help. With java and Eclipse, the wrapper preserved three Git pins and local edits, applied host-x11 and host-browser and kept the justification with the browser. No IDE launched in this check."
     }
   ]
 }
