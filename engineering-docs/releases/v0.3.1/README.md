@@ -29,7 +29,7 @@ done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 | `project config` grammar as data | Owner direction of December 8. Slices 1, 2 ([PR #92](https://github.com/mycodespace-ai/devcapsule/pull/92), `3329b410`, reviewed in #93 and #95) and 3 ([PR #96](https://github.com/mycodespace-ai/devcapsule/pull/96), `8c4b295c`, reviewed in #97) are merged in `release-0.3.1` and propagated to `main` in #99. The owner's ruling remains open on the listed behavior changes (refusing repeated options, `authorize ACCESS none --recommended`, one-row-per-use advanced help, and `--unverified` after `require|offer|drop env`). |
 | `workflow brief` on a release branch | Filed December 5 and targeted at 0.3.1 by the owner; `workflow-improvements` owns it and has not rated it. |
 | Release-dependent test fixtures | Confirmed minor. The owner can keep this in the cycle or retarget it. It does not gate the candidate. |
-| Component acceptance | Check freshness before final acceptance. The ARM pins still lack a test environment and the previous Antigravity hold needs a recorded resolution. The RC9 source includes gcloud and gh in `embedded-39`. The [selectable Java provider](../../work-orders/2026-12-14-java-component.md) is still pending. Testing the base JDK does not verify provider selection. |
+| Component acceptance | Check freshness before final acceptance. The development checkout review below covers the previous Antigravity hold. ARM validation and the remaining component decisions are open. The RC9 source includes gcloud and gh in `embedded-39`. The [selectable Java provider](../../work-orders/2026-12-14-java-component.md) is still pending. Testing the base JDK does not verify provider selection. |
 | Documentation and publication | Write `notes.md` with the rendered E2E section, promote the documented version and `docs-0.3.1`, validate documentation, obtain final acceptance, publish/verify final assets, and perform the website candidate/production handoff. |
 
 On December 14 the owner moved [local Nox build optimization](bugs.md#moved-to-the-first-release-after-031)
@@ -44,6 +44,52 @@ retired. Two issues are confirmed and three fixes await verification, including 
 The [nested-user fix](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
 needs a fresh rootless session on downloaded RC9. Check the user IDs,
 the child environment and the local build without overrides.
+
+## Development checkout refresh under review — 2026-12-16
+
+The proposed Linux amd64 catalog `embedded-40` keeps existing pins available.
+The shared lock changes three agent pins. PyCharm is a personal selection.
+The base, shared capabilities, acquisition decisions and ARM versions stay
+as they were. RC9 remains published with its original catalog.
+
+| Component and stable source checked December 16 | Previous | Candidate | Disposition |
+|---|---|---|---|
+| [Codex](https://registry.npmjs.org/@openai%2Fcodex) | 0.172.0 | 0.178.0 | Both npm tarballs verified against registry integrity. Proposed for the shared lock. |
+| [Claude Code](https://downloads.claude.ai/claude-code-releases/latest) | 2.1.332 | 2.1.348 | Verified the Linux binary against Anthropic's manifest. Proposed for the shared lock. |
+| [Antigravity CLI](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | 1.5.20 | 1.5.32 | Verified Google's SHA-512. Proposed for the shared lock. The old 1.5.3 fixture hold was overtaken by PR #79. The refusal checks now use the captured lock. |
+| [PyCharm](https://data.services.jetbrains.com/products/releases?code=PY&latest=true&type=release) | 2026.3.0.2 | 2026.3.1 | Verified JetBrains' archive checksum. Proposed for new IDE selections. |
+| [GitHub CLI](https://github.com/cli/cli/releases/latest) | 2.107.0 | 2.107.0 | Current. Keep the optional provider. |
+
+Two runs of the candidate PEX in an isolated checkout reached the PyCharm
+2026.3.1 agreement window and HTTP 200 on the contained desktop. The three
+agent CLIs and gh reported the expected versions and handled help commands.
+Checked the initial agent settings and four state markers across containers.
+An immediate forced stop left a PyCharm profile lock. After confirming the
+container was gone, the test moved the stale lock aside. Closing the
+agreement window instead allowed the next launch without manual cleanup.
+The owner still needs to exercise the editor and signed-in tools with
+existing state. These checks make no claim about model access.
+
+The other component feeds were checked on the same date. VSCodium
+`1.143.17232` and Xfce Terminal `1.1.3` have no newer channel candidate.
+PostgreSQL client 16 follows the base's supported major. The remaining
+updates need separate validation before the release decision. They are
+outside this checkout's setup and remain open for the all-component review.
+
+| Remaining component | Current | Candidate |
+|---|---|---|
+| VS Code | 1.148.0 | 1.151.0 |
+| IntelliJ IDEA | 2026.3.0.1 | 2026.3.1 |
+| Rider | 2026.3.0.2 | 2026.3.1 |
+| Eclipse | 2026-09-R | 2026-12-R |
+| Playwright | 1.65.2 | 1.66.0 |
+| .NET SDK | 11.0.100 | 11.0.101 |
+| Google Cloud CLI | 595.0.0 | 596.0.0 |
+| Graphviz | 16.1.2 | 16.1.3 |
+
+Recheck feeds at acceptance and record a follow-up bug for any update
+deferred to the next release. Keep this change in draft until the owner
+has used it in the development checkout.
 
 ## RC9 published — 2026-12-16
 
