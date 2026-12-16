@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-16 on `ws-maintenance/rc9-project-setup` for `release-0.3.1`. RC9 refreshed the project and offers GitHub CLI. Awaiting review and launch verification.
+State: active 2026-12-16 on `ws-maintenance/rc9-project-setup` for `release-0.3.1`. RC9 refreshed the project and offers GitHub CLI. Clean terminal launch passed. Awaiting review and host validation.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -32,6 +32,11 @@ As with #70 and #116, the review branch starts at the release tip
 `dee3161e` and targets `release-0.3.1`. Keep main's development version
 off the release under topic 11. The project's offered capability permits
 older launchers to omit gh. No GitHub permissions or credentials changed.
+
+The downloaded PEX launched the clean review branch at `be9f9921` with
+Xfce Terminal. GitHub CLI 2.107.0 was on PATH without a checkout override.
+Its private state was in `/home/devcapsule/.gh` with mode 0700. See the bug
+record for the scoped host decisions and local gate results.
 
 ## RC9 published — 2026-12-16
 
@@ -6529,7 +6534,7 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-December 16, project setup. The clean launch and host validation remain
+December 16, project setup. The clean launch passed. Host validation remains
 open. GitHub CLI is offered by default. Its checkout-specific credentials
 remain a developer choice. The running session still uses its older launcher.
 The separate Eclipse check must retain the original project lock.

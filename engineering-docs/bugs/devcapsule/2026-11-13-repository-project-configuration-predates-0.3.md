@@ -173,9 +173,31 @@ resolved it. In an isolated home, both reported a valid contract and
 exit 3 for the same outstanding host and download decisions before and
 after the change. No access or credentials were granted.
 
-Keep this record open for a clean release checkout with the host's decisions,
-a real launch and the test results below. Check `/opt/gh/bin/gh --version`
-in that new capsule.
+### Clean checkout launch on December 16
+
+On clean review commit `be9f9921`, the downloaded RC9 PEX launched this
+project on rootless Docker with no extra capability flags. The run used
+a contained terminal to check the shared contract independently of a
+developer's IDE choice. The three host access decisions applied to this
+run only.
+
+```sh
+"$rc" project run --no-update-check --ide xfce4-terminal \
+  --authorize network host --authorize docker-daemon none \
+  --authorize development-sudo false
+```
+
+The desktop returned HTTP 200 and the Xfce Terminal window appeared.
+`command -v gh` returned `/opt/gh/bin/gh`, and `gh --version` reported
+2.107.0. `GH_CONFIG_DIR` was `/home/devcapsule/.gh` with mode 0700.
+The shipped `devcapsule0` identified itself as RC9. No login was attempted.
+The test capsule was stopped and removed. On the trial project, removing
+and restoring the offer changed only the checkout's selection.
+
+The local build on that commit passed with 4,193 passing tests, one expected
+failure, one unexpected pass and 511 web console passes. The host still
+needs to validate its own decisions on the merged release checkout. Check
+the hosted test result before closing.
 
 ## Verification target and close criteria
 
