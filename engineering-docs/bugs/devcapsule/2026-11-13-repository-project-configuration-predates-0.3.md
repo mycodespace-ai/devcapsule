@@ -1,5 +1,5 @@
 ---
-status: confirmed
+status: fixed
 severity: blocking
 target: 0.3.1
 owner: maintenance
@@ -9,7 +9,7 @@ requirements: []
 
 # This repository's own project configuration predates 0.3: the committed manifest and lock are not what the release writes
 
-## Symptom and expected behavior
+## Symptom and expected behavior on November 13
 
 The committed `.devcapsule/devcapsule.toml` is a schema-1 manifest and the
 committed `.devcapsule/devcapsule.linux-amd64.lock` was generated from the
@@ -121,6 +121,61 @@ candidate's launcher, `config check` there, then the commit of the two
 files. The manifest that results keeps the IDE as a recommendation and is
 without the comment on `runtime.devcapsule-command`, unless the owner
 decides otherwise first.
+
+## RC9 refresh on December 16
+
+On `ws-maintenance/rc9-project-setup`, the starting manifest was already
+schema 2 after #70. The committed lock used `embedded-33`. The running
+checkout had a local `embedded-37` lock. It was left alone. RC9 wrote
+the shared files directly in a separate release checkout. That checkout
+is outside the project mounted for the current session, so the launcher's
+read-only rule for its own project did not apply.
+
+The writer was the verified public PEX at
+`~/.cache/devcapsule-releases/v0.3.1-rc9/devcapsule.pex`.
+Its `version --json` returned
+
+```json
+{"build_mnemonic":"v0.3.1-rc9","schema_version":2,"source_repository":"https://github.com/mycodespace-ai/devcapsule","source_revision":"7093544f8715db090d741b8a59c298eac953a21b","source_url":"https://github.com/mycodespace-ai/devcapsule/commit/7093544f8715db090d741b8a59c298eac953a21b","version":"0.3.1rc9"}
+```
+
+The running capsule's `/usr/local/bin/devcapsule0 version --json` returned
+
+```json
+{"build_mnemonic":"v0.3.1-local-linux-x86_64","schema_version":2,"source_repository":"https://github.com/mycodespace-ai/devcapsule","source_revision":"unknown","source_url":"unknown","version":"0.3.1"}
+```
+
+First ran `project config check` with both executables and tried the
+following commands on a scratch copy. Then repeated them in the release
+checkout with a separate DevCapsule home. Here `rc` names the writer.
+
+```sh
+rc="$HOME/.cache/devcapsule-releases/v0.3.1-rc9/devcapsule.pex"
+reason='Use gh to review pull requests and check GitHub Actions runs.'
+"$rc" project config add github-cli --offered --because "$reason" --preview
+"$rc" project config add github-cli --offered --because "$reason"
+"$rc" project init --regenerate
+"$rc" project config check
+"$rc" project config show
+```
+
+The generated pair matched the previewed trial byte for byte. RC9 selects
+`gh 2.107.0` by default and allows a checkout to omit it. The matrix is
+`embedded-39`. The three agent versions match the owner's local lock.
+The base digest, required software, IDE recommendation, workflow version
+and host recommendations are unchanged.
+
+Both launchers accepted the existing and proposed contracts. In the
+running checkout, `project config check --manifest PATH --lock PATH` on
+the trial and written files exited 0 with each executable. The running
+launcher warned that it omits the unknown optional `github-cli`. RC9
+resolved it. In an isolated home, both reported a valid contract and
+exit 3 for the same outstanding host and download decisions before and
+after the change. No access or credentials were granted.
+
+Keep this record open for a clean release checkout with the host's decisions,
+a real launch and the test results below. Check `/opt/gh/bin/gh --version`
+in that new capsule.
 
 ## Verification target and close criteria
 

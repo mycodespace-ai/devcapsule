@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-16 on `release-0.3.1`. RC9 published at `7093544f`. Download and three-source wrap verified. Final acceptance is open.
+State: active 2026-12-16 on `ws-maintenance/rc9-project-setup` for `release-0.3.1`. RC9 refreshed the project and offers GitHub CLI. Awaiting review and launch verification.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,20 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## Repository setup with RC9 — 2026-12-16
+
+The owner asked to refresh the project and include GitHub CLI. RC9
+regenerated the release checkout directly. It shares the same project
+identity as the running capsule but has a separate path. The
+[bug record](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md)
+has the executable identities, commands and checks. The local edit in the
+original checkout remains untouched.
+
+As with #70 and #116, the review branch starts at the release tip
+`dee3161e` and targets `release-0.3.1`. Keep main's development version
+off the release under topic 11. The project's offered capability permits
+older launchers to omit gh. No GitHub permissions or credentials changed.
 
 ## RC9 published — 2026-12-16
 
@@ -5654,7 +5668,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Use the verified RC9 executable for acceptance. Keep the original lock for the cold Eclipse check and confirm that the launcher log is visible during acquisition.
+After owner review and merge, check the project with RC9 on a clean release checkout on the host. Launch it and verify `gh --version`. Record the local and hosted test results before closing the blocking issue.
 
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) on the downloaded candidate. Verify cold Eclipse acquisition and nested-user behavior in a fresh rootless session. Earlier plans below are historical.
 
@@ -6515,9 +6529,14 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
+December 16, project setup. The clean launch and host validation remain
+open. GitHub CLI is offered by default. Its checkout-specific credentials
+remain a developer choice. The running session still uses its older launcher.
+The separate Eclipse check must retain the original project lock.
+
 December 16, RC9. Publication and the three-checkout registration check
 are complete. Cold Eclipse acquisition and nested-user verification remain
-open. The host configuration refresh still blocks final publication.
+open. The checkout refresh needs launch verification before final publication.
 The disposable wrap fixture was removed. The original checkout was untouched.
 
 December 15, RC9. The host-side project configuration refresh blocks final
