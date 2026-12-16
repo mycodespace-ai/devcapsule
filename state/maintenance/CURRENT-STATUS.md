@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: blocked 2026-12-16 on `release-0.3.1`. RC9 tagged at `7093544f`. The first GitHub build timed out fetching a dependency. Awaiting an owner rerun or authority to retry.
+State: active 2026-12-16 on `release-0.3.1`. RC9 published at `7093544f`. Download and three-source wrap verified. Final acceptance is open.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,19 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC9 published — 2026-12-16
+
+The owner merged [#117](https://github.com/mycodespace-ai/devcapsule/pull/117) at `3fc33541`. Main contains the
+tested source and Docker record. Its workflow version remains `0.3.2.dev0`.
+Release branches stay separate under topic 11. The annotated [v0.3.1-rc9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9)
+tag points to `7093544f8715db090d741b8a59c298eac953a21b`.
+
+[Publication](https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955/attempts/2), checksum, manifest, version, help and three-checkout
+Eclipse wrap passed. The [release overview](../../releases/v0.3.1/README.md)
+and [test runs](../../releases/v0.3.1/test-runs.json) record the evidence.
+The downloaded PEX is in `~/.cache/devcapsule-releases/v0.3.1-rc9/`,
+SHA-256 `af13bd18854d24149e758b1b5396312659dde6ab489d0197f2031d15d0cf8e6c`.
 
 ## RC9 publication attempt 1 — 2026-12-16
 
@@ -5641,7 +5654,7 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Check the [publication run](https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955) for a retry. Use the existing tag with unchanged inputs. Once publication succeeds, verify all three assets, executable identity and three-source wrap.
+Use the verified RC9 executable for acceptance. Keep the original lock for the cold Eclipse check and confirm that the launcher log is visible during acquisition.
 
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) on the downloaded candidate. Verify cold Eclipse acquisition and nested-user behavior in a fresh rootless session. Earlier plans below are historical.
 
@@ -6502,9 +6515,10 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-December 16, RC9. Asked the owner to rerun the failed GitHub Actions job
-or authorize the agent to do so under the release guide. The local smoke
-fixture was removed. The original checkout remains untouched.
+December 16, RC9. Publication and the three-checkout registration check
+are complete. Cold Eclipse acquisition and nested-user verification remain
+open. The host configuration refresh still blocks final publication.
+The disposable wrap fixture was removed. The original checkout was untouched.
 
 December 15, RC9. The host-side project configuration refresh blocks final
 publication. The selectable Java component remains assigned to component-catalog.
