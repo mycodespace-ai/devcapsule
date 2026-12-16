@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused 2026-12-15; PR #110 (`gcloud` `595.0.0`, matrix `embedded-38`, `bfdcee12`) and PR #115 (`gh` `2.107.0`, matrix `embedded-39`, `6b2a8ffa`) merged into `release-0.3.1`; Java Temurin 17 intake forwarded to `project-management` at owner direction; IDE localization queued for the first release after `0.3.1`
+State: awaiting owner dogfood of the proposed Linux amd64 development checkout before merge into `release-0.3.1`.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-component-catalog/post-0-3-1` from `origin/release-0.3.1` (`1fdd76ce`). Previous `ws-component-catalog/gh` integrated through PR #115 (`6b2a8ffa`), `ws-component-catalog/gcloud` through PR #110 (`bfdcee12`), `ws-component-catalog/version-upgrades` through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
+Branch association: `ws-component-catalog/rc10-freshness` from `origin/release-0.3.1` (`71e249d1`), carrying the pause and intake records from `ws-component-catalog/post-0-3-1`. Previous `ws-component-catalog/gh` integrated through PR #115 (`6b2a8ffa`), `ws-component-catalog/gcloud` through PR #110 (`bfdcee12`), `ws-component-catalog/version-upgrades` through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
 
 Integration target: `release-0.3.1`
 
@@ -34,6 +34,14 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+- 2026-12-16. Owner requested a draft PR to test the latest development
+  setup locally before merging. See the [release review](../../releases/v0.3.1/README.md)
+  for sources and dispositions. The catalog keeps prior versions.
+  Regenerated the shared Linux amd64 lock and 12 golden locks. No change
+  to the shared manifest, ARM pins, checkout decisions or RC9 artifacts.
+  The branch follows the release tip. Bringing in main's next development
+  version would cross the stabilization boundary.
 
 - 2026-12-15. Paused `component-catalog` at owner direction after both `0.3.1` component PRs merged into `origin/release-0.3.1`:
   - **Integrated deliverables:** PR #110 (`gcloud` `595.0.0`, `embedded-38`, merged at `bfdcee12`) and PR #115 (`gh` `2.107.0`, `embedded-39`, merged at `6b2a8ffa`).
@@ -320,11 +328,32 @@ No release or website publishing.
 
 ## Planned Next Step
 
+Keep the PR in draft. Have the owner try the candidate in the development
+checkout and verify the actual Codex runtime, authenticated agent use,
+PyCharm editor and GitHub CLI. Only the owner decides when to merge.
+Review other catalog candidates separately before release acceptance.
+
 1. First release after `0.3.1`: localize selectable IDE additions (`2026-12-13-project-management-localize-ide-additions.md`, using Xfce Terminal PR #62 to remove duplicated lists and wiring).
 2. Optional follow-up slice: port the `gh_release.py` strict URL parser and Python offline archive-installer hardening to sibling components (`gcloud`, `graphviz`), and collect native `linux-arm64` smoke evidence when an arm64 host is available.
 3. Reconcile remaining open threads (rollback, pin recovery, proposal export) when resuming after `0.3.1`.
 
 ## Validation And External State
+
+- 2026-12-16. The writer was `devcapsule-src/dist/devcapsule-local.pex`
+  built from the changed catalog. Both it and `/usr/local/bin/devcapsule0`
+  report schema 2, version `0.3.1`, mnemonic `v0.3.1-local-linux-x86_64`,
+  source repository `https://github.com/mycodespace-ai/devcapsule`, unknown
+  source revision and URL. The third reader was the downloaded
+  `v0.3.1-rc9` PEX (`7093544f`).
+  - Before regeneration both older readers passed `project config check`
+    in the running checkout. In the clean clone they requested host decisions
+    (exit 3). The running launcher omits optional gh with a warning.
+  - Used `project init --regenerate` first in a fixture and then in the
+    clean clone with separate configuration homes. All three readers passed
+    `project config check --manifest PATH --lock PATH` on both pairs.
+    The written files matched the preview byte for byte.
+  - `nox -s build` passed. The focused integration run passed 88 tests covering project init, resolution, golden locks and live component instantiation. The release overview records the PyCharm first-run limit and restart evidence.
+  - Rehearsed the saved selection in an isolated configuration home. Following the project restored the three agents and gh. Selecting Xfce Terminal and then Python IDE refreshed PyCharm. All host and acquisition grants and the base reference survived. Only the base authorization lock digest changed.
 
 - `gh` `2.107.0` (`ws-component-catalog/gh`, post-merge `83766899`, 2026-12-14):
   - **Live Docker smoke (`linux-amd64`):** `tests/integration/test_gh_component.py::test_gh_materializes_offline_and_runs_isolated_as_non_root` built the revised Python offline archive installer (`gh-archive-v1`) on the pinned `recipe-11` base with `network=none`, ran as `uid/gid 1000:1000`, verified exact first-line `gh version 2.107.0 ` banner, `/opt/gh/LICENSE`, removal of `/opt/gh/.build`, isolated config writes under `GH_CONFIG_DIR` without creating `~/.config/gh`, unauthenticated `gh auth status` refusal, and `GH_TOKEN` resolution via `gh auth token`.
@@ -480,6 +509,11 @@ No release or website publishing.
   and the successful final-gate follow-up by mail. No unrelated fix was committed.
 
 ## Open Threads
+
+- 2026-12-16. Awaiting owner's local acceptance. An existing version set
+  takes precedence. Preview `project versions follow-project` before
+  `--apply`. A personal IDE lock survives. Do not overwrite it silently.
+  Keep Java and IDE localization on their existing tracks.
 
 - **Awaiting the human / `project-management`:** Whether `engineering-docs/work-orders/2026-12-14-java-component.md` (Temurin JDK 17) is dropped or deferred after the owner's 2026-12-15 pause direction; turns on whether `wrapped-projects` and `maintenance` still expect a Java component for `0.3.1` candidate acceptance (forwarded via `2026-12-15-component-catalog-java-temurin-declined.md`).
 - **Weighed and unresolved:**
