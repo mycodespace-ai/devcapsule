@@ -86,7 +86,7 @@ class ResolutionError(ProjectConfigurationError):
     """
 
 
-_MATRIX_VERSION = "embedded-39"
+_MATRIX_VERSION = "embedded-40"
 
 
 # --------------------------------------------------------------------------
@@ -1500,6 +1500,18 @@ _PYCHARM_2026_3_0_2 = _ComponentPin(
     },
 )
 
+_PYCHARM_2026_3_1 = _ComponentPin(
+    component_id="pycharm",
+    version="2026.3.1",
+    lock_table={
+        "version": "2026.3.1",
+        "variant": "professional",
+        "delivery-policy": "local-materialization",
+        "url": "https://download.jetbrains.com/python/pycharm-2026.3.1.tar.gz",
+        "sha256": "7f752e01cb46f2d62849379ba297b59254defd13ed092ba038e30696c10a6fc4",
+    },
+)
+
 _INTELLIJ_2026_3_0_1 = _ComponentPin(
     component_id="intellij", version="2026.3.0.1",
     lock_table={
@@ -1554,6 +1566,26 @@ _CODEX_0_172_0 = _ComponentPin(
     },
 )
 
+_CODEX_0_178_0 = _ComponentPin(
+    component_id="codex",
+    version="0.178.0",
+    lock_table={
+        "version": "0.178.0",
+        "delivery-policy": "local-materialization",
+        "license": "Apache-2.0",
+        "npm-package": "@openai/codex",
+        "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.178.0.tgz",
+        "sha256": "a3952714d5b1f9319630c287956e07aff3d64060500f6468735b7d986dbacd31",
+        "artifacts": {
+            "linux-amd64": {
+                "npm-package": "@openai/codex-linux-x64",
+                "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.178.0-linux-x64.tgz",
+                "sha256": "8e5bdc15a331b143e1c35863af855f29c1d420d97d5548906aa412a0ba3058ef"
+            }
+        }
+    },
+)
+
 _CLAUDE_CODE_2_1_332 = _ComponentPin(
     component_id="claude-code",
     version="2.1.332",
@@ -1568,6 +1600,25 @@ _CLAUDE_CODE_2_1_332 = _ComponentPin(
             "linux-amd64": {
                 "url": "https://downloads.claude.ai/claude-code-releases/2.1.332/linux-x64/claude",
                 "sha256": "a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026"
+            }
+        }
+    },
+)
+
+_CLAUDE_CODE_2_1_348 = _ComponentPin(
+    component_id="claude-code",
+    version="2.1.348",
+    lock_table={
+        "version": "2.1.348",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": "claude-code-download",
+        "license": "Proprietary",
+        "terms-url": "https://www.anthropic.com/legal/commercial-terms",
+        "distribution": "user-acquired-not-redistributed",
+        "artifacts": {
+            "linux-amd64": {
+                "url": "https://downloads.claude.ai/claude-code-releases/2.1.348/linux-x64/claude",
+                "sha256": "4b9d91c439fe61367d06c797a894a59838b82b8b381425660361cf04cfcc5257"
             }
         }
     },
@@ -1615,12 +1666,38 @@ _ANTIGRAVITY_CLI_1_5_20 = _ComponentPin(
     },
 )
 
+_ANTIGRAVITY_CLI_1_5_32 = _ComponentPin(
+    component_id="antigravity-cli",
+    version="1.5.32",
+    lock_table={
+        "version": "1.5.32",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": "antigravity-download",
+        "license": "Proprietary",
+        "terms-url": "https://antigravity.google/terms/",
+        "distribution": "user-acquired-not-redistributed",
+        "artifacts": {
+            "linux-amd64": {
+                "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.32-6473668667244544/linux-x64/cli_linux_x64.tar.gz",
+                "sha256": "e27ebe5049e0dd31d5d7340ac02375e15cacc892e879050343ad2446ffb35a5b",
+                "archive-member": "antigravity",
+                "upstream-sha512": "f6ad9a71eaedf44327e9923336b5997566d2c42a960871b7dc900b38fd6a8087b37f5d2a69d155ef885292c76de655cd70d0c4c29c9e0f5592bb7f6895125545"
+            }
+        }
+    },
+)
+
 _LINUX_AMD64_MATRIX = ResolutionMatrix(
     platform=Platform.LINUX_AMD64,
     matrix_version=_MATRIX_VERSION,
     bases=(_V0_2_8_BASE, _V0_2_10_BASE, _V0_2_12_BASE, _V0_3_0_RC6_BASE, _V0_3_0_COOKIE_FIX_BASE),
     components={
-        "pycharm": (_PYCHARM_2026_2_0_1, _PYCHARM_2026_2_4, _PYCHARM_2026_3_0_2),
+        "pycharm": (
+            _PYCHARM_2026_2_0_1,
+            _PYCHARM_2026_2_4,
+            _PYCHARM_2026_3_0_2,
+            _PYCHARM_2026_3_1,
+        ),
         "intellij": (_INTELLIJ_2026_2_3, _INTELLIJ_2026_2_4, _INTELLIJ_2026_3_0_1),
         "xfce4-terminal": (_ComponentPin("xfce4-terminal", "1.1.3", XFCE_TERMINAL_AMD64),),
         "eclipse": (_ECLIPSE_2026_09,),
@@ -1651,6 +1728,7 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _CODEX_0_166_0,
             _CODEX_0_167_0,
             _CODEX_0_172_0,
+            _CODEX_0_178_0,
         ),
         "claude-code": (
             _CLAUDE_CODE_2_1_227,
@@ -1661,6 +1739,7 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _CLAUDE_CODE_2_1_314,
             _CLAUDE_CODE_2_1_321,
             _CLAUDE_CODE_2_1_332,
+            _CLAUDE_CODE_2_1_348,
         ),
         "antigravity-cli": (
             _ANTIGRAVITY_CLI_1_1_24,
@@ -1669,10 +1748,31 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _ANTIGRAVITY_CLI_1_4_12,
             _ANTIGRAVITY_CLI_1_5_17,
             _ANTIGRAVITY_CLI_1_5_20,
+            _ANTIGRAVITY_CLI_1_5_32,
         ),
         "postgresql-client": (_POSTGRESQL_CLIENT_16,),
     },
     edges=(
+        _VerifiedEdge(
+            "codex", "0.178.0", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64, 2026-12-16. Verified npm integrity for the wrapper and Linux tarballs. "
+            "Local development capsule smoke recorded in the 0.3.1 release overview.",
+        ),
+        _VerifiedEdge(
+            "claude-code", "2.1.348", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64, 2026-12-16. Verified Claude release manifest SHA-256. "
+            "Local development capsule smoke recorded in the 0.3.1 release overview.",
+        ),
+        _VerifiedEdge(
+            "antigravity-cli", "1.5.32", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64, 2026-12-16. Verified Google archive SHA-512. "
+            "Local development capsule smoke recorded in the 0.3.1 release overview.",
+        ),
+        _VerifiedEdge(
+            "pycharm", "2026.3.1", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64, 2026-12-16. Verified JetBrains archive SHA-256. "
+            "Local development capsule smoke recorded in the 0.3.1 release overview.",
+        ),
         _VerifiedEdge(
             "gh", "2.107.0", _BASE_FAMILY_UBUNTU_24_04,
             "linux-amd64 offline archive materialization, build-stage LICENSE and "
