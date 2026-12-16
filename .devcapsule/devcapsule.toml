@@ -8,6 +8,10 @@ mount = "/workspace/301e4208ef81-ChatGPT_Codex"
 
 [capabilities]
 required = ["antigravity-agent", "claude-code-agent", "codex-agent", "docker-cli", "python"]
+optional = ["github-cli"]
+
+[capabilities.reasons]
+github-cli = "Use gh to review pull requests and check GitHub Actions runs."
 
 [recommendations]
 ide = "python-ide"
