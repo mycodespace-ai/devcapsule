@@ -1,5 +1,0 @@
-who: Costin Cozianu
-branch: ws-component-catalog/rc10-freshness
-slice: Review Linux amd64 freshness, refresh catalog and project lock, hold PR for owner dogfooding
-since: 2026-12-16T13:09:34+00:00
-expires: 2026-12-17T01:09:34+00:00
