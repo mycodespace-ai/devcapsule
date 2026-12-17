@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-15 on `release-0.3.1`. RC9 integration passed at `7093544f`. Awaiting the owner merge of `4PR-13-release-0.3.1` into `main` before tagging.
+State: active 2026-12-17 on `release-0.3.1`. RC10 preflight passed at `c73bc3bd`. Awaiting owner merge of `4PR-14-release-0.3.1` into main before tagging.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,64 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC10 preflight — 2026-12-17
+
+The owner returned this checkout to maintenance after merging #118 and
+#119. The [release overview](../../releases/v0.3.1/README.md) and
+[test runs](../../releases/v0.3.1/test-runs.json) cover the merged
+checkout, local unit and Docker integration runs on
+`c73bc3bdc39d29e37b0077dbdf0b920d1caec6de`. The [project setup bug](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md)
+records the clean launches. No new mail. Under topic 11.2, keep the
+release source separate from main. The workflow difference is the version
+stamp. Propagate the release with its evidence through the disposable copy.
+
+## Repository setup with RC9 — 2026-12-16
+
+The owner asked to refresh the project and include GitHub CLI. RC9
+regenerated the release checkout directly. It shares the same project
+identity as the running capsule but has a separate path. The
+[bug record](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md)
+has the executable identities, commands and checks. The local edit in the
+original checkout remains untouched.
+
+As with #70 and #116, the review branch starts at the release tip
+`dee3161e` and targets `release-0.3.1`. Keep main's development version
+off the release under topic 11. The project's offered capability permits
+older launchers to omit gh. No GitHub permissions or credentials changed.
+
+The downloaded PEX launched the clean review branch at `be9f9921` with
+Xfce Terminal. GitHub CLI 2.107.0 was on PATH without a checkout override.
+Its private state was in `/home/devcapsule/.gh` with mode 0700. See the bug
+record for the scoped host decisions and local gate results.
+
+## RC9 published — 2026-12-16
+
+The owner merged [#117](https://github.com/mycodespace-ai/devcapsule/pull/117) at `3fc33541`. Main contains the
+tested source and Docker record. Its workflow version remains `0.3.2.dev0`.
+Release branches stay separate under topic 11. The annotated [v0.3.1-rc9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9)
+tag points to `7093544f8715db090d741b8a59c298eac953a21b`.
+
+[Publication](https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955/attempts/2), checksum, manifest, version, help and three-checkout
+Eclipse wrap passed. The [release overview](../../releases/v0.3.1/README.md)
+and [test runs](../../releases/v0.3.1/test-runs.json) record the evidence.
+The downloaded PEX is in `~/.cache/devcapsule-releases/v0.3.1-rc9/`,
+SHA-256 `af13bd18854d24149e758b1b5396312659dde6ab489d0197f2031d15d0cf8e6c`.
+
+## RC9 publication attempt 1 — 2026-12-16
+
+The owner merged [#117](https://github.com/mycodespace-ai/devcapsule/pull/117)
+at `3fc33541`. Verified ancestry of the source and Docker record on main.
+The workflow version on main remains `0.3.2.dev0`. Under topic 11 the
+release branch stays separate. The release gate passed without an exception.
+The annotated `v0.3.1-rc9` tag points to
+`7093544f8715db090d741b8a59c298eac953a21b`.
+
+[Run 49759511955, attempt 1](https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955/attempts/1)
+passed source validation then failed before staging any assets. See the
+[release overview](../../releases/v0.3.1/README.md) for the download timeout.
+The local build wrapped three Java checkouts with Eclipse and preserved
+their pins and uncommitted edits. The downloaded PEX still needs verification.
 
 ## RC9 preflight — 2026-12-15
 
@@ -5681,7 +5739,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After the owner merges `4PR-13-release-0.3.1`, fetch main and verify it contains the release evidence and source `7093544f`. Validate the release protocol. Publish `v0.3.1-rc9` at `7093544f8715db090d741b8a59c298eac953a21b` and verify the downloaded assets.
+After the owner merges `4PR-14-release-0.3.1`, fetch main and verify both
+`c73bc3bd` and the evidence commit are ancestors. Confirm the hosted checks
+and main's development version. Tag `v0.3.1-rc10` on `c73bc3bd`, monitor
+publication, verify the downloaded executable and repeat the clean checkout
+check. Keep final acceptance separate.
 
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) on the downloaded candidate. Verify cold Eclipse acquisition and nested-user behavior in a fresh rootless session. Earlier plans below are historical.
 
@@ -6541,6 +6603,23 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 17, RC10. Waiting for the owner's integration merge. The tag
+must point at the tested release source, one commit before the preflight
+record. The clean local launch did not exercise the published executable.
+Check the cold Eclipse download and rootless job and IDE with RC10.
+The earlier RC9 host validation plan is superseded. The owner's local
+IDE changes and untracked files are outside the clean release checkout.
+
+December 16, project setup. The clean launch passed. Host validation remains
+open. GitHub CLI is offered by default. Its checkout-specific credentials
+remain a developer choice. The running session still uses its older launcher.
+The separate Eclipse check must retain the original project lock.
+
+December 16, RC9. Publication and the three-checkout registration check
+are complete. Cold Eclipse acquisition and nested-user verification remain
+open. The checkout refresh needs launch verification before final publication.
+The disposable wrap fixture was removed. The original checkout was untouched.
 
 December 15, RC9. The host-side project configuration refresh blocks final
 publication. The selectable Java component remains assigned to component-catalog.

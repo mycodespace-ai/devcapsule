@@ -1,5 +1,5 @@
 ---
-status: confirmed
+status: fixed
 severity: blocking
 target: 0.3.1
 owner: maintenance
@@ -9,7 +9,7 @@ requirements: []
 
 # This repository's own project configuration predates 0.3: the committed manifest and lock are not what the release writes
 
-## Symptom and expected behavior
+## Symptom and expected behavior on November 13
 
 The committed `.devcapsule/devcapsule.toml` is a schema-1 manifest and the
 committed `.devcapsule/devcapsule.linux-amd64.lock` was generated from the
@@ -121,6 +121,106 @@ candidate's launcher, `config check` there, then the commit of the two
 files. The manifest that results keeps the IDE as a recommendation and is
 without the comment on `runtime.devcapsule-command`, unless the owner
 decides otherwise first.
+
+## RC9 refresh on December 16
+
+On `ws-maintenance/rc9-project-setup`, the starting manifest was already
+schema 2 after #70. The committed lock used `embedded-33`. The running
+checkout had a local `embedded-37` lock. It was left alone. RC9 wrote
+the shared files directly in a separate release checkout. That checkout
+is outside the project mounted for the current session, so the launcher's
+read-only rule for its own project did not apply.
+
+The writer was the verified public PEX at
+`~/.cache/devcapsule-releases/v0.3.1-rc9/devcapsule.pex`.
+Its `version --json` returned
+
+```json
+{"build_mnemonic":"v0.3.1-rc9","schema_version":2,"source_repository":"https://github.com/mycodespace-ai/devcapsule","source_revision":"7093544f8715db090d741b8a59c298eac953a21b","source_url":"https://github.com/mycodespace-ai/devcapsule/commit/7093544f8715db090d741b8a59c298eac953a21b","version":"0.3.1rc9"}
+```
+
+The running capsule's `/usr/local/bin/devcapsule0 version --json` returned
+
+```json
+{"build_mnemonic":"v0.3.1-local-linux-x86_64","schema_version":2,"source_repository":"https://github.com/mycodespace-ai/devcapsule","source_revision":"unknown","source_url":"unknown","version":"0.3.1"}
+```
+
+First ran `project config check` with both executables and tried the
+following commands on a scratch copy. Then repeated them in the release
+checkout with a separate DevCapsule home. Here `rc` names the writer.
+
+```sh
+rc="$HOME/.cache/devcapsule-releases/v0.3.1-rc9/devcapsule.pex"
+reason='Use gh to review pull requests and check GitHub Actions runs.'
+"$rc" project config add github-cli --offered --because "$reason" --preview
+"$rc" project config add github-cli --offered --because "$reason"
+"$rc" project init --regenerate
+"$rc" project config check
+"$rc" project config show
+```
+
+The generated pair matched the previewed trial byte for byte. RC9 selects
+`gh 2.107.0` by default and allows a checkout to omit it. The matrix is
+`embedded-39`. The three agent versions match the owner's local lock.
+The base digest, required software, IDE recommendation, workflow version
+and host recommendations are unchanged.
+
+Both launchers accepted the existing and proposed contracts. In the
+running checkout, `project config check --manifest PATH --lock PATH` on
+the trial and written files exited 0 with each executable. The running
+launcher warned that it omits the unknown optional `github-cli`. RC9
+resolved it. In an isolated home, both reported a valid contract and
+exit 3 for the same outstanding host and download decisions before and
+after the change. No access or credentials were granted.
+
+### Clean checkout launch on December 16
+
+On clean review commit `be9f9921`, the downloaded RC9 PEX launched this
+project on rootless Docker with no extra capability flags. The run used
+a contained terminal to check the shared contract independently of a
+developer's IDE choice. The three host access decisions applied to this
+run only.
+
+```sh
+"$rc" project run --no-update-check --ide xfce4-terminal \
+  --authorize network host --authorize docker-daemon none \
+  --authorize development-sudo false
+```
+
+The desktop returned HTTP 200 and the Xfce Terminal window appeared.
+`command -v gh` returned `/opt/gh/bin/gh`, and `gh --version` reported
+2.107.0. `GH_CONFIG_DIR` was `/home/devcapsule/.gh` with mode 0700.
+The shipped `devcapsule0` identified itself as RC9. No login was attempted.
+The test capsule was stopped and removed. On the trial project, removing
+and restoring the offer changed only the checkout's selection.
+
+The local build on that commit passed with 4,193 passing tests, one expected
+failure, one unexpected pass and 511 web console passes. The host still
+needs to validate its own decisions on the merged release checkout. Check
+the hosted test result before closing.
+
+### Merged checkout on December 17
+
+[#118](https://github.com/mycodespace-ai/devcapsule/pull/118) merged at
+`71e249d1`. [#119](https://github.com/mycodespace-ai/devcapsule/pull/119)
+then brought the lock to `embedded-40` at `c73bc3bd`. Its hosted Python,
+website and CI gate checks passed. The [catalog record](../../wip/2026-08-30-component-catalog/CURRENT-STATUS.md)
+identifies the writer and the before and after checks. No configuration
+files needed regeneration during preflight.
+
+On the clean release commit, the downloaded RC9 PEX and the local PEX
+built by `nox -s integration` both passed `project config check` with
+nothing pending. The isolated test home used existing channel trust,
+Xfce Terminal, host networking, no Docker socket and no development sudo.
+The local PEX reported `v0.3.1-local-linux-x86_64` and an unknown revision.
+Two runs of `project run --no-update-check` opened the contained desktop,
+returned HTTP 200 and started Xfce Terminal. The session had Codex 0.178.0,
+Claude Code 2.1.348, Antigravity CLI 1.5.32 and gh 2.107.0 without a
+capability override. Both containers were removed.
+
+In the development capsule, `nox -s tests` on `c73bc3bd` reported
+4194 passed, 783 deselected, 1 xfailed, 1 xpassed in 115.54s. Verify the hosted propagation run and repeat
+the checkout checks with the downloaded RC10 bytes before closure.
 
 ## Verification target and close criteria
 
