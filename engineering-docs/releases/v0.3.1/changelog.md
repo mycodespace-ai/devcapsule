@@ -6,6 +6,12 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
+RC10 updates the Linux amd64 catalog to Codex 0.178.0, Claude Code 2.1.348,
+Antigravity CLI 1.5.32 and PyCharm 2026.3.1. Existing locks and personal
+IDE selections stay in effect. This repository now offers GitHub CLI
+2.107.0 by default. To review how its new recommendations differ from
+your saved version set, run `devcapsule project versions follow-project`.
+
 [v0.3.1-rc9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9) was published on 2026-12-16 at `7093544f` with these changes.
 
 - `project wrap` accepts several existing checkouts and remote URLs together.

@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-16 on `ws-maintenance/rc9-project-setup` for `release-0.3.1`. RC9 refreshed the project and offers GitHub CLI. Clean terminal launch passed. Awaiting review and host validation.
+State: active 2026-12-17 on `release-0.3.1`. RC10 preflight passed at `c73bc3bd`. Awaiting owner merge of `4PR-14-release-0.3.1` into main before tagging.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,6 +18,17 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## RC10 preflight — 2026-12-17
+
+The owner returned this checkout to maintenance after merging #118 and
+#119. The [release overview](../../releases/v0.3.1/README.md) and
+[test runs](../../releases/v0.3.1/test-runs.json) cover the merged
+checkout, local unit and Docker integration runs on
+`c73bc3bdc39d29e37b0077dbdf0b920d1caec6de`. The [project setup bug](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md)
+records the clean launches. No new mail. Under topic 11.2, keep the
+release source separate from main. The workflow difference is the version
+stamp. Propagate the release with its evidence through the disposable copy.
 
 ## Repository setup with RC9 — 2026-12-16
 
@@ -5673,7 +5684,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After owner review and merge, check the project with RC9 on a clean release checkout on the host. Launch it and verify `gh --version`. Record the local and hosted test results before closing the blocking issue.
+After the owner merges `4PR-14-release-0.3.1`, fetch main and verify both
+`c73bc3bd` and the evidence commit are ancestors. Confirm the hosted checks
+and main's development version. Tag `v0.3.1-rc10` on `c73bc3bd`, monitor
+publication, verify the downloaded executable and repeat the clean checkout
+check. Keep final acceptance separate.
 
 Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) on the downloaded candidate. Verify cold Eclipse acquisition and nested-user behavior in a fresh rootless session. Earlier plans below are historical.
 
@@ -6533,6 +6548,13 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 17, RC10. Waiting for the owner's integration merge. The tag
+must point at the tested release source, one commit before the preflight
+record. The clean local launch did not exercise the published executable.
+Check the cold Eclipse download and rootless job and IDE with RC10.
+The earlier RC9 host validation plan is superseded. The owner's local
+IDE changes and untracked files are outside the clean release checkout.
 
 December 16, project setup. The clean launch passed. Host validation remains
 open. GitHub CLI is offered by default. Its checkout-specific credentials

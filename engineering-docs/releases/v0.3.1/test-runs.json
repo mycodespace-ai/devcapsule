@@ -255,6 +255,16 @@
       "date": "2026-12-16",
       "result": "passed: 737 passed, 19 skipped, 3 deselected in 296.22s (hosted). Download verification and three-source wrap passed locally.",
       "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955/attempts/2. Verified the checksum, release manifest including frozen inputs, version and source identity. Checked top-level, project run, pycharm build and project wrap help. With java and Eclipse, the wrapper preserved three Git pins and local edits, applied host-x11 and host-browser and kept the justification with the browser. No IDE launched in this check."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "c73bc3bdc39d29e37b0077dbdf0b920d1caec6de",
+      "tests": "cd devcapsule-src && .venv/bin/python -m nox -s integration (all tests/integration, including Docker)",
+      "environment": "Linux x86-64, Python 3.12.3, rootless Docker 29.9.3, clean release-0.3.1 checkout in the development capsule. Local PEX built by Nox. Dedicated pytest base directory.",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-17",
+      "result": "passed: 749 passed, 10 skipped in 257.59s",
+      "evidence": "RC10 preflight. The live all-components test exercised the desktop, web console, installed tools and Chromium. Offline gh and gcloud tests passed. A separate clean checkout launch verified the three agents and gh on the embedded-40 project lock. The terminal mapped UID and GID 1000 and had no DEVCAPSULE_NESTED_USER. Both test launches were removed."
     }
   ]
 }

@@ -1,6 +1,6 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-16. [v0.3.1-rc9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9) is published and its download verified. Final acceptance is open.
+Updated 2026-12-17. RC10 preflight passed. The owner must merge the release into main before tagging. [RC9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9) remains the published candidate.
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
@@ -14,15 +14,31 @@ and questions; the bug records remain authoritative for individual status,
 ownership and technical evidence; the maintenance status file links here
 for resumption.
 
-## Remaining before final 0.3.1 — 2026-12-16
+## RC10 preflight — 2026-12-17
+
+The intended tag `v0.3.1-rc10` belongs on `c73bc3bdc39d29e37b0077dbdf0b920d1caec6de`,
+the merge of [#119](https://github.com/mycodespace-ai/devcapsule/pull/119).
+[#118](https://github.com/mycodespace-ai/devcapsule/pull/118) refreshed
+this repository's setup and offered GitHub CLI. The owner tried the agent
+updates from #119 in this checkout and authenticated gh. That session kept
+the developer's personal PyCharm 2026.2.4 selection.
+
+- Clean source, `nox -s tests` — 4194 passed, 783 deselected, 1 xfailed, 1 xpassed in 115.54s.
+- Clean source, `nox -s integration` — 749 passed, 10 skipped in 257.59s.
+  See the [Docker record](test-runs.json) and the [merged checkout check](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md).
+- Propagate the release tip including this evidence through
+  `4PR-14-release-0.3.1`. Verify both commits on main before tagging
+  the tested source. Keep main's development version at `0.3.2.dev0`.
+
+## Remaining before final 0.3.1 — 2026-12-17
 
 This list updates the December 5 table. The Graphviz row is
 done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.
 
 | Work | Current evidence / next action |
 |---|---|
-| [Repository project configuration](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md) | RC9 regenerated the shared lock at `embedded-39` and offers GitHub CLI by default. Offline validation, local build and a fresh terminal launch passed on the review branch with `gh 2.107.0`. Verify host decisions on the merged release checkout and the hosted test result before final publication. |
-| [Locked Ubuntu packages](../../bugs/devcapsule/2026-12-14-ubuntu-archive-downloads-return-404.md) | Acquire Eclipse with an empty cache and an existing project lock on downloaded RC9. Confirm the lock stays unchanged. |
+| [Repository project configuration](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md) | The merged checkout passed local validation with `embedded-40`. Verify the downloaded RC10 launcher and hosted tests before closing. |
+| [Locked Ubuntu packages](../../bugs/devcapsule/2026-12-14-ubuntu-archive-downloads-return-404.md) | Acquire Eclipse with an empty cache and an existing project lock on downloaded RC10. Confirm the lock stays unchanged. |
 | Two release rulings | Published Mac/ARM executable scope; and compatibility-feed hosting ([two-part decision](../../wip/2026-09-18-maintenance/2026-12-09-decision-components-promise-and-published-information.md) merged to `main` in #100: 0.3.1 ships without waiting for the live feed, and its notes say so). |
 | Candidate acceptance and bug verification | The owner verified `v0.3.1-rc7` on the rootless host, closing both December 7 records. Downloaded `v0.3.1-rc8` (`827e53e4…`) passed five real-life `project wrap` and nested Git submodule journeys on live rootless Docker (`test-runs.json`). Run at least one named `tests/e2e/` suite on the accepted candidate bytes with checksum and selection rationale in `test-runs.json` (*Release Policy* rule 10). |
 | Wrapped projects and nested Git submodules | **Verified on `v0.3.1-rc8`:** [PR #103](https://github.com/mycodespace-ai/devcapsule/pull/103) and [PR #104](https://github.com/mycodespace-ai/devcapsule/pull/104) (reviewed in [PR #105](https://github.com/mycodespace-ai/devcapsule/pull/105)) shipped in `v0.3.1-rc8` (`4a52d1b6`, `D-0018`) and reached `main` via [PR #107](https://github.com/mycodespace-ai/devcapsule/pull/107) (`57b127ee`). Downloaded `v0.3.1-rc8` verified native submodule layout, recursive clone and reruns (`L1 -> L2 -> L3 -> L4`), two-bind `L3` live capsule launch with ancestor isolation, nested `L4` commits and new `L5` submodule across relaunch, untrusted-alternates refusal, interactive PTY raw-gitlink repair, and anonymous HTTPS recursive clone of `v0.3.1-rc8` (`website` at `eb253238…`). |
@@ -42,22 +58,22 @@ as a new project.
 [Nineteen records](bugs.md) target 0.3.1. Thirteen are closed and one is
 retired. Two issues are confirmed and three fixes await verification, including the blocking checkout refresh.
 The [nested-user fix](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
-needs a fresh rootless session on downloaded RC9. Check the user IDs,
+needs a fresh rootless session on downloaded RC10. Check the user IDs,
 the child environment and the local build without overrides.
 
-## Development checkout refresh under review — 2026-12-16
+## Development checkout refresh — 2026-12-16
 
-The proposed Linux amd64 catalog `embedded-40` keeps existing pins available.
+The Linux amd64 catalog `embedded-40` keeps existing pins available.
 The shared lock changes three agent pins. PyCharm is a personal selection.
 The base, shared capabilities, acquisition decisions and ARM versions stay
 as they were. RC9 remains published with its original catalog.
 
 | Component and stable source checked December 16 | Previous | Candidate | Disposition |
 |---|---|---|---|
-| [Codex](https://registry.npmjs.org/@openai%2Fcodex) | 0.172.0 | 0.178.0 | Both npm tarballs verified against registry integrity. Proposed for the shared lock. |
-| [Claude Code](https://downloads.claude.ai/claude-code-releases/latest) | 2.1.332 | 2.1.348 | Verified the Linux binary against Anthropic's manifest. Proposed for the shared lock. |
-| [Antigravity CLI](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | 1.5.20 | 1.5.32 | Verified Google's SHA-512. Proposed for the shared lock. The old 1.5.3 fixture hold was overtaken by PR #79. The refusal checks now use the captured lock. |
-| [PyCharm](https://data.services.jetbrains.com/products/releases?code=PY&latest=true&type=release) | 2026.3.0.2 | 2026.3.1 | Verified JetBrains' archive checksum. Proposed for new IDE selections. |
+| [Codex](https://registry.npmjs.org/@openai%2Fcodex) | 0.172.0 | 0.178.0 | Both npm tarballs verified against registry integrity. In the shared lock. |
+| [Claude Code](https://downloads.claude.ai/claude-code-releases/latest) | 2.1.332 | 2.1.348 | Verified the Linux binary against Anthropic's manifest. In the shared lock. |
+| [Antigravity CLI](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | 1.5.20 | 1.5.32 | Verified Google's SHA-512. In the shared lock. The old 1.5.3 fixture hold was overtaken by PR #79. The refusal checks now use the captured lock. |
+| [PyCharm](https://data.services.jetbrains.com/products/releases?code=PY&latest=true&type=release) | 2026.3.0.2 | 2026.3.1 | Verified JetBrains' archive checksum. For new IDE selections. |
 | [GitHub CLI](https://github.com/cli/cli/releases/latest) | 2.107.0 | 2.107.0 | Current. Keep the optional provider. |
 
 Two runs of the candidate PEX in an isolated checkout reached the PyCharm
@@ -88,8 +104,7 @@ outside this checkout's setup and remain open for the all-component review.
 | Graphviz | 16.1.2 | 16.1.3 |
 
 Recheck feeds at acceptance and record a follow-up bug for any update
-deferred to the next release. Keep this change in draft until the owner
-has used it in the development checkout.
+deferred to the next release.
 
 ## RC9 published — 2026-12-16
 

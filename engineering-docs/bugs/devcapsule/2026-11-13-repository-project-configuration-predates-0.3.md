@@ -199,6 +199,29 @@ failure, one unexpected pass and 511 web console passes. The host still
 needs to validate its own decisions on the merged release checkout. Check
 the hosted test result before closing.
 
+### Merged checkout on December 17
+
+[#118](https://github.com/mycodespace-ai/devcapsule/pull/118) merged at
+`71e249d1`. [#119](https://github.com/mycodespace-ai/devcapsule/pull/119)
+then brought the lock to `embedded-40` at `c73bc3bd`. Its hosted Python,
+website and CI gate checks passed. The [catalog record](../../wip/2026-08-30-component-catalog/CURRENT-STATUS.md)
+identifies the writer and the before and after checks. No configuration
+files needed regeneration during preflight.
+
+On the clean release commit, the downloaded RC9 PEX and the local PEX
+built by `nox -s integration` both passed `project config check` with
+nothing pending. The isolated test home used existing channel trust,
+Xfce Terminal, host networking, no Docker socket and no development sudo.
+The local PEX reported `v0.3.1-local-linux-x86_64` and an unknown revision.
+Two runs of `project run --no-update-check` opened the contained desktop,
+returned HTTP 200 and started Xfce Terminal. The session had Codex 0.178.0,
+Claude Code 2.1.348, Antigravity CLI 1.5.32 and gh 2.107.0 without a
+capability override. Both containers were removed.
+
+In the development capsule, `nox -s tests` on `c73bc3bd` reported
+4194 passed, 783 deselected, 1 xfailed, 1 xpassed in 115.54s. Verify the hosted propagation run and repeat
+the checkout checks with the downloaded RC10 bytes before closure.
+
 ## Verification target and close criteria
 
 1. The committed manifest is schema 2 and the committed lock names the
