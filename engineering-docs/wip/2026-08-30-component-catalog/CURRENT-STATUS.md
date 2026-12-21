@@ -4,7 +4,7 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active 2026-12-21. Stage the two approved base images for Docker Hub.
+State: paused 2026-12-21. Published both approved bases. Awaiting owner review of PR #126.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -42,10 +42,13 @@ No release or website publishing.
 The owner approved publishing source `849088248daa6cc9a24a30d623f3c359fc54a874`
 on 2026-12-21 after native revalidation. Use `mycodespaceai/devcapsule-base`
 with `linux-amd64-recipe-11-20261221` and `linux-arm64-recipe-11-20261221`.
-Both tags were unused at 03:11 UTC. Recheck before writing. Approval covers
-these images only. Keep the digest review, PR merge and cut separate.
+We rechecked both tags before publishing. Both pushes and registry pulls
+passed. The [publication report](2026-12-21-note-040-base-refresh.md#docker-hub-publication)
+records the immutable digests and verification of the loaded images.
 [PR #126](https://github.com/mycodespace-ai/devcapsule/pull/126) carries the work.
 Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
+
+The owner has yet to select when to propose the default pins.
 
 PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
 commits required synchronization before review. The [base report](2026-12-21-note-040-base-refresh.md)
@@ -381,11 +384,10 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Read the latest native staging reports for PR #126. Verify the archive checksums,
-architecture, source revision and loaded IDs on the publishing host.
-Use the approved names after Docker Hub login. Verify registry digests before proposing new pins.
-Preserve existing locks, repeat the catalog checks and send verified digests
-and platform evidence to maintenance. Keep the candidate cut with the release driver.
+Check the owner’s decision on when to propose the digest pins. Keep the existing defaults until review.
+Check remote main and both registry digests before resuming.
+Repeat the remaining component checks and send final evidence to maintenance.
+Keep downloaded-candidate testing and the cut with the release driver.
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -567,9 +569,10 @@ Earlier backlog, pending rescheduling by project-management:
 ## Open Threads
 
 - 2026-12-21. The owner controls the merge and any workstream switch.
-  Publication approved. The capsule needs Docker Hub login for the push.
-  Staged image archives expire after two days. Revalidate on both runners if needed.
-  The local AMD64 image remains as `devcapsule-base:dc040-amd64-849088248d`.
+  Both published images are available by digest. No candidate has been cut.
+  Staging hit an AMD64 GitHub rate limit. Native local checks passed for that push.
+  Native ARM64 staging passed. The report retains the identities after the archive expires.
+  Test projects and containers were removed. Both approved tags are cached here.
   The owner still needs to check licensed IDE sessions, update prompts,
   sign-in persistence and authenticated actions. No licence was accepted.
 - The disposable PyCharm profile retained all markers after a deliberate IDE
