@@ -1,5 +1,5 @@
 ---
-status: fixing
+status: fixed
 severity: minor
 target: 0.4.0
 owner: component-catalog
@@ -54,10 +54,18 @@ digest would work or that a lock's declarations are trustworthy.
 
 ## Fix and closure
 
-Work is on `ws-component-catalog/040-launcher` in PR #128 with both December pins. Adding those pins alone cannot close
-this issue. Verify a later digest absent from the reader's catalog on
-both supported platforms, with a matching contract and an additive recipe.
-Prove the old reader still enforces consent, actual image metadata, platform,
-mandatory services and version constraints before use or cache reuse.
-Keep existing locks working and verify a meaningful recovery path on failure.
-Do not require a change to already distributed RC9 binaries.
+PR #128 implements the fix on `ws-component-catalog/040-launcher` in
+`96871a07`, with [Pair Review #129](https://github.com/mycodespace-ai/devcapsule/pull/129)
+and follow-up `f24485a4`. Defer compatible new official pins to image
+inspection, preserve exact SDK constraints, and verify the actual contract
+and services before accepting a cache hit or fetching npm bytes.
+
+Both matrix readers accepted previously unseen digest fixtures for rebuilds
+and additive recipes. The [integration tests](../../../devcapsule-src/tests/integration/test_forward_upgrades.py)
+cover checkout and channel consent, a false claim, a missing service on
+reuse, IDE and base rollback, Codex preview and catalog promotion.
+They use controlled image and desktop services.
+
+Close after checking the published launcher and catalog on a release host.
+Confirm both old and new locks, a compatible later pin, recovery on failure
+and no change to the project lock. RC9 remains an earlier reader.

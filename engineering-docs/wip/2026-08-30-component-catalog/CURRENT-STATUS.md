@@ -4,7 +4,7 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active 2026-12-21 implementing the approved upgrade experience. Hold the dogfood lock until a compatible release ships.
+State: paused 2026-12-21 for owner review of #128. Hold the dogfood lock until a compatible release ships.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -40,11 +40,20 @@ No release or website publishing.
 
 ### December 21. Compatible upgrades from 0.4.0 onward
 
-[PR #128](https://github.com/mycodespace-ai/devcapsule/pull/128) is in draft for
-the owner-requested extension. Its catalog changes passed the local build,
-234 integration checks and the hosted gate at `36ce7b36`. Main remains at
-`4a17988c` with no synchronization needed. The owner requested Pair Review
-with Codex implementing and Claude Fable 5.2 in Claude Code reviewing.
+[PR #128](https://github.com/mycodespace-ai/devcapsule/pull/128) implements
+[D-0019](../../decisions/product/d-0019-forward-compatible-software-updates.md).
+Main remains at `4a17988c` with no synchronization needed. The team can
+adopt compatible shared pins. Individuals can preview a published base or
+their IDE without changing project files. Approval and inspection remain
+independent. The owner selected automatic reporting of authorized changes.
+
+GPT-6 Codex accepted the first Claude Fable 5.2 review at `7f91a539`.
+[PR #129](https://github.com/mycodespace-ai/devcapsule/pull/129) merged to
+#128 at `a952b27b` with no further round. `f24485a4` addresses the three
+proposals on Codex preview, local image reporting and catalog promotion.
+267 focused integration cases passed with one Docker case deselected.
+The pinned website build passed after removing literal versions from two
+guides. See #128 for the combined gate results and limits.
 
 ### December 21. Ship launcher support before adopting the new lock
 
@@ -406,11 +415,11 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Implement [D-0019](../../decisions/product/d-0019-forward-compatible-software-updates.md) and resolve the
-[compatible base digest bug](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md)
-in #128 and complete Pair Review. Recheck main and both PRs. The owner merges the launcher change before maintenance
+Recheck main and both PRs. The owner merges #128 before maintenance
 cuts 0.4.0. Repeat remaining component checks against the release inputs.
-Wait for a published compatible release. Check its downloaded executable against
+At publication verify the upgrade catalog for both platforms and close the
+[compatible base digest bug](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md)
+when its checks pass. Check the downloaded executable against
 both locks and launch the proposed project. Merge main into the held branch,
 retain current records, retest and return #127 for owner review after those checks.
 
@@ -593,10 +602,11 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
-- 2026-12-21. The owner selected personal base and IDE upgrades as well as
-  following compatible shared updates. Report authorized changes and proceed.
-  Review is pending. The review worktree has a separate environment.
-  This capsule mounts /opt read-only. Use /var/tmp/devcapsule-gate for review scratch. The release order at `8128c3db6676` still applies.
+- 2026-12-21. The published release predates the new catalog. Verify a live
+  base preview after publication. JetBrains metadata and checksum lookups
+  worked for three products on both platforms. No live upgrade was installed.
+  Temporary fixtures and the review environment are disposable. The release
+  order at `8128c3db6676` still applies.
 - 2026-12-21. PR #127 is a draft. The local development executable proved the
   proposed AMD64 checkout works. Downloaded release acceptance remains open.
   Temporary comparison locks are diagnostic fixtures only. Recreate them from
