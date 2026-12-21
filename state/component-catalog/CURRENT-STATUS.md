@@ -60,6 +60,10 @@ The release still needs refreshed bases, native ARM64 checks and owner acceptanc
 The [native Graphviz run](https://github.com/mycodespace-ai/devcapsule/actions/runs/50709248972)
 passed on both existing digests at `46b81407`. ARM64 used its existing 16.1.1.
 Merged main `b327983e` at this boundary. It added two unrelated idea notes.
+Local rule `e08d8fe1` assigns the full base lifecycle to component-catalog.
+Sent the owner amendment to project-management and maintenance at
+`2a145d8b8c3b`. This replaces the earlier base handoff and preserves
+release acceptance. No image, digest or release ref changed in this step.
 
 ### Earlier release work
 
