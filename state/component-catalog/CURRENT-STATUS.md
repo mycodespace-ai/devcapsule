@@ -4,7 +4,7 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active 2026-12-21. Refresh and verify the 0.4.0 catalog before the cut.
+State: active 2026-12-21. Refresh the bases and verify the 0.4.0 catalog before the cut.
 
 Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -18,7 +18,9 @@ Requirements: `R-PRODUCT-001`, `R-PRODUCT-002`, `R-SCOPE-001`, `R-DOCKER-001`, `
 
 ## Goal And Scope
 
-Maintain the optional IDE/tool component catalog and shared noVNC smoke harness.
+Own DevCapsule base images on all supported platforms under
+[Base Images](../../../WORKFLOW-LOCAL.md#base-images). Maintain the optional
+IDE/tool component catalog and shared noVNC smoke harness.
 The owner requested Eclipse IDE for Java Developers on 2026-10-04, following
 IntelliJ/Rider, with a recorded Playwright smoke. The owner then requested an
 update to today’s blog with the latest accomplishments and screenshots/movies.
@@ -40,8 +42,11 @@ No release or website publishing.
 Accepted both project-management items at receipt `dee9be1d`.
 The [owner's work order](https://github.com/mycodespace-ai/devcapsule/blob/9835b1fe2ef2ae670ff2ecc592ac34fcf347d865/engineering-docs/work-orders/2026-12-21-040-catalog-and-base-refresh.md)
 covers all 13 candidates. Existing locks and developer choices must survive.
-Maintenance coordinates base refresh and release acceptance. Keep the 0.3.1
-branch and tags unchanged. PR #119 reached main through #121.
+The owner's December 21 change supersedes the work order's base assignment
+for 0.4.0 and establishes ongoing ownership. Component-catalog owns the
+refresh. Maintenance retains release acceptance. The owner controls
+publication, merges and the cut. Keep the 0.3.1 branch and tags unchanged.
+PR #119 reached main through #121.
 The new branch starts at main. The old branch differed in workflow version
 only. No further synchronization needed. One owned Playwright launcher bug
 is fixed pending host confirmation.
@@ -51,8 +56,10 @@ covers the pins in `e77a0e02` and the harness in `e2675b83`. All 13
 updates ran on recipe 11. The earlier 87 pins and 12 compatibility reports
 matched main. The development PEX kept a personal PyCharm 2026.2.4 selection.
 The release still needs refreshed bases, native ARM64 checks and owner acceptance.
-Main advanced to `b327983e` with two idea notes only. No code, workflow or
-overlapping files changed. Leave synchronization until the next boundary.
+[PR #124](https://github.com/mycodespace-ai/devcapsule/pull/124) carries this work.
+The [native Graphviz run](https://github.com/mycodespace-ai/devcapsule/actions/runs/50709248972)
+passed on both existing digests at `46b81407`. ARM64 used its existing 16.1.1.
+Merged main `b327983e` at this boundary. It added two unrelated idea notes.
 
 ### Earlier release work
 
@@ -349,9 +356,12 @@ overlapping files changed. Leave synchronization until the next boundary.
 
 ## Planned Next Step
 
-Review the catalog PR with the owner. After maintenance supplies refreshed
-base digests, repeat the live checks on the supported platforms. Keep ARM64
-pins unchanged pending native verification. Do not cut a candidate here.
+Continue the base refresh in `component-catalog`. Inspect the published ARM64
+base and confirm the AMD64 comparison. Check Temurin 25, Node 22, PostgreSQL
+client 16 and Python 3.12. Coordinate native access with `linux-arm64`.
+Build and validate each affected base. Obtain owner approval before publication.
+Review digest pins, repeat component checks and send evidence to maintenance.
+Do not cut a candidate here.
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -533,7 +543,7 @@ Earlier backlog, pending rescheduling by project-management:
 ## Open Threads
 
 - 2026-12-21. The owner controls the merge and any workstream switch.
-  Maintenance owns the base refresh. No refreshed base or candidate was tested.
+  Component-catalog owns the base refresh. No refreshed base or candidate was tested.
   The owner still needs to check licensed IDE sessions, update prompts,
   sign-in persistence and authenticated actions. No licence was accepted.
 - The disposable PyCharm profile retained all markers after a deliberate IDE
