@@ -452,6 +452,10 @@ def preview(start: Path, component: str, version: str, *, report: Callable[[str]
     else:
         candidate["components"][component] = deepcopy(dict(selection.metadata))
         change = f"{workspace.lock['components'][component]['version']} -> {selection.metadata['version']}"
+    if candidate == workspace.composition:
+        # Selecting an identical set would only stop this checkout from following the project.
+        offered = candidate["base"]["reference"] if is_base else selection.metadata["version"]
+        raise CliError(f"{component} {offered} is already selected. Nothing to preview. Current selection unchanged.")
     # Check structural install contracts without downloading payloads. Published
     # SHA-512 identities are already exact; preparation additionally pins SHA-256.
     structural = _projection(workspace, candidate)
