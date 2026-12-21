@@ -61,6 +61,28 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 
 ## Candidate history and acceptance
 
+### RC1 preflight with bulk preparation on 2026-12-21
+
+Use `5da3003e10ffd5681117414ac3a55a48650612d3` for RC1 after the owner
+merges [#132](https://github.com/mycodespace-ai/devcapsule/pull/132)
+and the release gate passes. This supersedes the earlier source below.
+
+- The full build, type checks, executable smoke checks and documentation
+  contract passed. Core tests recorded 4,273 passes, one expected failure
+  and one unexpected pass. All 511 console tests passed.
+- [Docker integration](test-runs.json) recorded 765 passed, 19 skipped in 251.36s.
+  The live all-components and base checks passed. All 20 forward upgrade
+  scenarios passed with controlled services. They include preparing
+  several changes without launching, trying them in the next session,
+  and restoring the original selection.
+- On an isolated copy of the proposed dogfood lock from `3a4ee03d`,
+  the local executable checked live channels with
+  `devcapsule project versions --upgrade --all`. It recognized the
+  existing PyCharm and Codex releases, preserved the project checksums,
+  reported unavailable channels and opened no trial. The checkout and
+  project lock stayed unchanged. Repeat with the downloaded candidate
+  and exercise a real upgrade.
+
 ### Initial RC1 preflight on 2026-12-21
 
 Tested `e530765f696e6045687cd9d4165cbe4b81d1e0fe` on Linux AMD64.
@@ -151,7 +173,8 @@ The integration record at `14db41b7` follows the tested source `e8403350`.
 
 - [x] Run build and Docker integration on the RC1 source.
 - [ ] Verify RC1 propagation to main, then tag the tested source and verify
-  the downloaded artifacts. In an isolated checkout try a component, rerun
+  the downloaded artifacts. Prepare upgrades without launching with
+  `project versions --upgrade --all`. In an isolated checkout try a component, rerun
   it, discard and verify the original pins. Try again, commit and check
   that the reminder clears and the shared lock stays unchanged.
 
