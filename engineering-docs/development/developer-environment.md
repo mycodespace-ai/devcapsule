@@ -86,6 +86,27 @@ checkout overrides it from the outside launcher with
 `devcapsule project config set runtime.devcapsule-command devcapsule`;
 inspect it with `devcapsule project config show`. It takes effect at the next launch.
 
+## Starting the refreshed dogfood project
+
+The AMD64 lock uses the Ubuntu base selected by catalog `embedded-42`.
+The 0.3.1 RC9 launcher cannot identify the Docker CLI in that image and
+rejects the lock. Keep your working launcher and checkout available while
+you test a newer launcher. You can build a separate launcher from this
+checkout on a Linux AMD64 host with the environment from [Setup](#setup).
+From the repository root, run
+
+```bash
+(cd devcapsule-src && .venv/bin/python -m nox -s pex)
+launcher=./devcapsule-src/dist/devcapsule-local.pex
+"$launcher" project config check --lock .devcapsule/devcapsule.linux-amd64.lock
+"$launcher" project run --authorize network host
+```
+
+The check validates the shared contract. Review the checkout permissions
+and download prompts at launch. Keep the existing launcher for projects
+with older locks. To restart with RC9, use a checkout from before the lock
+update, such as the base publication merge `4a17988c`.
+
 ## GitHub CLI in the development capsule
 
 With a launcher that supports [GitHub CLI](../../docs/configuration/capabilities.md#github-cli-github-cli--gh),
