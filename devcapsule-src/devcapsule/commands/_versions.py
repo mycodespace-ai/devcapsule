@@ -5,8 +5,8 @@ import argparse
 from pathlib import Path
 from typing import Mapping
 
-from devcapsule.commands.framework import Command, Group, STABLE_JSON_HELP
-from devcapsule import version_sets
+from devcapsule.commands.framework import Command, Group, HelpSection, STABLE_JSON_HELP
+from devcapsule import trials, version_sets
 from devcapsule.runtime_configuration import CapsuleAccess
 from devcapsule.compat import CliError
 from typing import Sequence
@@ -60,7 +60,9 @@ class VersionsCommand(Command):
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         start = _start(context)
-        if cls.name == "show":
+        if cls.name in {"commit-trial", "discard-trial"}:
+            print(trials.decide(start, commit=cls.name == "commit-trial"))
+        elif cls.name == "show":
             print(version_sets.inspection_json(start) if arguments.as_json else version_sets.inspect(start))
         elif cls.name == "check":
             print(version_sets.check(start, status_url=arguments.status_url))
@@ -83,11 +85,31 @@ class VersionsCommand(Command):
 
 class VersionsGroup(Group):
     name = "versions"
-    help = "Inspect, try and recover checkout-local component version sets."
+    help = "Show committed versions and any open trial. Start a trial with project run --upgrade COMPONENT."
+
+    @classmethod
+    def handle_empty(cls, arguments: argparse.Namespace, context: object | None,
+                     parser: argparse.ArgumentParser) -> int:
+        print(version_sets.summary(_start(context)))
+        return 0
+
+    @classmethod
+    def help_sections(cls) -> tuple[HelpSection, ...]:
+        return (HelpSection("Trial commands", (
+            ("commit-trial", "Keep all trial upgrades for this checkout."),
+            ("discard-trial", "Undo every upgrade since the last commit."),
+        )),)
+
+    @classmethod
+    def advanced_sections(cls) -> tuple[HelpSection, ...]:
+        return (HelpSection("Advanced", tuple((name, cmd.help) for name, cmd in cls.subcommands().items()
+                                               if not name.endswith("-trial"))),)
 
     @classmethod
     def subcommands(cls) -> Mapping[str, type[Command] | type[Group]]:
         descriptions = {
+            "commit-trial": "Keep all trial upgrades for this checkout.",
+            "discard-trial": "Return to the committed versions, undoing the entire trial.",
             "show": VersionsCommand.help,
             "check": "Check component distribution channels explicitly; never update a selection.",
             "preview": "Preview a base, IDE or tool change without downloading executables or changing selection.",

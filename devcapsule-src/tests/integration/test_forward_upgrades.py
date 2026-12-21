@@ -250,3 +250,130 @@ def test_promotion_rejects_replaced_or_missing_release_catalog(changed):
         del final["upgrade-catalog"]
     with pytest.raises(ValueError, match="upgrade catalog"):
         check_candidate(final, candidate, record)
+
+
+def _trial_vendor(monkeypatch, versions):
+    """Offer an exact set of historical releases and one latest release."""
+    archives = {}
+    releases = []
+    for version in versions:
+        url = f"https://download.jetbrains.com/python/pycharm-{version}.tar.gz"
+        digest = hashlib.sha256(version.encode()).hexdigest()
+        archives[url + ".sha256"] = digest.encode()
+        target = cache_root() / "artifacts" / "sha256" / digest
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(version.encode())
+        releases.append({"version": version, "type": "release",
+                         "downloads": {"linux": {"link": url, "checksumLink": url + ".sha256"}}})
+    monkeypatch.setattr("devcapsule.version_sets.read_json",
+                        lambda url: {"PY": releases if "latest=false" in url else releases[-1:]})
+    monkeypatch.setattr("devcapsule.version_sets.read_metadata", lambda url, limit: archives[url])
+
+
+def test_upgrades_accumulate_and_discard_restores_original_following(journey, monkeypatch, capsys):
+    """Two upgrades, including a later base, must keep only the original recovery point."""
+    s = journey
+    assert invoke(s.root, "run") == 0
+    original = load_toml(s.record)
+    _trial_vendor(monkeypatch, ["2099.1", "2099.2"])
+    assert invoke(s.root, "run", "--upgrade", "pycharm@2099.1") == 0
+    assert "2099.1" in capsys.readouterr().err
+    assert invoke(s.root, "run") == 0
+    warning = capsys.readouterr().err
+    assert "commit-trial" in warning and "ALL upgrades" in warning
+    future_release(s, monkeypatch)
+    assert invoke(s.root, "run", "--upgrade", "base") == 2
+    assert "authorize base-image default" in capsys.readouterr().err
+    assert invoke(s.root, "run", "--upgrade", "base", "--authorize", "base-image", "default") == 0
+    capsys.readouterr()
+    assert invoke(s.root, "versions") == 0
+    output = capsys.readouterr().out
+    assert "2099.1" in output and NEXT in output and "discard-trial" in output
+    assert invoke(s.root, "versions", "discard-trial") == 0
+    restored = load_toml(s.record)
+    assert "version-set" not in restored
+    assert restored["authorization"] == original["authorization"]
+    assert invoke(s.root, "run") == 0
+    assert s.lock.read_bytes() == s.original
+
+
+@pytest.mark.parametrize("automatic", [False, True])
+def test_commit_trial_keeps_exact_pins_offline(journey, monkeypatch, capsys, automatic):
+    """Manual and on-success commit pin the actual trial even after latest changes."""
+    s = journey
+    _trial_vendor(monkeypatch, ["2099.1"])
+    options = ["--save"] if automatic else []
+    assert invoke(s.root, "run", "--upgrade", "pycharm", *options) == 0
+    monkeypatch.setattr("devcapsule.version_sets.read_json", lambda url: pytest.fail("unexpected resolution"))
+    if not automatic:
+        assert invoke(s.root, "versions", "commit-trial") == 0
+    pinned = load_toml(s.record)["version-set"]
+    assert "trial" not in pinned and "2099.1" in pinned["lock"]
+    capsys.readouterr()
+    assert invoke(s.root, "run") == 0
+    assert "commit-trial" not in capsys.readouterr().err
+    assert invoke(s.root, "versions", "discard-trial") == 2
+    assert load_toml(s.record)["version-set"] == pinned
+
+
+def test_nonzero_exit_cancels_the_entire_trial_even_with_save(journey, monkeypatch, capsys):
+    """A failed extension restores the committed personal pins rather than the previous trial."""
+    s = journey
+    _trial_vendor(monkeypatch, ["2099.1", "2099.2", "2099.3"])
+    assert invoke(s.root, "run", "--upgrade", "pycharm@2099.1", "--save") == 0
+    committed = load_toml(s.record)["version-set"]
+    assert invoke(s.root, "run", "--upgrade", "pycharm@2099.2") == 0
+    monkeypatch.setattr("devcapsule.commands.project.run_pycharm", lambda options: 17)
+    assert invoke(s.root, "run", "--upgrade", "pycharm", "--save") == 17
+    assert load_toml(s.record)["version-set"] == committed
+    assert "Trial discarded" in capsys.readouterr().err
+
+
+def test_trial_preparation_is_atomic_across_requested_components(journey, monkeypatch):
+    """A bad second request cannot activate a partially upgraded set or launch the desktop."""
+    s = journey
+    _trial_vendor(monkeypatch, ["2099.1"])
+    before = s.record.read_bytes()
+    assert invoke(s.root, "run", "--upgrade", "pycharm", "--upgrade", "missing") == 2
+    assert not s.launched and s.record.read_bytes() == before
+
+
+def test_older_trial_exiting_does_not_discard_its_successor(journey, monkeypatch):
+    """An old session must not undo newer work even if both have the same baseline."""
+    s = journey
+    _trial_vendor(monkeypatch, ["2099.1", "2099.2"])
+    def extend(options):
+        monkeypatch.setattr("devcapsule.commands.project.run_pycharm", lambda options: 0)
+        assert invoke(s.root, "run", "--upgrade", "pycharm") == 0
+        return 17
+    monkeypatch.setattr("devcapsule.commands.project.run_pycharm", extend)
+    assert invoke(s.root, "run", "--upgrade", "pycharm@2099.1") == 17
+    record = load_toml(s.record)["version-set"]
+    assert "trial" in record and "2099.2" in record["lock"]
+
+
+def test_all_with_legacy_release_keeps_base_and_uses_vendor(journey, monkeypatch, capsys):
+    """An older stable release cannot supply a base, but JetBrains can still supply an IDE."""
+    s = journey
+    from devcapsule import upgrade_catalog, version_sets
+    _trial_vendor(monkeypatch, ["2099.1"])
+    vendor = version_sets.read_json
+    monkeypatch.setattr(version_sets, "read_json",
+                        lambda url: {} if url == upgrade_catalog.RELEASE_MANIFEST else vendor(url))
+    assert invoke(s.root, "run", "--upgrade", "all") == 0
+    assert "Keeping catalog-only pins" in capsys.readouterr().out
+    trial = load_toml(s.record)["version-set"]
+    assert s.base.reference in trial["lock"] and "2099.1" in trial["lock"]
+    assert invoke(s.root, "run", "--upgrade", "pycharm", "--save") == 0
+    assert load_toml(s.record)["version-set"] == trial
+    monkeypatch.setattr("devcapsule.commands.project.run_pycharm", lambda options: 9)
+    assert invoke(s.root, "run") == 9
+    assert "version-set" not in load_toml(s.record)
+
+
+def test_versions_ordinary_help_only_offers_two_verbs(journey, capsys):
+    """Everyday help exposes the two decisions about an open trial."""
+    assert invoke(journey.root, "versions", "--help") == 0
+    help_text = capsys.readouterr().out
+    assert "commit-trial" in help_text and "discard-trial" in help_text
+    assert "preview" not in help_text and "rollback" not in help_text

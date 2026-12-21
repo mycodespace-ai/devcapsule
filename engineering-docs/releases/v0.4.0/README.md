@@ -21,7 +21,10 @@ the Eclipse terminal update, the December catalog and the
 Preserve the development lock until a compatible launcher is published.
 Keep [#127](https://github.com/mycodespace-ai/devcapsule/pull/127) separate.
 The broader channel work remains with component-upgrades for the next
-feature release. Freeze features during stabilization.
+feature release. On December 21 the owner reopened the freeze for
+[checkout upgrade trials](../../decisions/product/d-0020-checkout-upgrade-trials.md)
+only. Maintenance delivers that change for RC1 on this release branch.
+RC0 remains unchanged.
 
 ## Component and agent review
 

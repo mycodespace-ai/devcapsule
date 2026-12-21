@@ -24,7 +24,7 @@ from devcapsule.materialization import surface_profile
 from devcapsule.resolution_matrix import MATRICES, ResolutionMatrix
 
 __all__ = [
-    "IDES", "JETBRAINS", "RELEASE_MANIFEST", "base_approval", "jetbrains_archive", "jetbrains_pin",
+    "AlreadySelected", "IDES", "JETBRAINS", "RELEASE_MANIFEST", "base_approval", "jetbrains_archive", "jetbrains_pin",
     "preview_source", "preview_family", "replace_pin", "publication", "release_pin", "software_changes",
 ]
 
@@ -152,12 +152,20 @@ def jetbrains_archive(document: Any, component: str, platform: str,
         channel = INTERACTIVE_SURFACES[component].discovery_channel()
         assert isinstance(channel, JetBrainsDiscovery)
         releases = next((document[k] for k in channel.product_keys if k in document), None)
-        if not isinstance(releases, list) or len(releases) != 1 or releases[0]["type"] != "release":
-            raise ValueError("expected one stable release")
-        release = releases[0]
+        if not isinstance(releases, list) or not releases:
+            raise ValueError("expected stable releases")
+        if requested == "latest":
+            if len(releases) != 1:
+                raise ValueError("expected one latest release")
+            release = releases[0]
+        else:
+            version = exact_version(requested)
+            release = next((r for r in releases if isinstance(r, dict) and r.get("version") == version and r.get("type") == "release"), None)
+            if release is None:
+                raise CliError(f"JetBrains does not offer a stable {component} {version} archive.")
+        if release["type"] != "release":
+            raise ValueError("expected a stable release")
         version = exact_version(release["version"])
-        if requested not in ("latest", version):
-            raise CliError(f"The vendor offers {component} {version}. Preview that version or latest.")
         key, suffix = {"linux-amd64": ("linux", ""), "linux-arm64": ("linuxARM64", "-aarch64")}[platform]
         artifact = release["downloads"][key]
         url = f"https://download.jetbrains.com/{JETBRAINS[component]}-{version}{suffix}.tar.gz"
@@ -177,6 +185,16 @@ def jetbrains_pin(template: Mapping[str, Any], version: str, url: str, checksum:
     return {**template, "version": version, "url": url, "sha256": parts[0].decode().lower()}
 
 
+class AlreadySelected(CliError):
+    """The channel offered the existing pin."""
+
+
+def _channel_pin(pin: Mapping[str, Any]) -> dict[str, Any]:
+    """The npm channel supplies integrity. Ignore only the locally computed SHA-256."""
+    return {key: _channel_pin(value) if isinstance(value, dict) else value
+            for key, value in pin.items() if key != "sha256" or "integrity" not in pin}
+
+
 def replace_pin(composition: dict[str, Any], component: str,
                 metadata: Mapping[str, Any]) -> tuple[dict[str, Any], str]:
     """Replace one pin in a copy. Identical software must never detach a checkout from its project."""
@@ -185,14 +203,14 @@ def replace_pin(composition: dict[str, Any], component: str,
         existing = composition["base"]["reference"]
         offered = metadata["reference"]
         if offered == existing:
-            raise CliError(f"base {offered} is already selected. Nothing to preview. Current selection unchanged.")
+            raise AlreadySelected(f"base {offered} is already selected. Nothing to preview. Current selection unchanged.")
         candidate["base"] = deepcopy(dict(metadata))
     else:
         previous = composition["components"][component]
         existing = previous["version"]
         offered = metadata["version"]
-        if previous == metadata:
-            raise CliError(f"{component} {offered} is already selected. Nothing to preview. Current selection unchanged.")
+        if previous == metadata or (previous.get("integrity") and _channel_pin(previous) == _channel_pin(metadata)):
+            raise AlreadySelected(f"{component} {offered} is already selected. Nothing to preview. Current selection unchanged.")
         candidate["components"][component] = deepcopy(dict(metadata))
     return candidate, f"{existing} -> {offered}" if existing != offered else f"{existing} (pin changed)"
 

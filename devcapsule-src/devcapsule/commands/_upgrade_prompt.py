@@ -92,7 +92,7 @@ def offer_upgrades(root: Path, *, refresh: bool = True) -> bool:
                 return consent is not None and consent.value == "yes"
 
             version_sets.select(root, identity, unvalidated=True, authorize=authorize)
-            print("Upgrade selected. This launch will use it; use 'devcapsule project versions rollback' to return to a known-good set.")
+            print("Trial started. Use 'devcapsule project versions discard-trial' to undo all trial upgrades.")
         except (CliError, OSError) as exc:
             print(f"Upgrade could not finish: {exc}")
             answer = elicitor.seek(

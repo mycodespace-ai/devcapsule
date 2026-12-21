@@ -67,7 +67,7 @@ from devcapsule.commands._software_approvals import (
 )
 from devcapsule.configuration.approvals import render_software_approvals, select_software_approvals
 from devcapsule import notifications
-from devcapsule import version_sets
+from devcapsule import trials, version_sets
 from devcapsule.container_runtime.identity import runs_as_nested_user
 from devcapsule.host_daemon import daemon_is_rootless
 from devcapsule import runtime_configuration
@@ -2593,7 +2593,11 @@ class ProjectRunCommand(Command):
                             help="An environment variable for this launch: NAME=VALUE, or NAME taken from the host.")
         parser.add_argument("--trust", action="append", default=[], metavar="CHANNEL",
                             help="Accept a channel for this home across projects; saved when all required answers are complete. Repeatable; see config trust list.")
-        parser.add_argument("--save", action="store_true", help="Save configuration flags after all required answers are complete, before launching.")
+        parser.add_argument("--upgrade", action="append", default=[], metavar="COMPONENT[@VERSION]",
+                            help="Start or extend one checkout trial. Defaults to latest. Repeat for more "
+                                 "components or use all for supported channels.")
+        parser.add_argument("--save", action="store_true", help="Save configuration flags before launch. "
+                            "With --upgrade, commit the whole trial only after a successful session.")
         parser.add_argument("--unverified", action="store_true", dest="allow_unverified", help=argparse.SUPPRESS)
         parser.add_argument(
             "--no-recursive-e2e",
@@ -2633,6 +2637,8 @@ class ProjectRunCommand(Command):
     def _run(cls, arguments: argparse.Namespace, context: object | None,
              command_report: Callable[[str], None] | None = None, *, sessions: ExitStack | None = None) -> int:
         start = _project_context(context).start_path()
+        if arguments.upgrade and (arguments.print_command or arguments.force):
+            raise ProjectConfigurationError("--upgrade cannot be combined with --print-command or --force.")
         flags = _run_flags(arguments, manifest_for(start)[1])
         if flags.ide is not None or flags.force:
             load_launch_state(start, flags)
@@ -2667,11 +2673,21 @@ class ProjectRunCommand(Command):
         if command_report is None and not offer_upgrades(prepared.selected.root, refresh=not arguments.no_update_check):
             print("Launch cancelled; no session was started.")
             return 1
+        upgrade_id = None
+        if arguments.upgrade:
+            answers = [(answer.name, answer.value) for answer in _carrier_answers(arguments, families=("authorize",))
+                       if answer.name not in _RUN_ONCE_AUTHORIZATIONS]
+            upgrade_id = version_sets.upgrade(root, arguments.upgrade, acquisitions=answers)
         # An upgrade may have changed the selection: derive again from the record.
         if command_report is None:
             again = flags_after_upgrade(flags, prepared.host_overrides)
             prepared.selected = prepare_launch(start, again, interactive=False).selected
         selected = prepared.selected
+        trial = selected.checkout.get("version-set", {}).get("trial")
+        if upgrade_id and (not trial or trial["id"] != upgrade_id):
+            raise ProjectConfigurationError("Trial changed before launch. Review 'devcapsule project versions' and retry.")
+        if command_report is None and trial:
+            print(trials.warning(selected.checkout, selected.lock), file=sys.stderr)
         configured = str(selected.resolution["runtime"]["project-mount"])
         slug = str(selected.manifest["project"]["slug"])
         git_mount = inspect_project(selected.root, configured, slug)
@@ -2937,7 +2953,7 @@ class ProjectRunCommand(Command):
                     manifest, input_path, output_path, captured_files=captured_files
                 )
                 version_sets.record_success(selected, realized)
-                if "version-set" in checkout:
+                if "version-set" in checkout and "trial" not in checkout["version-set"]:
                     print("Local use succeeded. Optionally prepare an upstream proposal with 'project versions propose PATH'.")
             except (OSError, CliError) as exc:
                 print(
@@ -2947,6 +2963,14 @@ class ProjectRunCommand(Command):
             else:
                 if recorded is not None:
                     print(f"Recorded known-good configuration: {recorded}")
+        if not selected.departures and "trial" in checkout.get("version-set", {}):
+            try:
+                result = trials.finish(selected, exit_code, save=arguments.save and upgrade_id is not None and not degraded_download)
+                if result:
+                    print(result, file=sys.stderr)
+            except (CliError, OSError) as exc:
+                print(f"Could not resolve the trial. Check 'devcapsule project versions'. {exc}", file=sys.stderr)
+                return exit_code or 2
         return exit_code
 
 
@@ -2975,6 +2999,8 @@ def _run_flags(arguments: argparse.Namespace, manifest: Mapping[str, Any]) -> Ru
                 "it does not apply to a launch."
             )
         if answer.family == "authorize":
+            if arguments.upgrade and answer.name not in _RUN_ONCE_AUTHORIZATIONS:
+                continue  # Review against the candidate pins, never the older selection.
             if not arguments.save and answer.name not in _RUN_ONCE_AUTHORIZATIONS:
                 raise ProjectConfigurationError(
                     f"Authorization {answer.name!r} cannot be answered for one launch; "
@@ -3039,6 +3065,8 @@ class ProjectCommand(Group):
         if any(token in {"-h", "--help"} for token in parsed_tokens):
             return context
         leaf = cls.resolve(tokens)
+        if leaf is VersionsGroup and tokens == ["versions"]:
+            leaf = VersionsGroup.subcommands()["show"]
         if leaf is None or issubclass(leaf, Group):
             return context
         # Retired flags name their replacement even inside a capsule, before
