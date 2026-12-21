@@ -239,6 +239,12 @@ One entry per DevCapsule release that changed a rule, newest first, each with
 the step a project takes to adopt it where one exists. The `version` in this
 file's frontmatter names the release this text ships in; see topic 4.1.
 
+#### Unreleased
+
+- **DevCapsule base image ownership.** The DevCapsule repository assigns
+  base images to `component-catalog` under *Base Images* in its local
+  workflow. Other projects need no migration.
+
 #### 0.3.1
 
 Rules changed since 0.3.0:

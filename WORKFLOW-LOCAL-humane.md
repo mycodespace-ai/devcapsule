@@ -122,6 +122,23 @@ full suite takes hours and some of it, the IDE smoke under an agent for
 instance, proves things a given release did not touch; the argument is
 what makes that judgement visible instead of silent.
 
+## Base Images
+
+**Rule.** The `component-catalog` workstream owns base recipes, dependencies,
+builds and native checks on every supported platform. It publishes each new
+base under an immutable name with the product owner's approval. It reviews
+digest pins as catalog changes and preserves old locks. It sends verified
+digests and evidence to the release driver, who tests the downloaded
+candidate and owns release acceptance.
+
+**Intended effect.** The same workstream can update a base and verify the
+components that use it. A CLI release can reuse a validated base.
+
+**Motivation.** During 0.4.0 preparation, the catalog team checked the
+installed tools but had to hand the refresh to maintenance. Keeping that
+work together removes the handoff. The release driver still checks the
+artifacts that users download.
+
 ## Blog Entries
 
 **Rule.** On request, write a dated entry under `engineering-docs/blog/` with

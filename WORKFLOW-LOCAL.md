@@ -82,6 +82,17 @@ source of the packaged one, not an installed copy. See *Exceptions*.
    argument for a subset, or when the notes' section differs from the
    rendering. Owner direction, 2026-11-06.
 
+## Base Images
+
+1. Assign DevCapsule base images for every supported platform to `component-catalog`.
+2. Keep the base recipes, dependency updates, builds and native validation with `component-catalog`.
+3. Obtain the product owner's approval before publishing a new base.
+4. Have `component-catalog` publish each approved base under a fresh immutable name.
+5. Review the digest pin as a catalog change.
+6. Preserve existing locks.
+7. Send the verified digests and platform evidence to the workstream driving the release.
+8. Keep downloaded-candidate testing and release acceptance with the release driver.
+
 ## Documentation Refs
 
 Owner grant of 2026-09-28, exercised by `project-management`.
