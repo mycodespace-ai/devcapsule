@@ -148,21 +148,21 @@ def test_owners_java_and_playwright_resolve_show_and_preserve_minimums(project: 
     assert _run_project_command(["project", "--path", str(project), "init"]) == 0
     lock = load_toml(lock_path)
     assert MATRIX.supplied_version("java", lock) == "25.0.4+7"
-    assert lock["components"]["playwright"]["version"] == "1.65.2"
+    assert lock["components"]["playwright"]["version"] == "1.66.1"
     assert load_toml(manifest_path)["capabilities"]["required"] == ["java>=21", "playwright>=1.21"]
     assert _run_project_command(["project", "--path", str(project), "config", "show"]) == 0
     shown = capsys.readouterr().out
     java = next(line for line in shown.splitlines() if line.split()[:2] == ["capability", "java"])
     playwright = next(line for line in shown.splitlines() if line.split()[:2] == ["capability", "playwright"])
     assert "supplied by the base, 25.0.4+7" in java and "project (required, >=21)" in java
-    assert "playwright 1.65.2" in playwright and "project (required, >=1.21)" in playwright
-    assert playwright.count("1.65.2") == 1
+    assert "playwright 1.66.1" in playwright and "project (required, >=1.21)" in playwright
+    assert playwright.count("1.66.1") == 1
     assert _run_project_command(["project", "--path", str(project), "config", "show", "--json"]) == 0
     rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["rows"] if row["kind"] == "capability"}
     assert rows["java"]["source"] == "project (required, >=21)"
     assert rows["java"]["effective"] == "supplied by the base, 25.0.4+7"
     assert rows["playwright"]["source"] == "project (required, >=1.21)"
-    assert rows["playwright"]["effective"] == "playwright 1.65.2"
+    assert rows["playwright"]["effective"] == "playwright 1.66.1"
     owner_commands.require_tools(project, ["node"])
     assert load_toml(manifest_path)["capabilities"]["required"] == ["java>=21", "node", "playwright>=1.21"]
 

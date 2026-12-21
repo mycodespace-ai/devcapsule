@@ -1,30 +1,39 @@
-"""Reviewed Google Cloud CLI archive pins for Linux capsule architectures.
+"""Google Cloud CLI 596.0.1. The versioned gzip differs from the rolling
+download. Its uncompressed tar matches the checksum-verified rolling tar.
 
-Public operations: ``PINS`` maps supported capsule platforms to their lock
-tables for the reviewed Google Cloud CLI release.
-
-Checksums were computed from the official Google Cloud CLI archives downloaded
-from ``dl.google.com`` on 2026-12-14 for release ``595.0.0`` (rapid channel
-snapshot revision ``20261204081843``).
+PINS holds the latest reviewed archive per platform. Preserve the earlier
+AMD64 archive for lock replay. ARM64 stays at 595.0.0.
 """
 from __future__ import annotations
 
 from types import MappingProxyType
 from typing import Any, Mapping
 
-__all__ = ["PINS"]
+__all__ = ["AMD64_595_0_0", "PINS"]
+
+AMD64_595_0_0 = MappingProxyType(
+    {
+        "version": "595.0.0",
+        "platform": "linux-amd64",
+        "delivery-policy": "local-materialization",
+        "license": "Apache-2.0",
+        "build-recipe": "gcloud-archive-v1",
+        "url": "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-595.0.0-linux-x86_64.tar.gz",
+        "sha256": "74261a128caf8741c2b6aefff463cc452d2d39c0ece612b8d105a50526853134",
+    }
+)
 
 PINS: Mapping[str, Mapping[str, Any]] = MappingProxyType(
     {
         "linux-amd64": MappingProxyType(
             {
-                "version": "595.0.0",
+                "version": "596.0.1",
                 "platform": "linux-amd64",
                 "delivery-policy": "local-materialization",
                 "license": "Apache-2.0",
                 "build-recipe": "gcloud-archive-v1",
-                "url": "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-595.0.0-linux-x86_64.tar.gz",
-                "sha256": "74261a128caf8741c2b6aefff463cc452d2d39c0ece612b8d105a50526853134",
+                "url": "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-596.0.1-linux-x86_64.tar.gz",
+                "sha256": "75a98e5fd27078170a9ad33ff87a630d1248595cacf91b464a9c341b2213de61",
             }
         ),
         "linux-arm64": MappingProxyType(
