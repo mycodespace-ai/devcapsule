@@ -33,6 +33,12 @@ records publication, the verified manifest and two live PyCharm launches
 to the agreement screen. Both locks survived. This completes the owner's
 brief dogfood request. Final acceptance remains open.
 
+The owner also reported a successful RC0 run of this project in a
+parallel checkout on December 21. The lock and profile were unspecified.
+The owner asked about updating a whole checkout in one command. RC0
+supports individual previews and following project pins. No change to
+release scope was requested.
+
 ## 0.4.0 RC0 preflight on 2026-12-21
 
 Build, console and [integration](../../releases/v0.4.0/test-runs.json)
