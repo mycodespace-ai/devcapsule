@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active; releasing 0.4.0. RC0 preflight passed at e8403350. Awaiting mainline integration before tagging.
+State: active; releasing 0.4.0. RC0 published on 2026-12-21. Download verified and both AMD64 dogfood launches passed.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,18 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC0 published on 2026-12-21
+
+After #130 and #131 merged, the release gate verified mainline ancestry
+at `9b6b6517`. The workflow definitions differ only by version. Keep the
+release branch separate. [v0.4.0-rc0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0-rc0)
+tags `e84033504c27600d8c87a2b119534ae5e71385f9`. Its downloaded PEX
+SHA-256 is `c9fe9a2fca385d8dfa094057ba738b72ae9eb028f7d0fe56a8054047efc3c1e7`.
+The [release overview](../../releases/v0.4.0/README.md#rc0-published-on-2026-12-21)
+records publication, the verified manifest and two live PyCharm launches
+to the agreement screen. Both locks survived. This completes the owner's
+brief dogfood request. Final acceptance remains open.
 
 ## 0.4.0 RC0 preflight on 2026-12-21
 
@@ -5772,11 +5784,10 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Fetch main and confirm the owner merged #130 and 4PR-1-release-0.4.0.
-Verify the release tip, test record, CI and main at 0.4.1.dev0. Tag
-e8403350 as v0.4.0-rc0, monitor publication, download and verify all three
-assets. Check both locks and launch the proposed checkout here in isolation.
-Keep #127 in draft through release acceptance.
+Continue [0.4.0 acceptance](../../releases/v0.4.0/README.md#acceptance-checklist)
+with the verified RC0 download. Check cold Eclipse acquisition on the
+existing lock, rootless nested jobs and IDE, then resolve outstanding
+owner decisions, docs and end-to-end coverage. Keep #127 in draft.
 
 Historical plans below are superseded.
 
@@ -6646,13 +6657,12 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-December 21. Wait for the owner merges before the RC0 tag. Keep the
-old test profile lock intact and use fresh disposable state.
-Carry the remaining checks forward to 0.4.0. RC0 requires
-fresh evidence. The owner requests a short local dogfood run. The old
-checkout has personal edits and stays untouched. Keep logs out of Git.
-Earlier plans to tag RC10 are cancelled.
-
+December 21. RC0 published. No licence was accepted or account used.
+The owner’s original checkout and PyCharm session stay untouched. Keep
+the earlier disposable profile lock intact. The launch probes used
+fresh profiles. Keep tokens, launcher logs and personal state out of Git.
+The release checklist retains the remaining decisions and checks.
+Earlier plans to tag 0.3.1 RC10 are cancelled.
 
 December 17, RC10. Waiting for the owner's integration merge. The tag
 must point at the tested release source, one commit before the preflight
