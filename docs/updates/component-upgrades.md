@@ -116,6 +116,8 @@ A release without a compatible catalog cannot supply a preview. An
 ordinary launch needs no catalog download.
 
 Read the diff and use the exact selection command the preview prints.
+When the offered pin is already selected, the command says so and
+prints no selection command.
 For a new base without channel trust, `--authorize base-image default`
 approves the previewed digest on this checkout. A local image override
 must be removed explicitly first. An unknown base cannot prove a numeric

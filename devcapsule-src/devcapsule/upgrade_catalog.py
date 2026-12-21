@@ -3,6 +3,8 @@
 The release job calls publication. A preview uses release_pin for a released
 catalog, or jetbrains_archive and jetbrains_pin for a fresh vendor build.
 No document supplies an installer, authorization, command or host setting.
+preview_source and base_approval decide a preview's endpoint and a new
+base's consent. software_changes describes a launch's changes.
 """
 from __future__ import annotations
 
@@ -19,6 +21,11 @@ from devcapsule.configuration.capability_selection import pending_base_contract
 from devcapsule.configuration.trust import BASE_CHANNEL, HomeTrust, base_channel, channels_for
 from devcapsule.materialization import surface_profile
 from devcapsule.resolution_matrix import MATRICES, ResolutionMatrix
+
+__all__ = [
+    "IDES", "JETBRAINS", "RELEASE_MANIFEST", "base_approval", "jetbrains_archive", "jetbrains_pin",
+    "preview_source", "publication", "release_pin", "software_changes",
+]
 
 RELEASE_MANIFEST = "https://github.com/mycodespace-ai/devcapsule/releases/latest/download/release-manifest.json"
 JETBRAINS = {"pycharm": "python/pycharm", "intellij": "idea/idea", "rider": "rider/JetBrains.Rider"}

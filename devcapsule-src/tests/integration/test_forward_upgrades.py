@@ -159,3 +159,48 @@ def test_personal_ide_preview_pins_vendor_checksum_then_rolls_back(journey, tmp_
     assert invoke(s.root, "versions", "rollback", "--reacquire") == 0
     assert invoke(s.root, "run") == 0
     assert s.lock.read_bytes() == s.original
+
+
+def test_checkout_consent_for_one_digest_does_not_cover_a_team_update(journey, monkeypatch, capsys):
+    """Without channel trust a new project digest waits for approval, and that approval covers no later digest."""
+    s = journey
+    assert invoke(s.root, "run") == 0
+    lock = load_toml(s.lock)
+    lock.update(base=future_release(s, monkeypatch))
+    s.lock.write_text(render_toml(lock))
+    capsys.readouterr()
+    assert invoke(s.root, "config", "check", "--lock", s.lock) == 0
+    assert NEXT in capsys.readouterr().out
+    assert invoke(s.root, "run") != 0
+    refusal = capsys.readouterr().err
+    assert NEXT in refusal and "config authorize base-image default" in refusal
+    assert len(s.launched) == 1
+    assert invoke(s.root, "config", "authorize", "base-image", "default") == 0
+    capsys.readouterr()
+    assert invoke(s.root, "run") == 0
+    assert "Software changes" in capsys.readouterr().out and len(s.launched) == 2
+    later = BASE_REPOSITORY + "@sha256:" + "3" * 64
+    s.images[later] = replace(s.images[NEXT], reference=later)
+    lock["base"]["reference"] = later
+    s.lock.write_text(render_toml(lock))
+    assert invoke(s.root, "run") != 0
+    assert later in capsys.readouterr().err and len(s.launched) == 2
+
+
+def test_preview_of_the_selected_base_or_ide_offers_nothing_to_select(journey, monkeypatch, capsys):
+    """A published pin equal to the current one is reported as current and leaves no preview to select."""
+    s = journey
+    assert invoke(s.root, "run") == 0
+    before = s.record.read_bytes()
+    pin = MATRICES[Platform.LINUX_AMD64].component_pins()["pycharm"]
+    vendor = {"PY": [{"version": pin["version"], "type": "release",
+                      "downloads": {"linux": {"link": pin["url"], "checksumLink": pin["url"] + ".sha256"}}}]}
+    monkeypatch.setattr("devcapsule.version_sets.read_json",
+                        lambda source: {"upgrade-catalog": publication()} if "release-manifest" in source else vendor)
+    monkeypatch.setattr("devcapsule.version_sets.read_metadata", lambda source, limit: pin["sha256"].encode())
+    for component in ("base", "pycharm"):
+        capsys.readouterr()
+        assert invoke(s.root, "versions", "preview", component, "latest") == 2
+        result = capsys.readouterr()
+        assert "already selected" in result.err and "versions select" not in result.out
+    assert s.record.read_bytes() == before

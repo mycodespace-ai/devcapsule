@@ -238,7 +238,7 @@ def check(start: Path, *, manifest_path: Path | None = None, lock_path: Path | N
     from .capability_selection import pending_base_contract
     pending = pending_base_contract(lock)
     if pending:
-        notices = (*notices, f"New base {pending} is outside this catalog. "
+        notices = (*notices, f"Base {lock['base']['reference']} declares {pending} and is outside this launcher's catalog. "
                    "Launch will verify the image contract and required services before use.")
     return "\n".join((*(f"Note: {note}" for note in capability_notes(manifest)),
                       "Configuration contract valid (offline; launch permissions and downloads are not tested).",
