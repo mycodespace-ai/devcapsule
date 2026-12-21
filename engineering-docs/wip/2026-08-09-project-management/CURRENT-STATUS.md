@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-21. The owner selected 0.4.0. Component survey complete. Cut pending.
+State: paused 2026-12-21 at owner direction to switch to component-catalog for 0.4.0.
 
 Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -22,6 +22,14 @@ Own project-wide priorities, sequencing, dependencies and lifecycle decisions.
 This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
+
+The owner selected all 13 catalog updates for testing and refresh of outdated
+bases on December 21 at 01:12 UTC. The owner then directed the switch to
+component-catalog. The [work order](../../work-orders/2026-12-21-040-catalog-and-base-refresh.md)
+defines the evidence and the handoff to maintenance. Project-management
+has no pending approval on this scope. No implementation or release cut here.
+The branch includes current main. Checked links and whitespace under the
+planning exception. No running work needs this checkout.
 
 ### December 21 release scope and component survey
 
@@ -391,10 +399,8 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Review the proposed 0.4.0 pins and base refresh with the owner. Coordinate
-artifact checks and native validation with component-catalog and maintenance.
-Keep the cut pending until the owner settles the update scope. Preserve
-the upgrade gate for the first feature release after 0.4.0.
+Check the recipients' acknowledgments and platform evidence before the cut.
+Resolve the pending Java 17 disposition separately.
 
 ## Validation And Checkout State
 
@@ -500,7 +506,7 @@ The owner's saved edits remain outside project-management commits:
 
 ## Open Threads
 
-- Awaiting the owner on component and base changes. The Java 17 order
+- The owner retains the cut and publication decisions. The Java 17 order
   still needs disposition after the catalog stop. Eclipse and the base JDK
   are separate. No new Java provider enters the frozen scope by implication.
 - Pending intake also covers branch coordination and recovery of work,
@@ -514,6 +520,8 @@ The owner's saved edits remain outside project-management commits:
 - Deliberately not preserved in Git: questionnaire/answer JSON, tokened URLs or a transcript. The decisions are retained in the normal backlog and logs.
 
 ## Workstream Document Index
+
+- [0.4.0 catalog and base work order](../../work-orders/2026-12-21-040-catalog-and-base-refresh.md): approved scope and verification.
 
 - [December 21 component review](2026-12-21-note-0-4-0-component-review.md): 0.4.0 targets, evidence and validation gaps.
 - [D-0019](../../decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md): current release choice and amended upgrade timing.
