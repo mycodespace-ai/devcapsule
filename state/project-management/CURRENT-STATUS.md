@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-13. Maintenance owns reliable and efficient local Docker builds for 0.3.1. Three requests remain scheduled for its successor.
+State: active 2026-12-21. Reviewing eight requests. Build reliability stays in 0.3.1. Local Nox optimization moves to its successor.
 
 Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -22,6 +22,25 @@ Own project-wide priorities, sequencing, dependencies and lifecycle decisions.
 This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
+
+### December 21 planning review
+
+Received eight items at `b7489737`. All match the originals before the
+coordination take at `4c261ac6`. No disposition yet. No open bug has
+this workstream as owner. Six ideas on fetched main remain untriaged.
+
+Maintenance acknowledged the build assignment. The December 14 owner
+direction in the Nox intake supersedes the efficiency timing below and
+in the backlog. The [nested-user fix](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
+still needs a fresh rootless session on downloaded RC10. Check the user
+IDs, child environments and ordinary build. Fetched main at `0e858612`
+includes the RC10 preflight evidence at `cb9c49f3` through PR #121.
+The remote had no RC10 tag at review. No candidate validation ran here.
+
+Proposed merging main before scope changes. Its 90 incoming commits
+include the Java order and release evidence. Both workflow files match.
+Awaiting the owner's response. The planning checkout is separate so the
+release checkout retains its original IDE edits and untracked files.
 
 ### December 13 correction after RC8
 
@@ -358,9 +377,9 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Check maintenance's acknowledgment and the 0.3.1 evidence for reliable
-full builds and efficient reruns. At successor scoping bind the remaining
-three requests to its version and preserve the upgrade commitment.
+Reconcile the 0.3.1 Java order with the December 15 catalog stop and
+maintenance's acceptance checklist. Confirm the owner's planning focus.
+Keep component upgrades required for the first release after 0.3.1.
 
 ## Validation And Checkout State
 
@@ -466,11 +485,11 @@ The owner's saved edits remain outside project-management commits:
 
 ## Open Threads
 
-- The successor version and ordering remain open. Check the 0.3.1 build
-  handoff against the maintenance records, including the currently untargeted
-  nested-user defect. The assignment leaves severity decisions open.
-- The five ideas in `engineering-docs/pile-of-ideas/` remain separate from
-  this decision. No design choices for HTML preview or trial restart were made.
+- Awaiting the owner on Java scope and successor version and ordering.
+  Maintenance expects Java 17. Component-catalog stopped work on December 15.
+- Pending intake also covers branch coordination and recovery of work,
+  locked artifacts, local Nox optimization and merging project recommendations
+  with local choices. No HTML preview or trial restart design was selected.
 - **Dispatched 2026-11-25 (`0.3.1`):** `component-catalog` tasks for `gh`, `gcloud`, and the all-component version-upgrades sweep (`4b79f034b446`, `f8937ecd8833`, `3967e9e0264c`), plus `maintenance`-owned bug `engineering-docs/bugs/devcapsule/2026-11-25-launcher-lacks-base-image-compatibility-contract-and-enforcement.md` (`68f79193`, heads-up `2f32027378be`).
 - **Integration pending:** `ws-project-management/coordination` holds the new bug record (`68f79193`) and intake #1 disposition (`f0ca35ac`) to integrate into `main` on next `project-management` PR.
 - The successor upgrade commitment and all November 17 notes remain binding.
