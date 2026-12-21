@@ -3,13 +3,12 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Sequence
 
-from devcapsule.commands.framework import Command, Group, HelpSection, STABLE_JSON_HELP
+from devcapsule.commands.framework import Command, Group, HelpSection, STABLE_JSON_HELP, UsageError
 from devcapsule import trials, version_sets
 from devcapsule.runtime_configuration import CapsuleAccess
 from devcapsule.compat import CliError
-from typing import Sequence
 
 
 def _start(context: object | None) -> Path:
@@ -85,12 +84,40 @@ class VersionsCommand(Command):
 
 class VersionsGroup(Group):
     name = "versions"
-    help = "Show committed versions and any open trial. Start a trial with project run --upgrade COMPONENT."
+    help = "Show committed versions and any open trial. Try one component with project run --upgrade COMPONENT."
+
+    @classmethod
+    def configure(cls, parser: argparse.ArgumentParser) -> None:
+        parser.usage = "%(prog)s [--upgrade --all [--authorize NAME VALUE]... | COMMAND [ARGS]...]"
+        parser.add_argument("--upgrade", action="store_true",
+                            help="With --all, prepare a checkout trial without launching a session.")
+        parser.add_argument("--all", action="store_true",
+                            help="Include every supported upgrade channel in the trial.")
+        parser.add_argument("--authorize", action="append", nargs=2, default=[], metavar=("NAME", "VALUE"),
+                            help="Approve an acquisition or base digest for --upgrade --all.")
+
+    @classmethod
+    def make_context(cls, arguments: argparse.Namespace, parent: object | None) -> object | None:
+        if arguments.upgrade or arguments.all or arguments.authorize:
+            if arguments.rest or not (arguments.upgrade and arguments.all):
+                raise UsageError("Use 'devcapsule project versions --upgrade --all' without a subcommand.")
+        return parent
 
     @classmethod
     def handle_empty(cls, arguments: argparse.Namespace, context: object | None,
                      parser: argparse.ArgumentParser) -> int:
-        print(version_sets.summary(_start(context)))
+        start = _start(context)
+        if arguments.upgrade:
+            try:
+                trial = version_sets.upgrade(start, ["all"], acquisitions=[tuple(pair) for pair in arguments.authorize])
+            except OSError as exc:
+                raise CliError(f"Could not prepare upgrades. Check 'devcapsule project versions'. {exc}") from exc
+            if trial:
+                print("Try the prepared versions with 'devcapsule project run'.")
+            else:
+                print("No changes available from the checked channels.")
+        else:
+            print(version_sets.summary(start))
         return 0
 
     @classmethod

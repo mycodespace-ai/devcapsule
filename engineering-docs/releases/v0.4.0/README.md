@@ -61,11 +61,11 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 
 ## Candidate history and acceptance
 
-### RC1 preflight on 2026-12-21
+### Initial RC1 preflight on 2026-12-21
 
 Tested `e530765f696e6045687cd9d4165cbe4b81d1e0fe` on Linux AMD64.
 The release change implements [one upgrade trial per checkout](../../decisions/product/d-0020-checkout-upgrade-trials.md).
-Keep this revision for the candidate tag after mainline integration.
+This revision predates `project versions --upgrade --all`. Do not tag it.
 
 - The full build passed with 4,273 core tests passing, one expected
   failure and one unexpected pass. All 511 console tests passed.

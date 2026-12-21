@@ -305,6 +305,7 @@ Each command below follows `devcapsule project`:
 | `checkout decisions from-table\|check\|hand-off` | Build a web-console decision file from a Markdown table, validate it, or print chat handoff text and the console link. |
 | `state adopt --from SOURCE SLOT` | Use an existing host directory directly for a declared checkout state slot; no files are copied. |
 | `versions` | Compare committed versions and any open trial. Use `versions --help --advanced` for inspection and recovery tools. |
+| `versions --upgrade --all [--authorize NAME VALUE]...` | Prepare all supported upgrades in one checkout trial without launching a session. Try them with `devcapsule project run`. |
 | `versions commit-trial` | Keep every upgrade in this trial for the checkout. |
 | `versions discard-trial` | Undo every upgrade in this trial and restore the committed versions. |
 | `versions show [--json]` | Show the effective version set, its origin, validation evidence, and local launch history. |

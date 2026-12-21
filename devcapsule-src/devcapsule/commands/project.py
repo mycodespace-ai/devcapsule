@@ -3065,8 +3065,9 @@ class ProjectCommand(Group):
         if any(token in {"-h", "--help"} for token in parsed_tokens):
             return context
         leaf = cls.resolve(tokens)
-        if leaf is VersionsGroup and tokens == ["versions"]:
-            leaf = VersionsGroup.subcommands()["show"]
+        if leaf is VersionsGroup:
+            # Preparing upgrades needs the same launcher access as selecting a preview.
+            leaf = VersionsGroup.subcommands()["select" if "--upgrade" in tokens else "show"]
         if leaf is None or issubclass(leaf, Group):
             return context
         # Retired flags name their replacement even inside a capsule, before

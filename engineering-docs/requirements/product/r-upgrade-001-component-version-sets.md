@@ -93,6 +93,10 @@ A direct trial reports validation gaps without requiring `--unvalidated`.
 Multiple requests prepare together. Failures during preparation preserve
 the prior selection. An unchanged request alone opens no trial.
 
+`project versions --upgrade --all` prepares the same supported upgrades
+as `project run --upgrade all` without starting a session. It uses the
+same approvals and recovery point. The next ordinary run uses the trial.
+
 `project versions` compares the two sets. `commit-trial` keeps the tested
 pins locally. `discard-trial` restores the original committed set, even
 after several upgrades. Neither operation re-resolves a moving channel.

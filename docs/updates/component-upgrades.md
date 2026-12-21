@@ -51,8 +51,25 @@ To keep a new upgrade automatically after a successful session, use
 `devcapsule project run --upgrade pycharm --save`. This commits the **whole**
 trial. Asking for an already selected version alone leaves any trial open.
 
-Repeat `--upgrade` for several components, or use `--upgrade all` for
-supported channels on this checkout. DevCapsule can install the base, your
+## Prepare all upgrades before launching
+
+To download and prepare every supported upgrade without starting a session,
+run this from your checkout on the host.
+
+```sh
+devcapsule project versions --upgrade --all
+```
+
+Run `devcapsule project versions` to review the changes. When ready, use
+`devcapsule project run` to try them. Any new upgrades join the open trial.
+If nothing changes, the command leaves your current selection alone.
+If the launcher requests approval for a new base, check the digest before
+repeating the command with `--authorize base-image default`.
+
+To prepare and launch in one step, use `devcapsule project run --upgrade all`.
+For a subset, repeat `--upgrade COMPONENT` on `project run`.
+
+DevCapsule can install the base, your
 current IDE and Codex. If the latest stable DevCapsule release predates
 upgrade catalogs, `all` keeps catalog-only versions and reports that choice.
 [Component freshness checks](component-freshness.md) cover additional tools.

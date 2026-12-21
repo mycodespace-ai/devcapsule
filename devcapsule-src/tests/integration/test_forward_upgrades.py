@@ -377,3 +377,55 @@ def test_versions_ordinary_help_only_offers_two_verbs(journey, capsys):
     help_text = capsys.readouterr().out
     assert "commit-trial" in help_text and "discard-trial" in help_text
     assert "preview" not in help_text and "rollback" not in help_text
+
+
+def test_versions_upgrade_all_prepares_one_trial_without_launching(journey, monkeypatch, capsys):
+    """Preparing a base and IDE requires approval and only the next ordinary run starts them."""
+    from devcapsule import upgrade_catalog, version_sets
+    s = journey
+    future_release(s, monkeypatch)
+    catalog = version_sets.read_json
+    _trial_vendor(monkeypatch, ["2099.1"])
+    vendor = version_sets.read_json
+    monkeypatch.setattr(version_sets, "read_json",
+                        lambda url: catalog(url) if url == upgrade_catalog.RELEASE_MANIFEST else vendor(url))
+    command = ("versions", "--upgrade", "--all")
+    before = s.record.read_bytes()
+    assert invoke(s.root, *command) == 2
+    assert "--authorize base-image default" in capsys.readouterr().err
+    assert s.record.read_bytes() == before and not s.launched
+    assert invoke(s.root, *command, "--authorize", "base-image", "default") == 0
+    assert "devcapsule project run" in capsys.readouterr().out
+    selection = load_toml(s.record)["version-set"]
+    assert NEXT in selection["lock"] and "2099.1" in selection["lock"]
+    assert "trial" in selection and not s.launched
+    assert invoke(s.root, *command) == 0
+    assert "No changes" in capsys.readouterr().out
+    assert load_toml(s.record)["version-set"] == selection and not s.launched
+    assert invoke(s.root, "run") == 0
+    warning = capsys.readouterr().err
+    assert len(s.launched) == 1 and NEXT in warning and "2099.1" in warning
+    assert invoke(s.root, "versions", "discard-trial") == 0
+    assert "version-set" not in load_toml(s.record) and s.lock.read_bytes() == s.original
+
+
+def test_versions_upgrade_all_rejects_partial_or_mixed_actions(journey, monkeypatch, capsys):
+    """Neither an incomplete request nor a conflicting trial verb may change a selection."""
+    s = journey
+    _trial_vendor(monkeypatch, ["2099.1"])
+    assert invoke(s.root, "run", "--upgrade", "pycharm") == 0
+    before = s.record.read_bytes()
+    for args in [("--upgrade",), ("--all",), ("--authorize", "base-image", "default"),
+                 ("--upgrade", "--all", "commit-trial"), ("--upgrade", "--all", "discard-trial")]:
+        assert invoke(s.root, "versions", *args) == 2
+        assert "--upgrade --all" in capsys.readouterr().err
+    assert s.record.read_bytes() == before
+
+
+def test_versions_upgrade_all_requires_launcher(journey, monkeypatch, capsys):
+    """Inside the capsule, give the matching host command before resolving any channels."""
+    from devcapsule import runtime_configuration
+    capsule = SimpleNamespace(launcher_command=lambda args: "devcapsule project " + " ".join(args))
+    monkeypatch.setattr(runtime_configuration, "for_project", lambda root: capsule)
+    assert invoke(journey.root, "versions", "--upgrade", "--all") == 2
+    assert "Run outside the capsule: devcapsule project versions --upgrade --all" in capsys.readouterr().err
