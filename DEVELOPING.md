@@ -96,6 +96,16 @@ pushing a `ws-component-catalog/` branch. Each job retains the builder
 identity, image inspection, package list and test results. Neither job
 publishes an image.
 
+After the owner approves publication, a catalog branch push can stage
+the two tested images for transfer to a host with Docker Hub access.
+Include `[stage-bases]` in the commit message. Supply `Base-source` and
+`Base-tag` Git trailers with the approved full commit SHA and tag suffix
+(`recipe-N-YYYYMMDD`). The source must be an ancestor with unchanged
+launcher and console trees. The public workflow keeps compressed Docker
+archives for two days. Verify each archive against its platform report,
+then compare the loaded image ID with the tested ID before pushing.
+Check the target tag is unused. Record the registry digest after pushing.
+
 ## Releasing
 
 Follow [Releasing a new DevCapsule version](engineering-docs/implementation-notes/devcapsule/2026-09-01-release-and-validation-process.md):
