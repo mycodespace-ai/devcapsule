@@ -33,7 +33,7 @@ older than that minimum refuses commands that load the home, including reads.
 
 ## Can I keep my launcher when the project updates its base?
 
-Starting in 0.4.0, yes, when the new digest is in the DevCapsule base
+Yes, when the new digest is in the DevCapsule base
 repository and the project declares a supported contract. A compatible
 rebuild or additive recipe can be newer than your installed catalog.
 The offline check tells you when inspection is pending. At launch the

@@ -88,7 +88,7 @@ for known adapter issues or workarounds.
 
 ## Follow a team update
 
-From 0.4.0 onward, pull the project and run `devcapsule project run` as
+Pull the project and run `devcapsule project run` as
 usual. The launcher describes changes since your last successful run.
 It uses compatible pins from channels you already trust. A new source,
 changed terms or a new host permission still needs a decision. A
