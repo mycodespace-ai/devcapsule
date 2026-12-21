@@ -1,6 +1,7 @@
 # DevCapsule 0.3.1 — Release Work
 
-Updated 2026-12-17. RC10 preflight passed. The owner must merge the release into main before tagging. [RC9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9) remains the published candidate.
+The owner ended this cycle at RC9 on 2026-12-21. Keep the existing branch and tags. The [0.4.0 cycle](../v0.4.0/README.md) supersedes the RC10 and final publication instructions below.
+
 Driver: **maintenance**. Product owner: Costin Cozianu.
 
 [Changelog since 0.3.0](changelog.md) ·
