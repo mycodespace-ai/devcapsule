@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active, releasing 0.4.0. RC1 checkout trials ready for propagation. RC0 remains published.
+State: active, releasing 0.4.0. RC1 trials and bulk preparation ready for owner merge. RC0 remains published.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -34,12 +34,20 @@ Do not prompt about the trial. Keep existing advanced inspection available.
 The release branch stays separate from main. The mainline reopening
 changes the version and must stay there. Keep #127 in draft.
 
-[RC1 preflight](../../releases/v0.4.0/README.md#rc1-preflight-on-2026-12-21)
-passed on `e530765f696e6045687cd9d4165cbe4b81d1e0fe`. Integration recorded
-761 passed, 19 skipped in 251.46s. The following evidence commit is for propagation.
-The candidate tag belongs on the tested source. The nearest mainline is
-`9b6b6517`. A local merge simulation preserved its development version,
-workflow, documentation manifest and dogfood configuration.
+The owner requested `devcapsule project versions --upgrade --all` in
+[PR #132](https://github.com/mycodespace-ai/devcapsule/pull/132). Prepare
+the same upgrades as `run --upgrade all` without starting a session.
+The next ordinary run uses the trial. A live metadata check exposed
+a spurious Codex upgrade when the project and npm express checksums
+differently. Bulk upgrades now retain existing SHA-256 pins for the same
+npm package release and URLs.
+
+[RC1 preflight](../../releases/v0.4.0/README.md#rc1-preflight-with-bulk-preparation-on-2026-12-21)
+passed on `5da3003e10ffd5681117414ac3a55a48650612d3`, superseding `e530765f`.
+Integration recorded 765 passed, 19 skipped in 251.36s. The following evidence commit
+is for propagation. The candidate tag belongs on the tested source.
+A merge simulation preserved main's development version, workflow,
+documentation manifest and dogfood configuration.
 
 ## 0.4.0 RC0 published on 2026-12-21
 
@@ -5810,9 +5818,9 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After the owner merges `4PR-2-release-0.4.0` into main, fetch and verify
-the ancestry, hosted checks and release gate for `e530765f` before
-tagging RC1. Verify the download and resume the
+After the owner merges #132 into main, fetch and verify ancestry,
+hosted checks and the release gate for `5da3003e` before tagging RC1.
+Verify the download and resume the
 [acceptance checklist](../../releases/v0.4.0/README.md#acceptance-checklist)
 with the next published candidate. Keep #127 in draft.
 
