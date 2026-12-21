@@ -6,7 +6,7 @@ Start date: 2026-08-30
 
 State: active 2026-12-21. Refresh and verify the 0.4.0 catalog before the cut.
 
-Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
+Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
 
 Branch association: `ws-component-catalog/040-refresh` from main `0e858612`.
 
@@ -45,6 +45,14 @@ branch and tags unchanged. PR #119 reached main through #121.
 The new branch starts at main. The old branch differed in workflow version
 only. No further synchronization needed. One owned Playwright launcher bug
 is fixed pending host confirmation.
+
+The [AMD64 validation report](2026-12-21-note-040-catalog-validation.md)
+covers the pins in `e77a0e02` and the harness in `e2675b83`. All 13
+updates ran on recipe 11. The earlier 87 pins and 12 compatibility reports
+matched main. The development PEX kept a personal PyCharm 2026.2.4 selection.
+The release still needs refreshed bases, native ARM64 checks and owner acceptance.
+Main advanced to `b327983e` with two idea notes only. No code, workflow or
+overlapping files changed. Leave synchronization until the next boundary.
 
 ### Earlier release work
 
@@ -341,9 +349,9 @@ is fixed pending host confirmation.
 
 ## Planned Next Step
 
-Verify Eclipse, PyCharm and all three agents first. Cover the remaining
-eight updates in the same survey. Keep untested platform combinations
-out of ordinary selection and check the refreshed bases before acceptance.
+Review the catalog PR with the owner. After maintenance supplies refreshed
+base digests, repeat the live checks on the supported platforms. Keep ARM64
+pins unchanged pending native verification. Do not cut a candidate here.
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -524,6 +532,17 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
+- 2026-12-21. The owner controls the merge and any workstream switch.
+  Maintenance owns the base refresh. No refreshed base or candidate was tested.
+  The owner still needs to check licensed IDE sessions, update prompts,
+  sign-in persistence and authenticated actions. No licence was accepted.
+- The disposable PyCharm profile retained all markers after a deliberate IDE
+  switch and removal of a confirmed stale test lock. The preview command
+  excludes IDEs. We did not change the owner's project or implement a migration.
+  Keep general upgrades with the next feature release.
+- The Java recording stays in ignored local evidence. No credentials,
+  personal files or checkout decisions belong in the PR.
+
 - 2026-12-16. PR #119 subsequently merged. An existing version set
   takes precedence. Preview `project versions follow-project` before
   `--apply`. A personal IDE lock survives. Do not overwrite it silently.
@@ -591,6 +610,8 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
   `.git/recovery/` files and the website gitlink remain untouched.
 
 ## Workstream Document Index
+
+- [0.4.0 catalog validation and limits](2026-12-21-note-040-catalog-validation.md)
 
 - [GitHub CLI (`gh`) component design and validation note](../../implementation-notes/devcapsule/2026-12-14-gh-component.md) — `gh` `2.107.0` slice (`ws-component-catalog/gh`)
 - [GitHub CLI (`gh`) Pair Review brief](evidence/2026-12-14-gh-component/review-brief.md) and [assessment](evidence/2026-12-14-gh-component/assessment.md) — Codex GPT-6.2 Astra Pair Review (`ws-component-catalog/gh-review`, `8d1dab11`)
