@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active; releasing 0.4.0. Prepare RC0 on the December 21 cut.
+State: active; releasing 0.4.0. RC0 preflight passed at e8403350. Awaiting mainline integration before tagging.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,15 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC0 preflight on 2026-12-21
+
+Build, console and [integration](../../releases/v0.4.0/test-runs.json)
+passed on `e84033504c27600d8c87a2b119534ae5e71385f9`. The [release overview](../../releases/v0.4.0/README.md)
+records the local PyCharm check with the held lock. The downloaded
+candidate still needs its own checks. The main reopening is
+[#130](https://github.com/mycodespace-ai/devcapsule/pull/130) and
+the first propagation uses `4PR-1-release-0.4.0`.
 
 ## 0.4.0 cut on 2026-12-21
 
@@ -5763,10 +5772,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Validate the 0.4.0 cut, reopen main at 0.4.1.dev0 and propagate the release
-with its integration evidence. After the owner merges, verify ancestry
-and CI before tagging the tested source as v0.4.0-rc0. Check the downloaded
-launcher here with both locks before further acceptance work.
+Fetch main and confirm the owner merged #130 and 4PR-1-release-0.4.0.
+Verify the release tip, test record, CI and main at 0.4.1.dev0. Tag
+e8403350 as v0.4.0-rc0, monitor publication, download and verify all three
+assets. Check both locks and launch the proposed checkout here in isolation.
+Keep #127 in draft through release acceptance.
 
 Historical plans below are superseded.
 
@@ -6636,7 +6646,9 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-December 21. Carry the remaining checks forward to 0.4.0. RC0 requires
+December 21. Wait for the owner merges before the RC0 tag. Keep the
+old test profile lock intact and use fresh disposable state.
+Carry the remaining checks forward to 0.4.0. RC0 requires
 fresh evidence. The owner requests a short local dogfood run. The old
 checkout has personal edits and stays untouched. Keep logs out of Git.
 Earlier plans to tag RC10 are cancelled.
