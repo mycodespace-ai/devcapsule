@@ -3,6 +3,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 import hashlib
+from pathlib import Path
+from types import SimpleNamespace
+import subprocess
+import sys
 
 import pytest
 
@@ -11,10 +15,62 @@ from devcapsule.configuration.storage import load_toml
 from devcapsule.configuration.trust import BASE_REPOSITORY, HomeTrust, base_channel
 from devcapsule.materialization import cache_root
 from devcapsule.upgrade_catalog import publication
-from tests.test_version_sets import archive, invoke, journey
+from devcapsule.configuration.capabilities import CapabilityPolicy
+from devcapsule.configuration.capability_selection import generate_lock
+from devcapsule.commands._run_flow import prepare_launch, RunFlags
+from devcapsule.platforms import Platform
+from devcapsule.resolution_matrix import MATRICES
+from tests.integration.test_capability_policy import _run_project_command
+from tests.test_environment_realization import base_image, completed_image
 
 pytestmark = pytest.mark.integration
 NEXT = BASE_REPOSITORY + "@sha256:" + "1" * 64
+
+
+def invoke(root, *args):
+    return _run_project_command(["project", "--path", str(root), *map(str, args)])
+
+
+@pytest.fixture
+def journey(tmp_path: Path, monkeypatch):
+    """Use a real project and home. Only image storage, desktop and vendor responses are simulated."""
+    for name in ("HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "DEVCAPSULE_CONFIG_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / name))
+    root = tmp_path / "project"
+    config = root / ".devcapsule"
+    config.mkdir(parents=True)
+    policy = CapabilityPolicy(("python", "python-ide"))
+    manifest = {"devcapsule-schema-version": 1, "project": {"creator": "mailto:test@example.org",
+                "slug": "upgrade", "name": "Upgrade test", "mount": "/workspace/project"},
+                "capabilities": {"required": list(policy.required)}}
+    (config / "devcapsule.toml").write_text(render_toml(manifest))
+    lock = generate_lock(policy, MATRICES[Platform.LINUX_AMD64])
+    path = config / "devcapsule.linux-amd64.lock"
+    path.write_text(render_toml(lock))
+    for key, value in (("base-image", "default"), ("host-x11", "false")):
+        subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root),
+                        "config", "authorize", key, value], check=True, capture_output=True)
+    prepared = prepare_launch(root, RunFlags(), interactive=False, check_display=False)
+    base = base_image(lock["base"]["reference"], "sha256:" + "a" * 64)
+    base = replace(base, labels={**base.labels, "devcapsule.base.recipe-version": "11",
+                                 "devcapsule.base.runtime": "launcher-supplied",
+                                 "devcapsule.base.services": "python,node", "devcapsule.base.display": "contained"})
+    image = completed_image()
+    images = {base.reference: base, image.reference: image}
+    state = SimpleNamespace(root=root, lock=path, original=path.read_bytes(), base=base, launched=[],
+                            images=images, record=prepared.selected.checkout_path, prepared=[])
+    runtime = tmp_path / "runtime"
+    runtime.write_bytes(b"test launcher")
+    def materialize(**kwargs):
+        state.prepared.append(kwargs["artifact"])
+        return image.reference, False
+    monkeypatch.setattr("devcapsule.environment_realization.ensure_local_image", lambda ref, platform: images[ref])
+    monkeypatch.setattr("devcapsule.environment_realization.required_local_image", images.__getitem__)
+    monkeypatch.setattr("devcapsule.environment_realization.ensure_materialized_surface", materialize)
+    monkeypatch.setattr("devcapsule.environment_realization.runtime_artifact", lambda platform: runtime)
+    monkeypatch.setattr("devcapsule.runtime_artifact.runtime_artifact", lambda platform: runtime)
+    monkeypatch.setattr("devcapsule.commands.project.run_pycharm", lambda options: state.launched.append(options) or 0)
+    return state
 
 
 def future_release(state, monkeypatch):
@@ -49,18 +105,16 @@ def test_new_base_selection_checks_consent_and_real_image_before_activation(jour
     assert invoke(s.root, *approve) == 0
     assert invoke(s.root, "run") == 0
     assert NEXT in capsys.readouterr().out
-    assert invoke(s.root, "versions", "rollback") == 0
+    assert invoke(s.root, "versions", "rollback", "--reacquire") == 0
     assert load_toml(s.record)["authorization"]["base-image"]["reference"] == s.base.reference
     assert s.lock.read_bytes() == s.original
 
 
-@pytest.mark.parametrize("journey", ["codex"], indirect=True)
 def test_trusted_shared_refresh_shows_change_then_rechecks_cached_base(journey, monkeypatch, capsys):
     """A team update can start without another approval, but losing Python invalidates even a cache hit."""
     s = journey
     trust = HomeTrust().with_channel(base_channel())
     from devcapsule.configuration.storage import write_settings
-    monkeypatch.setenv("DEVCAPSULE_CONFIG_HOME", str(s.record.parents[3]))
     write_settings({"trust": trust.document()}, current={})
     assert invoke(s.root, "run") == 0
     pin = future_release(s, monkeypatch)
@@ -85,8 +139,7 @@ def test_personal_ide_preview_pins_vendor_checksum_then_rolls_back(journey, tmp_
     """An IDE update uses the selected vendor archive without touching the team lock."""
     s = journey
     assert invoke(s.root, "run") == 0
-    archive_path = archive(tmp_path / "next.tgz", {"ide/bin/pycharm.sh": b"#!/bin/sh\nexit 1\n"})
-    sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+    sha = hashlib.sha256(b"future PyCharm").hexdigest()
     url = "https://download.jetbrains.com/python/pycharm-2099.1.tar.gz"
     metadata = {"PY": [{"version": "2099.1", "type": "release",
                          "downloads": {"linux": {"link": url, "checksumLink": url + ".sha256"}}}]}
@@ -97,10 +150,12 @@ def test_personal_ide_preview_pins_vendor_checksum_then_rolls_back(journey, tmp_
     identity = capsys.readouterr().out.split("Preview ", 1)[1].splitlines()[0]
     target = cache_root() / "artifacts" / "sha256" / sha
     assert not target.exists()
-    target.write_bytes(archive_path.read_bytes())
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(b"future PyCharm")
     assert invoke(s.root, "versions", "select", identity, "--unvalidated") == 0
     assert invoke(s.root, "run") == 0
     assert "2099.1" in capsys.readouterr().out
-    assert invoke(s.root, "versions", "rollback") == 0
+    assert s.prepared[-1].sha256 == sha
+    assert invoke(s.root, "versions", "rollback", "--reacquire") == 0
     assert invoke(s.root, "run") == 0
     assert s.lock.read_bytes() == s.original
