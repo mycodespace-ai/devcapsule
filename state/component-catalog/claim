@@ -1,5 +1,0 @@
-who: Costin Cozianu
-branch: ws-component-catalog/base-image-ownership
-slice: Deliver the base image ownership rule separately from queued catalog PR #124
-since: 2026-12-21T02:22:23+00:00
-expires: 2026-12-21T14:22:23+00:00
