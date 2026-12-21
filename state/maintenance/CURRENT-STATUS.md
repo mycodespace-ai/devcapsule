@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active; releasing 0.4.0. RC0 published on 2026-12-21. Download verified and both AMD64 dogfood launches passed.
+State: active, releasing 0.4.0. RC1 checkout trials ready for propagation. RC0 remains published.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,26 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC1 checkout trials on 2026-12-21
+
+After RC0 dogfood the owner chose to add subsequent upgrades to the
+same trial and reopened the release for this change on the maintenance
+branch. [D-0020](../../decisions/product/d-0020-checkout-upgrade-trials.md)
+records both decisions. Show committed versions and one optional trial.
+Use `commit-trial` and `discard-trial`. Remind on every trial launch to
+commit promptly because a later failure or discard undoes all upgrades.
+Do not prompt about the trial. Keep existing advanced inspection available.
+
+The release branch stays separate from main. The mainline reopening
+changes the version and must stay there. Keep #127 in draft.
+
+[RC1 preflight](../../releases/v0.4.0/README.md#rc1-preflight-on-2026-12-21)
+passed on `e530765f696e6045687cd9d4165cbe4b81d1e0fe`. Integration recorded
+761 passed, 19 skipped in 251.46s. The following evidence commit is for propagation.
+The candidate tag belongs on the tested source. The nearest mainline is
+`9b6b6517`. A local merge simulation preserved its development version,
+workflow, documentation manifest and dogfood configuration.
 
 ## 0.4.0 RC0 published on 2026-12-21
 
@@ -5790,10 +5810,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Continue [0.4.0 acceptance](../../releases/v0.4.0/README.md#acceptance-checklist)
-with the verified RC0 download. Check cold Eclipse acquisition on the
-existing lock, rootless nested jobs and IDE, then resolve outstanding
-owner decisions, docs and end-to-end coverage. Keep #127 in draft.
+After the owner merges `4PR-2-release-0.4.0` into main, fetch and verify
+the ancestry, hosted checks and release gate for `e530765f` before
+tagging RC1. Verify the download and resume the
+[acceptance checklist](../../releases/v0.4.0/README.md#acceptance-checklist)
+with the next published candidate. Keep #127 in draft.
 
 Historical plans below are superseded.
 
@@ -6662,6 +6683,11 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 21, RC1. The trial UX and release exception are decided.
+The owner merges the second propagation into main. Candidate
+publication and acceptance remain open. No change to the
+development lock, the owner's checkout or earlier tags.
 
 December 21. RC0 published. No licence was accepted or account used.
 The owner’s original checkout and PyCharm session stay untouched. Keep
