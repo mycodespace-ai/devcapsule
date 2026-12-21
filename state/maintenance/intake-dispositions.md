@@ -61,3 +61,15 @@ undispositioned, or listed below, meaning resolved. Never both, never neither.
 | `2026-12-14-wrapped-projects-grammar-validation.md` | 2026-12-14 | acknowledged | Verify the three environment verbs and ambiguity guard when #111 lands, then reconcile the owner's local bug record. |
 | `2026-12-14-wrapped-projects-java-component.md` | 2026-12-14 | acknowledged | Include the Java provider in 0.3.1 acceptance after component-catalog delivers it. |
 | `2026-12-14-wrapped-projects-java-docs.md` | 2026-12-14 | acknowledged | Check current Java guidance only. The owner excluded migration text for the unused switch. |
+| `2026-12-21-component-catalog-040-base-checks.md` | 2026-12-21 | acknowledged | Use native results for the comparison and published digests for launch tests. |
+| `2026-12-21-component-catalog-040-defaults-and-dogfood.md` | 2026-12-21 | acknowledged | Carry both defaults and test lock recovery. The later sequencing message supersedes the request to merge #127 first. |
+| `2026-12-21-component-catalog-040-launcher-before-dogfood.md` | 2026-12-21 | acknowledged | Keep #127 in draft through publication. Verify both locks with downloaded RC0. |
+| `2026-12-21-component-catalog-040-published-bases.md` | 2026-12-21 | acknowledged | Use both verified recipe 11 digests from the publication report. |
+| `2026-12-21-component-catalog-040-release-acceptance.md` | 2026-12-21 | acknowledged | Check the manifest, launch and rollback as scheduled in the release overview. |
+| `2026-12-21-component-catalog-040-upgrade-scope.md` | 2026-12-21 | acknowledged | Include the #128 upgrade slice. Preserve the remaining channel work for component-upgrades. |
+| `2026-12-21-component-catalog-base-and-acceptance-checks.md` | 2026-12-21 | acknowledged | Retain the catalog evidence and downloaded checks. The new ownership rule supersedes the base assignment. |
+| `2026-12-21-component-catalog-base-image-ownership.md` | 2026-12-21 | acknowledged | Component-catalog owns preparation and publication. Maintenance verifies the download. |
+| `2026-12-21-component-catalog-base-rule-location.md` | 2026-12-21 | acknowledged | Use the base rule in #125, separate from the #124 catalog update. |
+| `2026-12-21-component-catalog-native-graphviz-evidence.md` | 2026-12-21 | acknowledged | Keep both earlier Graphviz results in the platform comparison. |
+| `2026-12-21-project-management-040-catalog-and-base-refresh.md` | 2026-12-21 | acknowledged | Include the 13 updates. Use the amended base ownership and retain acceptance. |
+| `2026-12-21-project-management-040-release-and-upgrades.md` | 2026-12-21 | acknowledged | Stop at RC9, retain refs and carry acceptance to the owner-directed 0.4.0 cut. |
