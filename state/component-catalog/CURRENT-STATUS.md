@@ -4,11 +4,12 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused 2026-12-21. Both default pins and the dogfood lock await owner review.
+State: paused 2026-12-21 for launcher review. Hold the dogfood lock until a compatible release ships.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/040-defaults` synchronized with main `4a17988c`.
+Branch association: `ws-component-catalog/040-launcher` from main `4a17988c`.
+`ws-component-catalog/040-defaults` holds draft PR #127 for adoption after release.
 
 Integration target: `main`
 
@@ -37,17 +38,16 @@ No release or website publishing.
 
 ## Current State
 
-### December 21. Adopt the published bases and test dogfood
+### December 21. Ship launcher support before adopting the new lock
 
-The owner selected both new defaults and requested a live dogfood test.
-PR #126 merged during the test at `4a17988c`. Its tree matches `ba58714c`.
-Moved the new commits onto a follow-up branch in this workstream and merged main.
-`cae7b8ab` advances the matrix to embedded-42. `6067c0c5` checks ARM64 pin retention.
-`320cae26` updates only the tracked AMD64 lock. The
-[dogfood results](2026-12-21-note-040-base-refresh.md#default-pins-and-dogfood)
-include the RC9 incompatibility and the tested development launcher.
-Keep the [restart instructions](../../../engineering-docs/development/developer-environment.md#starting-the-refreshed-dogfood-project)
-with this change. An RC9 checkout must keep its earlier lock or use a newer launcher.
+The owner directed us to hold [PR #127](https://github.com/mycodespace-ai/devcapsule/pull/127)
+until users can download a compatible release. This supersedes the earlier
+pre-cut request sent at `27509cdfc87a`. PR #126 landed at `4a17988c`.
+Start the launcher branch there and include the shared catalog and test
+commits through `6067c0c5`. Main needs no further synchronization at this point.
+Both new defaults belong in 0.4.0. Keep the existing self-hosted lock for the cut.
+The [compatibility checks](2026-12-21-note-040-base-refresh.md#launcher-compatibility-and-rollout)
+explain RC9's rejection and link to the successful AMD64 launch.
 
 ### December 21. Refresh the Ubuntu bases
 
@@ -61,7 +61,7 @@ records the immutable digests and verification of the loaded images.
 Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
 
 The owner requested both defaults and a dogfood update and launch test on 2026-12-21.
-Rechecked both registry digests. At resumption main was still at `51e1fe3a`.
+Rechecked both registry digests before preparing the separate catalog change.
 Sent the verified publication evidence to maintenance at `6c0af26410e0`.
 
 PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
@@ -70,7 +70,8 @@ records the previous digests, pinned inputs, native evidence and remaining work.
 Source `84908824` updates Temurin 25 and Node 22. Ubuntu supplies updated
 Python and PostgreSQL packages. Graphviz now unpacks verified development
 files in its build stage so newer Ubuntu libraries can coexist with older locks.
-The publication PR preserved prior pins, project files and compatibility claims.
+The previous catalog pins, project files and compatibility claims remain unchanged.
+Owner review targets `ws-component-catalog/040-bases` into `main`.
 
 ### December 21. Refresh the catalog for 0.4.0
 
@@ -397,10 +398,11 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Verify the owner’s merge of the defaults branch on remote main before release preparation.
-Use the new launcher for this project. Preserve the earlier checkout for RC9 recovery.
-Repeat the remaining component checks and send final evidence to maintenance.
-Keep downloaded-candidate testing and the cut with the release driver.
+Recheck main and both PRs. The owner merges the launcher change before maintenance
+cuts 0.4.0. Repeat remaining component checks against the release inputs.
+Wait for a published compatible release. Check its downloaded executable against
+both locks and launch the proposed project. Merge main into the held branch,
+retain current records, retest and return #127 for owner review after those checks.
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -581,16 +583,21 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
+- 2026-12-21. PR #127 is a draft. The local development executable proved the
+  proposed AMD64 checkout works. Downloaded release acceptance remains open.
+  Temporary comparison locks are diagnostic fixtures only. Recreate them from
+  main at `4a17988c` and #127 at `3a4ee03d` if needed.
+
 - 2026-12-21. The owner controls the merge and any workstream switch.
   Both published images are available by digest. No candidate has been cut.
-  The AMD64 development launcher is retained in the persistent home. RC9 rejects the new lock.
-  ARM64 has a verified default base. Its agent and GitHub CLI combinations remain unvalidated.
-  The disposable PyCharm test stopped at the agreement. No test containers remain.
+  Staging hit an AMD64 GitHub rate limit. Native local checks passed for that push.
+  Native ARM64 staging passed. The report retains the identities after the archive expires.
+  Test projects and containers were removed. Both approved tags are cached here.
   The owner still needs to check licensed IDE sessions, update prompts,
   sign-in persistence and authenticated actions. No licence was accepted.
 - The disposable PyCharm profile retained all markers after a deliberate IDE
   switch and removal of a confirmed stale test lock. The preview command
-  excludes IDEs. No personal IDE profile was migrated.
+  excludes IDEs. We did not change the owner's project or implement a migration.
   Keep general upgrades with the next feature release.
 - The Java recording stays in ignored local evidence. No credentials,
   personal files or checkout decisions belong in the PR.
