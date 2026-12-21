@@ -1,6 +1,6 @@
 ---
 definition: devcapsule
-version: 0.4.0
+version: 0.4.1.dev0
 ---
 
 # Human / Agent Iteration Workflow
