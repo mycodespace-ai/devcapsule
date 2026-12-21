@@ -1,6 +1,6 @@
 ---
 definition: devcapsule
-version: 0.3.2.dev0
+version: 0.4.0
 ---
 
 # Human / Agent Iteration Workflow
@@ -239,7 +239,7 @@ One entry per DevCapsule release that changed a rule, newest first, each with
 the step a project takes to adopt it where one exists. The `version` in this
 file's frontmatter names the release this text ships in; see topic 4.1.
 
-#### Unreleased
+#### 0.4.0
 
 - **DevCapsule base image ownership.** The DevCapsule repository assigns
   base images to `component-catalog` under *Base Images* in its local

@@ -11,6 +11,8 @@ notice: >
 versions:
 - version: devel
   source: main
+  # Release checkout only. Keep the published documentation on 0.3.0 until promotion.
+  source-version: "0.4.0"
   status: development
 - version: 0.3.0
   source: docs-0.3.0
