@@ -132,6 +132,7 @@ status file; internal WIP/archive documents use the local index in that status.
 - [D-0016 A Required IDE Stays Required; One Launch May Depart From It Explicitly](engineering-docs/decisions/product/d-0016-explicit-launch-departure-from-a-required-ide.md) (accepted 2026-10-28)
 - [D-0017 The Launcher Delivers Its Web Console Package On The Base Interpreter](engineering-docs/decisions/product/d-0017-launcher-delivers-web-console-package.md) (accepted 2026-11-08)
 - [D-0018 Preserve Git’s native submodule layout](engineering-docs/decisions/product/d-0018-native-git-submodule-layout.md) (accepted 2026-12-13)
+- [D-0019 Compatible software updates on an installed launcher](engineering-docs/decisions/product/d-0019-forward-compatible-software-updates.md) (accepted 2026-12-21)
 
 - [Decision record template](engineering-docs/decisions/product/_template.md)
 - [D-0001 Capability-First CLI Model](engineering-docs/decisions/product/d-0001-capability-first-cli-model.md)
@@ -337,6 +338,7 @@ history; record current decisions in the active documents above.
 
 ## Bugs
 
+- [A refreshed base digest blocks a launcher that understands its contract](engineering-docs/bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md)
 - [CLI grammar tests miss competing parses of the same command](engineering-docs/bugs/devcapsule/2026-12-14-cli-grammar-overlapping-derivations.md)
 - [Wrap blames ignore rules for unrelated Git failures](engineering-docs/bugs/devcapsule/2026-12-14-wrap-git-add-diagnostics.md)
 - [An upgraded Codex starts an older runtime in a recreated capsule](engineering-docs/bugs/devcapsule/2026-12-13-codex-upgrade-starts-older-runtime.md)

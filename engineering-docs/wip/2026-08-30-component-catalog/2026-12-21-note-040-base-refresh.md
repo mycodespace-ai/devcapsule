@@ -149,6 +149,23 @@ The ARM64 publishing launcher SHA-256 was
 Use builder mnemonics `v0.3.2.dev0-local-linux-x86_64` and `v0.3.2.dev0-local-linux-aarch64`
 when reviewing the AMD64 and ARM64 pins respectively.
 
+## Launcher compatibility and rollout
+
+On December 21, `devcapsule0` 0.3.1rc9 at `7093544f` checked five offline
+fixtures with `project config check --lock`. The main lock at `4a17988c`
+passed. Changing only `embedded-40` to `embedded-42` also passed. Changing
+only the AMD64 image reference to the new digest failed with missing
+`docker-cli`. The [proposed lock](https://github.com/mycodespace-ai/devcapsule/blob/3a4ee03d28de909c23a02abd591d51f8b9feb603/.devcapsule/devcapsule.linux-amd64.lock)
+failed the same way. Restoring only the old image reference in that fixture
+passed with the upgraded tools. Both images declare `ubuntu-24.04@11`.
+
+RC9 [looks up the exact image reference](https://github.com/mycodespace-ai/devcapsule/blob/7093544f8715db090d741b8a59c298eac953a21b/devcapsule-src/devcapsule/resolution_matrix.py#L254-L257)
+before it [credits required capabilities](https://github.com/mycodespace-ai/devcapsule/blob/7093544f8715db090d741b8a59c298eac953a21b/devcapsule-src/devcapsule/configuration/capability_selection.py#L351-L376).
+It has no entry for the new digest. The updated development launcher
+accepted both locks and [launched the proposed AMD64 checkout](https://github.com/mycodespace-ai/devcapsule/blob/3a4ee03d28de909c23a02abd591d51f8b9feb603/engineering-docs/wip/2026-08-30-component-catalog/2026-12-21-note-040-base-refresh.md#default-pins-and-dogfood).
+Ship support for both published bases first. Keep PR #127 in draft until
+the downloaded release passes both checks and a launch with the proposed lock.
+
 ## Remaining release work
 
 [Base ownership](../../../WORKFLOW-LOCAL.md#base-images) requires a separate catalog review of the registry digests.

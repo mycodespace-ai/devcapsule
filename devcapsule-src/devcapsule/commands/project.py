@@ -2696,6 +2696,9 @@ class ProjectRunCommand(Command):
             input_path.name: input_path.read_bytes(), output_path.name: output_path.read_bytes()
         }
         try:
+            if command_report is None:
+                for line in version_sets.launch_changes(selected, version_sets.state_directory(root)):
+                    print(line)
             notice = version_sets.reminder(root) if command_report is None else None
             if notice:
                 print(notice)

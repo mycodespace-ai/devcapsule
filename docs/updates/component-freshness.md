@@ -3,7 +3,7 @@ description: What an update check can and cannot establish, which vendor feeds D
 aliases:
   - /docs/guides/component-freshness/
 weight: 3
-updated: 2026-12-14
+updated: 2026-12-21
 ---
 # How DevCapsule checks component freshness
 
@@ -60,9 +60,10 @@ version. Because the lock cannot tell which Ubuntu package revision or security
 backport is inside the base, the check reports major-version support dates
 without inventing minor-version upgrade prompts.
 
-Today, **Codex** supports end-to-end preview, preparation, and local selection
-through `devcapsule project versions`. The remaining adapters report upstream
-availability and notices; there is no `"upgrade everything"` command.
+You can [preview and select](component-upgrades.md) the base, the current
+IDE or Codex on one checkout. Discovery can report a vendor release before
+there is an installable catalog pin. Each preview identifies its source.
+The remaining adapters report availability and notices.
 
 ## Running a check
 

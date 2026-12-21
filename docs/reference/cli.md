@@ -297,7 +297,7 @@ Each command below follows `devcapsule project`:
 | `versions show [--json]` | Show the effective version set, its origin, validation evidence, and local launch history. |
 | `versions history` | List exact version sets that have completed an ordinary launch on this checkout. |
 | `versions check` | Query upstream distribution channels for newer releases or notices without changing selections. |
-| `versions preview COMPONENT VERSION` | Resolve a candidate version and checksums without downloading executables or activating it. |
+| `versions preview COMPONENT VERSION` | Preview `base latest`, the selected IDE or a supported tool with exact pins and no binary downloads. |
 | `versions select PREVIEW [--unvalidated] [--authorize NAME VALUE]` | Materialize a previewed version set and select it for the next launch. |
 | `versions follow-project [--apply] [--authorize NAME VALUE]` | Diff against the shared project lock, or return this checkout to the project lock with `--apply`. |
 | `versions rollback [IDENTITY] [--reacquire] [--authorize NAME VALUE]` | Restore the previous known-good version set (or a named `history` identity). |

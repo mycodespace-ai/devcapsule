@@ -154,3 +154,10 @@ def test_optional_services_are_read_from_the_checked_contract() -> None:
     contract = check_base(old, LauncherRequirements())
 
     assert absent_optional_services(contract, ("java", "docker-cli"), CATALOG, ()) == ()
+
+
+@pytest.mark.parametrize("claim", ["ubuntu-24.04@12", "nvidia-cuda-devel@11"])
+def test_a_published_image_must_match_the_contract_used_offline(claim: str) -> None:
+    """A compatible but different family or recipe cannot satisfy the pinned image declaration."""
+    with pytest.raises(IncompatibleBase, match="lock declares.*found"):
+        check_base(labels(), LauncherRequirements(), expected_contract=claim)

@@ -1,0 +1,252 @@
+"""Version-set journeys through the CLI with controlled release, Docker and desktop services."""
+from __future__ import annotations
+
+from dataclasses import replace
+import hashlib
+from pathlib import Path
+from types import SimpleNamespace
+import subprocess
+import sys
+
+import pytest
+
+from devcapsule.configuration.file_formats import render_toml
+from devcapsule.configuration.storage import load_toml
+from devcapsule.configuration.trust import BASE_REPOSITORY, HomeTrust, base_channel
+from devcapsule.materialization import cache_root
+from devcapsule.upgrade_catalog import publication
+from devcapsule.configuration.capabilities import CapabilityPolicy
+from devcapsule.configuration.capability_selection import generate_lock
+from devcapsule.commands._run_flow import prepare_launch, RunFlags
+from devcapsule.platforms import Platform
+from devcapsule.resolution_matrix import MATRICES
+from tests.integration.test_capability_policy import _run_project_command
+from tests.test_environment_realization import base_image, completed_image
+
+pytestmark = pytest.mark.integration
+NEXT = BASE_REPOSITORY + "@sha256:" + "1" * 64
+
+
+def invoke(root, *args):
+    return _run_project_command(["project", "--path", str(root), *map(str, args)])
+
+
+@pytest.fixture
+def journey(tmp_path: Path, monkeypatch, request):
+    """Use a real project and home. Only image storage, desktop and vendor responses are simulated."""
+    for name in ("HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "DEVCAPSULE_CONFIG_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / name))
+    root = tmp_path / "project"
+    config = root / ".devcapsule"
+    config.mkdir(parents=True)
+    policy = CapabilityPolicy(("python", "python-ide", *getattr(request, "param", ())))
+    manifest = {"devcapsule-schema-version": 1, "project": {"creator": "mailto:test@example.org",
+                "slug": "upgrade", "name": "Upgrade test", "mount": "/workspace/project"},
+                "capabilities": {"required": list(policy.required)}}
+    (config / "devcapsule.toml").write_text(render_toml(manifest))
+    lock = generate_lock(policy, MATRICES[Platform.LINUX_AMD64])
+    path = config / "devcapsule.linux-amd64.lock"
+    path.write_text(render_toml(lock))
+    for key, value in (("base-image", "default"), ("host-x11", "false")):
+        subprocess.run([sys.executable, "-m", "devcapsule", "project", "--path", str(root),
+                        "config", "authorize", key, value], check=True, capture_output=True)
+    prepared = prepare_launch(root, RunFlags(), interactive=False, check_display=False)
+    base = base_image(lock["base"]["reference"], "sha256:" + "a" * 64)
+    base = replace(base, labels={**base.labels, "devcapsule.base.recipe-version": "11",
+                                 "devcapsule.base.runtime": "launcher-supplied",
+                                 "devcapsule.base.services": "python,node", "devcapsule.base.display": "contained"})
+    image = completed_image()
+    images = {base.reference: base, image.reference: image}
+    state = SimpleNamespace(root=root, lock=path, original=path.read_bytes(), base=base, launched=[],
+                            images=images, record=prepared.selected.checkout_path, prepared=[])
+    runtime = tmp_path / "runtime"
+    runtime.write_bytes(b"test launcher")
+    def materialize(**kwargs):
+        state.prepared.append(kwargs["artifact"])
+        return image.reference, False
+    monkeypatch.setattr("devcapsule.environment_realization.ensure_local_image", lambda ref, platform: images[ref])
+    monkeypatch.setattr("devcapsule.environment_realization.required_local_image", images.__getitem__)
+    monkeypatch.setattr("devcapsule.environment_realization.ensure_materialized_surface", materialize)
+    monkeypatch.setattr("devcapsule.environment_realization.runtime_artifact", lambda platform: runtime)
+    monkeypatch.setattr("devcapsule.runtime_artifact.runtime_artifact", lambda platform: runtime)
+    monkeypatch.setattr("devcapsule.commands.project.run_pycharm", lambda options: state.launched.append(options) or 0)
+    return state
+
+
+def future_release(state, monkeypatch):
+    catalog = publication()
+    pin = catalog["platforms"]["linux-amd64"]["base"]
+    pin.update(reference=NEXT, contract="ubuntu-24.04@12")
+    monkeypatch.setattr("devcapsule.version_sets.read_json", lambda url: {"upgrade-catalog": catalog})
+    state.images[NEXT] = replace(state.base, reference=NEXT, identity="sha256:" + "2" * 64,
+                                 labels={**state.base.labels, "devcapsule.base.recipe-version": "12"})
+    return pin
+
+
+def test_new_base_selection_checks_consent_and_real_image_before_activation(journey, monkeypatch, capsys):
+    """A new digest needs user approval, a compatible image and a successful build before activation."""
+    s = journey
+    assert invoke(s.root, "run") == 0
+    before = s.record.read_bytes()
+    future_release(s, monkeypatch)
+    capsys.readouterr()
+    assert invoke(s.root, "versions", "preview", "base", "latest") == 0
+    identity = capsys.readouterr().out.split("Preview ", 1)[1].splitlines()[0]
+    select = ("versions", "select", identity, "--unvalidated")
+    assert invoke(s.root, *select) == 2
+    assert "--authorize base-image default" in capsys.readouterr().err
+    approve = (*select, "--authorize", "base-image", "default")
+    s.images[NEXT] = replace(s.images[NEXT], labels=s.base.labels)
+    assert invoke(s.root, *approve) == 2
+    assert "lock declares" in capsys.readouterr().err
+    assert s.record.read_bytes() == before
+    future = s.images[NEXT]
+    s.images[NEXT] = replace(future, labels={**future.labels, "devcapsule.base.recipe-version": "12"})
+    assert invoke(s.root, *approve) == 0
+    assert invoke(s.root, "run") == 0
+    assert NEXT in capsys.readouterr().out
+    assert invoke(s.root, "versions", "rollback", "--reacquire") == 0
+    assert load_toml(s.record)["authorization"]["base-image"]["reference"] == s.base.reference
+    assert s.lock.read_bytes() == s.original
+
+
+def test_trusted_shared_refresh_shows_change_then_rechecks_cached_base(journey, monkeypatch, capsys):
+    """A team update can start without another approval, but losing Python invalidates even a cache hit."""
+    s = journey
+    trust = HomeTrust().with_channel(base_channel())
+    from devcapsule.configuration.storage import write_settings
+    write_settings({"trust": trust.document()}, current={})
+    assert invoke(s.root, "run") == 0
+    pin = future_release(s, monkeypatch)
+    lock = load_toml(s.lock)
+    lock.update(base=pin)
+    lock["capability-providers"] = {"python": []}
+    lock["resolution-matrix-version"] = "embedded-999"
+    s.lock.write_text(render_toml(lock))
+    capsys.readouterr()
+    assert invoke(s.root, "config", "check", "--lock", s.lock) == 0
+    assert "verify the image" in capsys.readouterr().out
+    assert invoke(s.root, "run") == 0
+    assert "Software changes" in capsys.readouterr().out
+    future = s.images[NEXT]
+    s.images[NEXT] = replace(future, labels={**future.labels, "devcapsule.base.services": "node"})
+    assert invoke(s.root, "run") == 2
+    assert "python" in capsys.readouterr().err
+    assert len(s.launched) == 2
+
+
+def test_personal_ide_preview_pins_vendor_checksum_then_rolls_back(journey, tmp_path, monkeypatch, capsys):
+    """An IDE update uses the selected vendor archive without touching the team lock."""
+    s = journey
+    assert invoke(s.root, "run") == 0
+    sha = hashlib.sha256(b"future PyCharm").hexdigest()
+    url = "https://download.jetbrains.com/python/pycharm-2099.1.tar.gz"
+    metadata = {"PY": [{"version": "2099.1", "type": "release",
+                         "downloads": {"linux": {"link": url, "checksumLink": url + ".sha256"}}}]}
+    monkeypatch.setattr("devcapsule.version_sets.read_json", lambda source: metadata)
+    monkeypatch.setattr("devcapsule.version_sets.read_metadata", lambda source, limit: sha.encode())
+    capsys.readouterr()
+    assert invoke(s.root, "versions", "preview", "pycharm", "latest") == 0
+    identity = capsys.readouterr().out.split("Preview ", 1)[1].splitlines()[0]
+    target = cache_root() / "artifacts" / "sha256" / sha
+    assert not target.exists()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(b"future PyCharm")
+    assert invoke(s.root, "versions", "select", identity, "--unvalidated") == 0
+    assert invoke(s.root, "run") == 0
+    assert "2099.1" in capsys.readouterr().out
+    assert s.prepared[-1].sha256 == sha
+    assert invoke(s.root, "versions", "rollback", "--reacquire") == 0
+    assert invoke(s.root, "run") == 0
+    assert s.lock.read_bytes() == s.original
+
+
+def test_checkout_consent_for_one_digest_does_not_cover_a_team_update(journey, monkeypatch, capsys):
+    """Without channel trust a new project digest waits for approval, and that approval covers no later digest."""
+    s = journey
+    assert invoke(s.root, "run") == 0
+    lock = load_toml(s.lock)
+    lock.update(base=future_release(s, monkeypatch))
+    s.lock.write_text(render_toml(lock))
+    capsys.readouterr()
+    assert invoke(s.root, "config", "check", "--lock", s.lock) == 0
+    assert NEXT in capsys.readouterr().out
+    assert invoke(s.root, "run") != 0
+    refusal = capsys.readouterr().err
+    assert NEXT in refusal and "config authorize base-image default" in refusal
+    assert len(s.launched) == 1
+    assert invoke(s.root, "config", "authorize", "base-image", "default") == 0
+    capsys.readouterr()
+    assert invoke(s.root, "run") == 0
+    assert "Software changes" in capsys.readouterr().out and len(s.launched) == 2
+    later = BASE_REPOSITORY + "@sha256:" + "3" * 64
+    s.images[later] = replace(s.images[NEXT], reference=later)
+    lock["base"]["reference"] = later
+    s.lock.write_text(render_toml(lock))
+    assert invoke(s.root, "run") != 0
+    assert later in capsys.readouterr().err and len(s.launched) == 2
+
+
+def test_preview_of_the_selected_base_or_ide_offers_nothing_to_select(journey, monkeypatch, capsys):
+    """A published pin equal to the current one is reported as current and leaves no preview to select."""
+    s = journey
+    assert invoke(s.root, "run") == 0
+    before = s.record.read_bytes()
+    pin = MATRICES[Platform.LINUX_AMD64].component_pins()["pycharm"]
+    vendor = {"PY": [{"version": pin["version"], "type": "release",
+                      "downloads": {"linux": {"link": pin["url"], "checksumLink": pin["url"] + ".sha256"}}}]}
+    monkeypatch.setattr("devcapsule.version_sets.read_json",
+                        lambda source: {"upgrade-catalog": publication()} if "release-manifest" in source else vendor)
+    monkeypatch.setattr("devcapsule.version_sets.read_metadata", lambda source, limit: pin["sha256"].encode())
+    for component in ("base", "pycharm"):
+        capsys.readouterr()
+        assert invoke(s.root, "versions", "preview", component, "latest") == 2
+        result = capsys.readouterr()
+        assert "already selected" in result.err and "versions select" not in result.out
+    assert s.record.read_bytes() == before
+
+
+@pytest.mark.parametrize("journey", [("codex-agent",)], indirect=True)
+def test_codex_preview_accepts_future_family_but_checks_real_image_before_npm(journey, monkeypatch, capsys):
+    """Codex can preview a compatible future base. A false recipe blocks even the first npm download."""
+    from devcapsule.components.npm_channel import NpmChannel
+    from devcapsule.configuration.storage import write_settings
+    s = journey
+    write_settings({"trust": HomeTrust().with_channel(base_channel()).document()}, current={})
+    lock = load_toml(s.lock)
+    lock["base"] = future_release(s, monkeypatch)
+    s.lock.write_text(render_toml(lock))
+    version = "9.8.7"
+    binary = version + "-linux-x64"
+    common = {"name": "@openai/codex", "dist": {"tarball": "https://registry.npmjs.org/codex/test.tgz",
+                                               "integrity": "sha512-" + "A" * 86 + "=="}}
+    responses = {"latest": {**common, "version": version, "engines": {"node": ">=16"},
+                            "optionalDependencies": {"@openai/codex-linux-x64": "npm:@openai/codex@" + binary}},
+                 binary: {**common, "version": binary, "os": ["linux"], "cpu": ["x64"]}}
+    monkeypatch.setattr(NpmChannel, "_metadata", lambda self, key: responses[key])
+    monkeypatch.setattr("devcapsule.version_sets.acquire_artifact", lambda *args: pytest.fail("unexpected download"))
+    capsys.readouterr()
+    assert invoke(s.root, "versions", "preview", "codex", "latest") == 0
+    identity = capsys.readouterr().out.split("Preview ", 1)[1].splitlines()[0]
+    before = s.record.read_bytes()
+    s.images[NEXT] = replace(s.images[NEXT], labels=s.base.labels)
+    assert invoke(s.root, "versions", "select", identity, "--unvalidated") == 2
+    assert "lock declares" in capsys.readouterr().err and s.record.read_bytes() == before
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_promotion_rejects_replaced_or_missing_release_catalog(changed):
+    """Releasing the accepted executable cannot silently replace or remove the reviewed platform pins."""
+    import runpy
+    script = Path(__file__).parents[2] / "scripts" / "release-manifest.py"
+    check_candidate = runpy.run_path(str(script))["check_candidate"]
+    candidate = {"tag": "candidate", "source-revision": "revision", "artifacts": {"devcapsule.pex": "verified"},
+                 "upgrade-catalog": publication(), "frozen-inputs": {}, "base-references": []}
+    record = {"candidate-tag": "candidate", "candidate-sha256": "verified"}
+    final = {**candidate, "tag": "final"}
+    if changed:
+        final["upgrade-catalog"] = {"format": 1, "platforms": {}}
+    else:
+        del final["upgrade-catalog"]
+    with pytest.raises(ValueError, match="upgrade catalog"):
+        check_candidate(final, candidate, record)

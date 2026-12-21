@@ -41,9 +41,10 @@ class VersionsCommand(Command):
                                 help="Read the DevCapsule compatibility feed from URL for this check, as DEVCAPSULE_STATUS_URL does for every check.")
         if cls.name in {"select", "rollback", "follow-project"}:
             parser.add_argument("--authorize", action="append", nargs=2, default=[], metavar=("NAME", "VALUE"),
-                                help="Answer a vendor acquisition question for the target set; never changes host permissions.")
+                                help=("Approve an acquisition or the previewed base (base-image default)."
+                                      if cls.name == "select" else "Approve a vendor acquisition for this set."))
         if cls.name == "preview":
-            parser.add_argument("component")
+            parser.add_argument("component", help="base, the selected IDE, or a component with a distribution channel.")
             parser.add_argument("version", help="Exact version or channel label, resolved to immutable artifacts.")
         elif cls.name == "select":
             parser.add_argument("preview", help="Full preview identity printed by preview.")
@@ -66,7 +67,7 @@ class VersionsCommand(Command):
         elif cls.name == "preview":
             version_sets.preview(start, arguments.component, arguments.version)
         elif cls.name == "select":
-            version_sets.select(start, arguments.preview, unvalidated=arguments.unvalidated, acquisitions=arguments.authorize)
+            version_sets.select(start, arguments.preview, unvalidated=arguments.unvalidated, acquisitions=[tuple(pair) for pair in arguments.authorize])
         elif cls.name == "history":
             print(version_sets.history(start))
         elif cls.name == "rollback":
@@ -89,7 +90,7 @@ class VersionsGroup(Group):
         descriptions = {
             "show": VersionsCommand.help,
             "check": "Check component distribution channels explicitly; never update a selection.",
-            "preview": "Preview one component change without downloading executables or changing selection.",
+            "preview": "Preview a base, IDE or tool change without downloading executables or changing selection.",
             "select": "Prepare a preview and select it for the next ordinary launch.",
             "history": "List exact version sets with locally observed successful launches.",
             "rollback": "Prepare and select a known-good set using current host permissions.",

@@ -53,7 +53,8 @@ class IncompatibleBase(ValueError):
         self.missing = missing
 
 
-def check_base(labels: Mapping[str, str], needs: LauncherRequirements) -> BaseContract:
+def check_base(labels: Mapping[str, str], needs: LauncherRequirements, *,
+               expected_contract: str | None = None) -> BaseContract:
     """Check the selected image itself, without trusting a tag, a builder or a previous formation."""
     family = labels.get(FAMILY_LABEL) or "?"
     version = labels.get(RECIPE_VERSION_LABEL) or "?"
@@ -67,6 +68,8 @@ def check_base(labels: Mapping[str, str], needs: LauncherRequirements) -> BaseCo
         contract = BaseImage.from_labels(found, labels).contract
     except ValueError as exc:
         raise IncompatibleBase(f"requires {required}, found invalid recipe {found}") from exc
+    if expected_contract is not None and contract.identity != expected_contract:
+        raise IncompatibleBase(f"lock declares {expected_contract}, found {contract.identity}")
     if contract.recipe < minimum:
         raise IncompatibleBase(f"requires {required}, found {found}")
 

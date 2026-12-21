@@ -99,7 +99,7 @@ class ResolutionError(ProjectConfigurationError):
     """
 
 
-_MATRIX_VERSION = "embedded-41"
+_MATRIX_VERSION = "embedded-42"
 
 
 # --------------------------------------------------------------------------
@@ -714,8 +714,8 @@ _BASE_FAMILY_UBUNTU_24_04 = "ubuntu-24.04"
 
 # Published digests keep their original capabilities when the build recipe
 # advances. New digests must declare their own versions after validation.
-_PUBLISHED_NODE = "v22.23.1"
-_PUBLISHED_TEMURIN = "25.0.4+7"
+_PRE_REFRESH_NODE = "v22.23.1"
+_PRE_REFRESH_TEMURIN = "25.0.4+7"
 _PUBLISHED_MAVEN = "3.9.16"
 
 # The v0.2.8 base (recipe version 5) ships CPython, the Docker CLI suite,
@@ -725,7 +725,7 @@ _PUBLISHED_MAVEN = "3.9.16"
 _V0_2_8_BASE = _BasePin(
     mnemonic="v0.2.8",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE, "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE, "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=5,
     display=HOST_X11_ONLY_DISPLAY,
     runtime=EMBEDDED_RUNTIME,
@@ -763,7 +763,7 @@ _V0_2_8_BASE = _BasePin(
 _V0_2_10_BASE = _BasePin(
     mnemonic="v0.2.10",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE, "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE, "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=6,
     display=HOST_X11_ONLY_DISPLAY,
     runtime=LAUNCHER_SUPPLIED_RUNTIME,
@@ -800,7 +800,7 @@ _V0_2_12_BASE = _BasePin(
     # the mnemonic records the builder, the contract names the base.
     mnemonic="v0.2.12-rc5",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE, "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE, "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=9,
     display=CONTAINED_DISPLAY,
     runtime=LAUNCHER_SUPPLIED_RUNTIME,
@@ -831,8 +831,8 @@ _V0_3_0_RC6_BASE = _BasePin(
     mnemonic="v0.3.0-rc6",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE,
-        "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE,
+        "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,
@@ -853,14 +853,14 @@ _V0_3_0_RC6_BASE = _BasePin(
 # console layer contains #330's browser-port cookie isolation; the other five
 # filesystem layers match the rc6 base. The launcher still supplies the runtime.
 # The mnemonic is the builder's real identity, not an invented candidate tag.
-# Keep the rc6 pin for existing locks; new resolutions select this last pin.
+# Keep both the rc6 and cookie-fix pins for existing locks.
 _V0_3_0_COOKIE_FIX_BASE = _BasePin(
     mnemonic="v0.3.0-local-linux-x86_64",
     source_revision="12a30fa60322de585810048881ee166fcdb26854",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE,
-        "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE,
+        "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,
@@ -874,6 +874,46 @@ _V0_3_0_COOKIE_FIX_BASE = _BasePin(
         "contract": "ubuntu-24.04@11",
         "recipe-source": RECIPE_SOURCE_PATH,
     },
+)
+
+# Both images were published and pulled by digest on 2026-12-21. The builder
+# identifies the development launcher. Neither image embeds that launcher.
+# See the component-catalog base refresh report for native checks and IDs.
+def _december_2026_base(*, mnemonic: str, reference: str) -> _BasePin:
+    return _BasePin(
+        mnemonic=mnemonic,
+        source_revision="849088248daa6cc9a24a30d623f3c359fc54a874",
+        base_family=_BASE_FAMILY_UBUNTU_24_04,
+        satisfies={
+            "python": "3.12", "docker-cli": None, "node": "v22.24.0",
+            "java": "25.0.5.1+2", "maven": "3.9.16", "postgresql-client": None,
+        },
+        recipe=11,
+        display=CONTAINED_DISPLAY,
+        runtime=LAUNCHER_SUPPLIED_RUNTIME,
+        lock_table={
+            "reference": reference,
+            "build-mnemonic": mnemonic,
+            "contract": "ubuntu-24.04@11",
+            "recipe-source": RECIPE_SOURCE_PATH,
+        },
+    )
+
+
+_DECEMBER_2026_AMD64_BASE = _december_2026_base(
+    mnemonic="v0.3.2.dev0-local-linux-x86_64",
+    reference=(
+        "docker.io/mycodespaceai/devcapsule-base"
+        "@sha256:be0337ebf88cad8be2bda1e5219547da8182c82067134c217c4d60f69a2799b1"
+    ),
+)
+
+_DECEMBER_2026_ARM64_BASE = _december_2026_base(
+    mnemonic="v0.3.2.dev0-local-linux-aarch64",
+    reference=(
+        "docker.io/mycodespaceai/devcapsule-base"
+        "@sha256:97fa04e301db0213d08937cc4c293e824355e0293907e5c8473c0fb372308142"
+    ),
 )
 
 # Vendor release metadata and complete archive checksums verified 2026-10-04.
@@ -1851,7 +1891,10 @@ _DOTNET_SDK_11_0_101 = _ComponentPin(
 _LINUX_AMD64_MATRIX = ResolutionMatrix(
     platform=Platform.LINUX_AMD64,
     matrix_version=_MATRIX_VERSION,
-    bases=(_V0_2_8_BASE, _V0_2_10_BASE, _V0_2_12_BASE, _V0_3_0_RC6_BASE, _V0_3_0_COOKIE_FIX_BASE),
+    bases=(
+        _V0_2_8_BASE, _V0_2_10_BASE, _V0_2_12_BASE, _V0_3_0_RC6_BASE, _V0_3_0_COOKIE_FIX_BASE,
+        _DECEMBER_2026_AMD64_BASE,
+    ),
     components={
         "pycharm": (
             _PYCHARM_2026_2_0_1,
@@ -2392,8 +2435,8 @@ _LINUX_ARM64_RECIPE_11_BASE = _BasePin(
     source_revision="b3f10b7d95aec659f268afecc03d0912a2e89d2f",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE,
-        "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE,
+        "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,
@@ -2446,7 +2489,7 @@ def _on_linux_arm64(pin: _ComponentPin) -> _ComponentPin | None:
 _LINUX_ARM64_MATRIX = ResolutionMatrix(
     platform=Platform.LINUX_ARM64,
     matrix_version=_MATRIX_VERSION,
-    bases=(_LINUX_ARM64_RECIPE_11_BASE,),
+    bases=(_LINUX_ARM64_RECIPE_11_BASE, _DECEMBER_2026_ARM64_BASE),
     components={
         component: tuple(
             arm64_pin

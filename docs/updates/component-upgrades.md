@@ -3,7 +3,7 @@ description: Try a newer component version for one checkout, inspect the result,
 aliases:
   - /docs/guides/component-upgrades/
 weight: 4
-updated: 2026-12-14
+updated: 2026-12-21
 ---
 # Try a component upgrade and recover
 
@@ -15,9 +15,8 @@ Run mutating `versions` commands from your checkout in a host terminal (or pass
 `devcapsule project --path /path/to/checkout versions ...`). Update discovery
 covers all catalog components: PyCharm, IntelliJ IDEA, Rider, Eclipse,
 VSCodium, Visual Studio Code, Codex, Claude Code, Antigravity CLI, PostgreSQL
-client, .NET SDK, and Playwright. In {{tag}}, **Codex** supports local preview,
-selection, and rollback through these commands; the other adapters report
-upstream freshness and delivery limits. See
+client, .NET SDK, and Playwright. You can preview and select the base, your current
+IDE and Codex. The remaining vendor checks report availability and notices. See
 [How DevCapsule checks component freshness](component-freshness.md) for what
 each check measures.
 
@@ -86,6 +85,46 @@ and saves observations without changing your software selection. When a vendor
 endpoint fails, DevCapsule checks its maintained
 [component status feed](component-freshness.md#maintained-status-fallback-when-a-vendor-check-fails)
 for known adapter issues or workarounds.
+
+## Follow a team update
+
+Pull the project and run `devcapsule project run` as
+usual. The launcher describes changes since your last successful run.
+It uses compatible pins from channels you already trust. A new source,
+changed terms or a new host permission still needs a decision. A
+checkout that approved one base digest needs approval for a different
+digest. An explicit local version set stays selected until you choose
+`versions follow-project --apply`.
+
+## Try a new base or IDE on this checkout
+
+When PyCharm offers an update, leave the current session alone. In a
+host terminal, preview one change at a time. For example, with PyCharm
+selected, choose one of these commands.
+
+```sh
+devcapsule project versions preview pycharm latest
+devcapsule project versions preview base latest
+```
+
+For `pycharm`, `intellij` and `rider`, the preview reads the latest stable
+JetBrains archive and checksum for your platform. For `base`, `eclipse`,
+`vscode` and `codium`, it reads the latest final DevCapsule release's
+`release-manifest.json`. These pins can lag upstream announcements. An
+exact version or full base reference must match the one currently offered.
+A release without a compatible catalog cannot supply a preview. An
+ordinary launch needs no catalog download.
+
+Read the diff and use the exact selection command the preview prints.
+When the offered pin is already selected, the command says so and
+prints no selection command.
+For a new base without channel trust, `--authorize base-image default`
+approves the previewed digest on this checkout. A local image override
+must be removed explicitly first. An unknown base cannot prove a numeric
+SDK minimum. The launcher never substitutes another image to satisfy it.
+Run the selected set with `devcapsule project run`. Use `versions history`
+and `versions rollback` to return to a successful set. IDE settings and
+project files can still be migrated by an IDE on first use.
 
 ## Preview, then choose
 
