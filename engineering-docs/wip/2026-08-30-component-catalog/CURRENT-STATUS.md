@@ -8,7 +8,7 @@ State: active 2026-12-21. Refresh the bases and verify the 0.4.0 catalog before 
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@2e0637dcb73c
 
-Branch association: `ws-component-catalog/040-refresh` from main `0e858612`.
+Branch association: `ws-component-catalog/base-image-ownership` from main `b327983e`.
 
 Integration target: `main`
 
@@ -56,7 +56,9 @@ covers the pins in `e77a0e02` and the harness in `e2675b83`. All 13
 updates ran on recipe 11. The earlier 87 pins and 12 compatibility reports
 matched main. The development PEX kept a personal PyCharm 2026.2.4 selection.
 The release still needs refreshed bases, native ARM64 checks and owner acceptance.
-[PR #124](https://github.com/mycodespace-ai/devcapsule/pull/124) carries this work.
+[PR #124](https://github.com/mycodespace-ai/devcapsule/pull/124) merged the catalog into main at `1024148b`.
+Its queue entry protected the branch from updates. We kept that entry
+and used a separate branch in the same workstream for base ownership.
 The [native Graphviz run](https://github.com/mycodespace-ai/devcapsule/actions/runs/50709248972)
 passed on both existing digests at `46b81407`. ARM64 used its existing 16.1.1.
 Merged main `b327983e` at this boundary. It added two unrelated idea notes.
