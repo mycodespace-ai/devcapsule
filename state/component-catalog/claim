@@ -1,5 +1,0 @@
-who: Costin Cozianu
-branch: ws-component-catalog/040-defaults
-slice: Stage launcher support before the deferred dogfood lock and verify RC9 compatibility
-since: 2026-12-21T08:47:40+00:00
-expires: 2026-12-21T20:47:40+00:00
