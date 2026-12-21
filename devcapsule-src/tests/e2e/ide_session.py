@@ -151,15 +151,23 @@ def ide_session(executable: Path, surface: IdeSurface, tmp_path: Path, evidence:
     workspace = workspace_root(tmp_path) / slug
     workspace.mkdir(parents=True)
     (workspace / "smoke.txt").write_text("DevCapsule graphical smoke fixture.\n", encoding="utf-8")
-    if surface.name == "rider":
-        (workspace / "Smoke.csproj").write_text(
-            '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
-            '<TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>\n')
-        (workspace / "Program.cs").write_text('System.Console.WriteLine("DevCapsule .NET smoke passed");\n')
-        (workspace / "NuGet.Config").write_text('<configuration><packageSources><clear /></packageSources></configuration>\n')
     evidence.mkdir(parents=True, exist_ok=True)
     try:
         initialize_project(executable, surface, workspace, evidence, slug)
+        if surface.name == "rider":
+            # Rider can bring the SDK into this checkout without a shared SDK pin.
+            versions = subprocess.run(
+                [str(executable), "project", "versions", "show", "--json"],
+                cwd=workspace, capture_output=True, text=True, timeout=60, check=True,
+            )
+            version = json.loads(versions.stdout)["selected"]["components"]["dotnet-sdk"]
+            (evidence / "selected-sdk.txt").write_text(version, encoding="utf-8")
+            major = int(version.split(".")[0])
+            (workspace / "Smoke.csproj").write_text(
+                '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
+                f'<TargetFramework>net{major}.0</TargetFramework></PropertyGroup></Project>\n')
+            (workspace / "Program.cs").write_text('System.Console.WriteLine("DevCapsule .NET smoke passed");\n')
+            (workspace / "NuGet.Config").write_text('<configuration><packageSources><clear /></packageSources></configuration>\n')
         with launched_ide(executable, surface, workspace, evidence, container) as facts:
             yield facts
     finally:

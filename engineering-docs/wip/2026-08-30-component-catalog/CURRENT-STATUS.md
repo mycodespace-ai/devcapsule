@@ -4,15 +4,15 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: awaiting owner dogfood of the proposed Linux amd64 development checkout before merge into `release-0.3.1`.
+State: active 2026-12-21. Refresh and verify the 0.4.0 catalog before the cut.
 
-Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
+Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-component-catalog/rc10-freshness` from `origin/release-0.3.1` (`71e249d1`), carrying the pause and intake records from `ws-component-catalog/post-0-3-1`. Previous `ws-component-catalog/gh` integrated through PR #115 (`6b2a8ffa`), `ws-component-catalog/gcloud` through PR #110 (`bfdcee12`), `ws-component-catalog/version-upgrades` through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
+Branch association: `ws-component-catalog/040-refresh` from main `0e858612`.
 
-Integration target: `release-0.3.1`
+Integration target: `main`
 
-Delivery method: pull request, merge commit; owner operates the GitHub UI
+Delivery method: Pull request for owner review and merge.
 
 Requirements: `R-PRODUCT-001`, `R-PRODUCT-002`, `R-SCOPE-001`, `R-DOCKER-001`, `R-DOCS-002`
 
@@ -34,6 +34,27 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+### December 21. Refresh the catalog for 0.4.0
+
+Accepted both project-management items at receipt `dee9be1d`.
+The [owner's work order](https://github.com/mycodespace-ai/devcapsule/blob/9835b1fe2ef2ae670ff2ecc592ac34fcf347d865/engineering-docs/work-orders/2026-12-21-040-catalog-and-base-refresh.md)
+covers all 13 candidates. Existing locks and developer choices must survive.
+Maintenance coordinates base refresh and release acceptance. Keep the 0.3.1
+branch and tags unchanged. PR #119 reached main through #121.
+The new branch starts at main. The old branch differed in workflow version
+only. No further synchronization needed. One owned Playwright launcher bug
+is fixed pending host confirmation.
+
+The [AMD64 validation report](2026-12-21-note-040-catalog-validation.md)
+covers the pins in `e77a0e02` and the harness in `e2675b83`. All 13
+updates ran on recipe 11. The earlier 87 pins and 12 compatibility reports
+matched main. The development PEX kept a personal PyCharm 2026.2.4 selection.
+The release still needs refreshed bases, native ARM64 checks and owner acceptance.
+Main advanced to `b327983e` with two idea notes only. No code, workflow or
+overlapping files changed. Leave synchronization until the next boundary.
+
+### Earlier release work
 
 - 2026-12-16. Owner requested a draft PR to test the latest development
   setup locally before merging. See the [release review](../../releases/v0.3.1/README.md)
@@ -328,10 +349,11 @@ No release or website publishing.
 
 ## Planned Next Step
 
-Keep the PR in draft. Have the owner try the candidate in the development
-checkout and verify the actual Codex runtime, authenticated agent use,
-PyCharm editor and GitHub CLI. Only the owner decides when to merge.
-Review other catalog candidates separately before release acceptance.
+Review the catalog PR with the owner. After maintenance supplies refreshed
+base digests, repeat the live checks on the supported platforms. Keep ARM64
+pins unchanged pending native verification. Do not cut a candidate here.
+
+Earlier backlog, pending rescheduling by project-management:
 
 1. First release after `0.3.1`: localize selectable IDE additions (`2026-12-13-project-management-localize-ide-additions.md`, using Xfce Terminal PR #62 to remove duplicated lists and wiring).
 2. Optional follow-up slice: port the `gh_release.py` strict URL parser and Python offline archive-installer hardening to sibling components (`gcloud`, `graphviz`), and collect native `linux-arm64` smoke evidence when an arm64 host is available.
@@ -510,7 +532,18 @@ Review other catalog candidates separately before release acceptance.
 
 ## Open Threads
 
-- 2026-12-16. Awaiting owner's local acceptance. An existing version set
+- 2026-12-21. The owner controls the merge and any workstream switch.
+  Maintenance owns the base refresh. No refreshed base or candidate was tested.
+  The owner still needs to check licensed IDE sessions, update prompts,
+  sign-in persistence and authenticated actions. No licence was accepted.
+- The disposable PyCharm profile retained all markers after a deliberate IDE
+  switch and removal of a confirmed stale test lock. The preview command
+  excludes IDEs. We did not change the owner's project or implement a migration.
+  Keep general upgrades with the next feature release.
+- The Java recording stays in ignored local evidence. No credentials,
+  personal files or checkout decisions belong in the PR.
+
+- 2026-12-16. PR #119 subsequently merged. An existing version set
   takes precedence. Preview `project versions follow-project` before
   `--apply`. A personal IDE lock survives. Do not overwrite it silently.
   Keep Java and IDE localization on their existing tracks.
@@ -577,6 +610,8 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
   `.git/recovery/` files and the website gitlink remain untouched.
 
 ## Workstream Document Index
+
+- [0.4.0 catalog validation and limits](2026-12-21-note-040-catalog-validation.md)
 
 - [GitHub CLI (`gh`) component design and validation note](../../implementation-notes/devcapsule/2026-12-14-gh-component.md) — `gh` `2.107.0` slice (`ws-component-catalog/gh`)
 - [GitHub CLI (`gh`) Pair Review brief](evidence/2026-12-14-gh-component/review-brief.md) and [assessment](evidence/2026-12-14-gh-component/assessment.md) — Codex GPT-6.2 Astra Pair Review (`ws-component-catalog/gh-review`, `8d1dab11`)

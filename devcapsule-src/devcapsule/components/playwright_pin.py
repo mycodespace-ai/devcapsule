@@ -1,7 +1,7 @@
-"""Playwright Python wheels and Chromium artifacts verified 2026-10-03 and 2026-11-25.
+"""Playwright Python wheels and Chromium artifacts for Ubuntu 24.04.
 
 Wheel hashes match PyPI; browser hashes computed from the version-specific
-URLs shipped by Playwright 1.63.0 and 1.65.2. Ubuntu 24.04, CPython 3.12, x86-64 only.
+URLs shipped by Playwright 1.63.0, 1.65.2 and 1.66.1. Ubuntu 24.04, CPython 3.12, x86-64 only.
 """
 
 from typing import Any
@@ -71,3 +71,32 @@ PIN_1_65_2: dict[str, Any] = {'version': '1.65.2',
                                'url': 'https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-linux.zip',
                                'sha256': 'ee986434d158f74fb5d9c5ff1092026ceedb63f324fe90b5be89460926b7b679',
                                'destination': '/opt/playwright/browsers/ffmpeg-1013'}}}
+
+
+# The 1.66.1 wheel declares only greenlet. Its browser manifest still uses FFmpeg 1013.
+PIN_1_66_1: dict[str, Any] = {
+    **PIN_1_65_2,
+    "version": "1.66.1",
+    "artifacts": {
+        "greenlet": PIN_1_65_2["artifacts"]["greenlet"],
+        "playwright": {
+            "format": "python-wheel",
+            "url": "https://files.pythonhosted.org/packages/0b/55/27d1c79fe0f0b9d4049fa74913ae5f27cf5ffddb71d2416b17f532aed987/playwright-1.66.1-py3-none-manylinux1_x86_64.whl",
+            "sha256": "e7914239af3b60589b8f6c19ee6fb04a9d65ee094d1be30e7e839f5e71440aa7",
+            "destination": "/opt/playwright",
+        },
+        "chromium-1260": {
+            "format": "zip-directory",
+            "url": "https://cdn.playwright.dev/builds/cft/161.0.8219.4/linux64/chrome-linux64.zip",
+            "sha256": "bab3d35844e4db61a3393fef2347fb6c8f41d2e8a5eaafb2aa87e4696684d859",
+            "destination": "/opt/playwright/browsers/chromium-1260",
+        },
+        "chromium_headless_shell-1260": {
+            "format": "zip-directory",
+            "url": "https://cdn.playwright.dev/builds/cft/161.0.8219.4/linux64/chrome-headless-shell-linux64.zip",
+            "sha256": "5a72bbd73f9031eaca95a604d8e0c2a88286bf35109f2036928ca28c0152a430",
+            "destination": "/opt/playwright/browsers/chromium_headless_shell-1260",
+        },
+        "ffmpeg-1013": PIN_1_65_2["artifacts"]["ffmpeg-1013"],
+    },
+}

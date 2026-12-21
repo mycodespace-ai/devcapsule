@@ -11,27 +11,35 @@
   "actions": [
     {
       "action": "click",
-      "x": 532,
-      "y": 744,
+      "x": 132,
+      "y": 99,
       "text": "",
       "ms": 0,
-      "reason": "Close welcome browser tab in bottom pane"
+      "reason": "Close the Welcome tab"
+    },
+    {
+      "action": "wait",
+      "x": 0,
+      "y": 0,
+      "text": "",
+      "ms": 1500,
+      "reason": "Wait for Package Explorer"
     },
     {
       "action": "click",
       "x": 60,
-      "y": 254,
+      "y": 250,
       "text": "",
       "ms": 0,
       "reason": "Click Import projects... in Package Explorer"
     },
     {
-      "action": "click",
-      "x": 200,
-      "y": 140,
+      "action": "wait",
+      "x": 0,
+      "y": 0,
       "text": "",
-      "ms": 0,
-      "reason": "Focus import wizard filter box"
+      "ms": 1000,
+      "reason": "Wait for the import wizard to focus the filter"
     },
     {
       "action": "type",
@@ -56,6 +64,14 @@
       "text": "Enter",
       "ms": 0,
       "reason": "Open Existing Projects into Workspace page"
+    },
+    {
+      "action": "wait",
+      "x": 0,
+      "y": 0,
+      "text": "",
+      "ms": 950,
+      "reason": "Wait for the root directory field"
     },
     {
       "action": "type",
@@ -90,18 +106,26 @@
       "reason": "Click Finish to import HelloTime"
     },
     {
+      "action": "wait",
+      "x": 0,
+      "y": 0,
+      "text": "",
+      "ms": 5500,
+      "reason": "Let Eclipse import and build HelloTime"
+    },
+    {
       "action": "click",
-      "x": 150,
-      "y": 99,
+      "x": 56,
+      "y": 127,
       "text": "",
       "ms": 0,
-      "reason": "Enable Link with Editor in Package Explorer"
+      "reason": "Focus the imported project in Package Explorer"
     },
     {
       "action": "press",
       "x": 0,
       "y": 0,
-      "text": "Control+Shift+r",
+      "text": "Control+Shift+KeyR",
       "ms": 0,
       "reason": "Open Resource dialog"
     },
@@ -110,7 +134,7 @@
       "x": 0,
       "y": 0,
       "text": "",
-      "ms": 400,
+      "ms": 900,
       "reason": "Wait for Open Resource dialog"
     },
     {
@@ -138,8 +162,16 @@
       "reason": "Open HelloTime.java in editor"
     },
     {
+      "action": "wait",
+      "x": 0,
+      "y": 0,
+      "text": "",
+      "ms": 3500,
+      "reason": "Wait for the Java editor to open"
+    },
+    {
       "action": "click",
-      "x": 200,
+      "x": 610,
       "y": 191,
       "text": "",
       "ms": 0,
@@ -149,7 +181,7 @@
       "action": "press",
       "x": 0,
       "y": 0,
-      "text": "Control+Shift+b",
+      "text": "Control+Shift+KeyB",
       "ms": 0,
       "reason": "Toggle line breakpoint on Line 6"
     },
@@ -174,7 +206,7 @@
       "x": 0,
       "y": 0,
       "text": "",
-      "ms": 1500,
+      "ms": 5000,
       "reason": "Wait for breakpoint hit and perspective switch prompt"
     },
     {
@@ -190,8 +222,16 @@
       "x": 0,
       "y": 0,
       "text": "",
-      "ms": 1200,
+      "ms": 5000,
       "reason": "Allow Debug perspective views to render at Line 6"
+    },
+    {
+      "action": "click",
+      "x": 615,
+      "y": 191,
+      "text": "",
+      "ms": 0,
+      "reason": "Focus the suspended editor before stepping"
     },
     {
       "action": "press",
@@ -211,7 +251,7 @@
     },
     {
       "action": "click",
-      "x": 775,
+      "x": 1230,
       "y": 236,
       "text": "",
       "ms": 0,
@@ -259,7 +299,7 @@
     },
     {
       "action": "click",
-      "x": 775,
+      "x": 1230,
       "y": 281,
       "text": "",
       "ms": 0,
