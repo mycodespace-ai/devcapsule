@@ -337,6 +337,7 @@ history; record current decisions in the active documents above.
 
 ## Bugs
 
+- [A refreshed base digest blocks a launcher that understands its contract](engineering-docs/bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md)
 - [CLI grammar tests miss competing parses of the same command](engineering-docs/bugs/devcapsule/2026-12-14-cli-grammar-overlapping-derivations.md)
 - [Wrap blames ignore rules for unrelated Git failures](engineering-docs/bugs/devcapsule/2026-12-14-wrap-git-add-diagnostics.md)
 - [An upgraded Codex starts an older runtime in a recreated capsule](engineering-docs/bugs/devcapsule/2026-12-13-codex-upgrade-starts-older-runtime.md)
