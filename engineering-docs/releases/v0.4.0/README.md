@@ -61,6 +61,27 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 
 ## Candidate history and acceptance
 
+### RC1 preflight on 2026-12-21
+
+Tested `e530765f696e6045687cd9d4165cbe4b81d1e0fe` on Linux AMD64.
+The release change implements [one upgrade trial per checkout](../../decisions/product/d-0020-checkout-upgrade-trials.md).
+Keep this revision for the candidate tag after mainline integration.
+
+- The full build passed with 4,273 core tests passing, one expected
+  failure and one unexpected pass. All 511 console tests passed.
+  Type checks, documentation contract and executable smoke checks passed.
+- [Docker integration](test-runs.json) recorded 761 passed, 19 skipped in 251.46s.
+  The live all-components and base checks passed. All 16 forward upgrade
+  scenarios passed with controlled services, including a failed later run,
+  concurrent sessions, cumulative discard and committing offline.
+- The built executable reported the committed set on an isolated copy of
+  the tracked project and showed only two ordinary trial commands. Live
+  JetBrains metadata supplied a stable PyCharm archive and checksum.
+  With preparation disabled, `--upgrade all` found a Codex update, kept
+  PyCharm and skipped the base because the latest stable manifest has no
+  catalog. The checkout record and project lock were unchanged. This
+  verifies discovery only. Exercise a real trial with the RC1 download.
+
 ### RC0 published on 2026-12-21
 
 [PR #130](https://github.com/mycodespace-ai/devcapsule/pull/130) reopened main
@@ -127,6 +148,12 @@ The integration record at `14db41b7` follows the tested source `e8403350`.
   and the lock stayed unchanged. Repeat with the downloaded RC0 executable.
 
 ### Acceptance checklist
+
+- [x] Run build and Docker integration on the RC1 source.
+- [ ] Verify RC1 propagation to main, then tag the tested source and verify
+  the downloaded artifacts. In an isolated checkout try a component, rerun
+  it, discard and verify the original pins. Try again, commit and check
+  that the reminder clears and the shared lock stays unchanged.
 
 - [x] Pass build and Docker integration on the candidate source and record it.
 - [x] Propagate the record to main and verify ancestry and hosted checks.
