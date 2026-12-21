@@ -107,6 +107,17 @@ sets the first slice: Codex through the generic channel contract, without base
 or IDE upgrade delivery, launcher self-update or account/state migrations.
 R-PRODUCT-002 and R-COMPAT-001 continue to govern host access and old inputs.
 
+## From 0.4.0
+
+[D-0019](../../decisions/product/d-0019-forward-compatible-software-updates.md)
+extends the first slice to explicit base and IDE previews, checkout-local
+selection and recovery. An installed launcher follows compatible project
+pins automatically on the next ordinary run, showing the changes. Approval
+for a channel covers its new pins. Approval for one digest stays limited to
+that digest. Preserve an explicit personal selection until the developer
+chooses to follow the project. This never opts a developer into a floating
+upstream version.
+
 ## Verification
 
 - `tests/test_component_status.py` covers adapter/CLI/platform matching, unknown

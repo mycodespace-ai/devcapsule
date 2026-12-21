@@ -1,5 +1,5 @@
 ---
-status: confirmed
+status: fixing
 severity: minor
 target: 0.4.0
 owner: component-catalog
@@ -54,7 +54,7 @@ digest would work or that a lock's declarations are trustworthy.
 
 ## Fix and closure
 
-PR #128 includes both December pins. Adding those pins alone cannot close
+Work is on `ws-component-catalog/040-launcher` in PR #128 with both December pins. Adding those pins alone cannot close
 this issue. Verify a later digest absent from the reader's catalog on
 both supported platforms, with a matching contract and an additive recipe.
 Prove the old reader still enforces consent, actual image metadata, platform,
