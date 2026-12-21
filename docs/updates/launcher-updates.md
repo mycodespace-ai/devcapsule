@@ -1,7 +1,7 @@
 ---
 description: Where to find a newer DevCapsule launcher, how to install it, and what stays untouched when you upgrade.
 weight: 2
-updated: 2026-12-14
+updated: 2026-12-21
 ---
 # Launcher updates
 
@@ -30,6 +30,17 @@ describes. When the launcher creates `settings.toml`, it records its release in
 `minimum-devcapsule`. Later writes preserve an existing minimum. A launcher
 older than that minimum refuses commands that load the home, including reads.
 
+
+## Can I keep my launcher when the project updates its base?
+
+Starting in 0.4.0, yes, when the new digest is in the DevCapsule base
+repository and the project declares a supported contract. A compatible
+rebuild or additive recipe can be newer than your installed catalog.
+The offline check tells you when inspection is pending. At launch the
+selected image must match its declared contract and supply the required
+services. A different family, unsupported installer or unknown required
+SDK version can still require a newer launcher. [Preview an upgrade on
+your own checkout](component-upgrades.md).
 
 ## Will my existing base image work?
 

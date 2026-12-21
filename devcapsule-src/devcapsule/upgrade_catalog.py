@@ -9,20 +9,49 @@ from __future__ import annotations
 from copy import deepcopy
 import re
 import tomllib
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 from urllib.parse import urlsplit
 
 from devcapsule.compat import CliError
 from devcapsule.components.catalog import INTERACTIVE_SURFACES
 from devcapsule.components.discovery import JetBrainsDiscovery, exact_version
 from devcapsule.configuration.capability_selection import pending_base_contract
-from devcapsule.configuration.trust import BASE_CHANNEL, channels_for
+from devcapsule.configuration.trust import BASE_CHANNEL, HomeTrust, base_channel, channels_for
 from devcapsule.materialization import surface_profile
 from devcapsule.resolution_matrix import MATRICES, ResolutionMatrix
 
 RELEASE_MANIFEST = "https://github.com/mycodespace-ai/devcapsule/releases/latest/download/release-manifest.json"
 JETBRAINS = {"pycharm": "python/pycharm", "intellij": "idea/idea", "rider": "rider/JetBrains.Rider"}
 IDES = frozenset(INTERACTIVE_SURFACES) - {"xfce4-terminal"}
+
+
+def preview_source(component: str, selected_ide: str, local_image: bool) -> str:
+    """Choose the fixed metadata endpoint before any network access."""
+    if component == "base":
+        if local_image:
+            raise CliError("A local image override is active. Restore the project base with "
+                           "'devcapsule project config authorize base-image default' before changing the base.")
+    elif component not in IDES or component != selected_ide:
+        raise CliError("Only the selected IDE can be updated.")
+    if component in JETBRAINS:
+        vendor = INTERACTIVE_SURFACES[component].discovery_channel()
+        assert isinstance(vendor, JetBrainsDiscovery)
+        return vendor.source
+    return RELEASE_MANIFEST
+
+
+def base_approval(reference: str, trust: HomeTrust,
+                  answers: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Require channel trust or one explicit digest approval. Return the remaining acquisition decisions."""
+    if not trust.covers(base_channel()) and ("base-image", "default") not in answers:
+        raise CliError(f"Approve the exact previewed base {reference} with --authorize base-image default. "
+                       "Current selection unchanged.")
+    remaining = list(answers)
+    if ("base-image", "default") in remaining:
+        remaining.remove(("base-image", "default"))
+    if any(name == "base-image" for name, _ in remaining):
+        raise CliError("Use --authorize base-image default once for the exact previewed base.")
+    return remaining
 
 
 def publication() -> dict[str, Any]:
@@ -99,10 +128,12 @@ def release_pin(document: Any, matrix: ResolutionMatrix, component: str, request
                        "Use a release with a compatible catalog or retry later.") from exc
 
 
-def jetbrains_archive(channel: JetBrainsDiscovery, document: Any, component: str, platform: str,
+def jetbrains_archive(document: Any, component: str, platform: str,
                       requested: str) -> tuple[str, str]:
     """Return a stable product version and the vendor URL after checking product and architecture."""
     try:
+        channel = INTERACTIVE_SURFACES[component].discovery_channel()
+        assert isinstance(channel, JetBrainsDiscovery)
         releases = next((document[k] for k in channel.product_keys if k in document), None)
         if not isinstance(releases, list) or len(releases) != 1 or releases[0]["type"] != "release":
             raise ValueError("expected one stable release")

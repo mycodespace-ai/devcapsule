@@ -7,12 +7,11 @@ from typing import Any
 import pytest
 
 from devcapsule.compat import CliError
-from devcapsule.components.discovery import JetBrainsDiscovery
-from devcapsule.configuration.trust import BASE_REPOSITORY
+from devcapsule.configuration.trust import BASE_REPOSITORY, HomeTrust, base_channel
 from devcapsule.platforms import Platform
 from devcapsule.resolution_matrix import MATRICES
 from devcapsule.upgrade_catalog import (
-    IDES, jetbrains_archive, jetbrains_pin, publication, release_pin, software_changes,
+    IDES, RELEASE_MANIFEST, base_approval, preview_source, jetbrains_archive, jetbrains_pin, publication, release_pin, software_changes,
 )
 
 AMD = MATRICES[Platform.LINUX_AMD64]
@@ -116,7 +115,7 @@ def vendor_document(url: str) -> dict[str, Any]:
 def test_vendor_selection_binds_product_version_and_platform() -> None:
     """The selected Linux archive belongs to the advertised stable product."""
     document = vendor_document(URL)
-    _, url = jetbrains_archive(JetBrainsDiscovery(), document, "pycharm", "linux-amd64", "latest")
+    _, url = jetbrains_archive(document, "pycharm", "linux-amd64", "latest")
     assert url == document["PY"][0]["downloads"]["linux"]["link"]
 
 
@@ -126,7 +125,7 @@ def test_vendor_selection_binds_product_version_and_platform() -> None:
 def test_wrong_vendor_metadata_is_refused_before_fetching_a_checksum(document: dict[str, Any], request_version: str) -> None:
     """Missing releases, mismatched origins and unavailable versions cannot redirect checksum lookup."""
     with pytest.raises(CliError, match="pycharm"):
-        jetbrains_archive(JetBrainsDiscovery(), document, "pycharm", "linux-amd64", request_version)
+        jetbrains_archive(document, "pycharm", "linux-amd64", request_version)
 
 
 def test_vendor_pin_preserves_installer_contract() -> None:
@@ -153,3 +152,42 @@ def test_report_distinguishes_changed_pins_from_changed_versions() -> None:
     report = software_changes(before, after)
     assert len(report) == 4 and any("pin changed" in line for line in report)
     assert any("removed" in line for line in report) and any("added" in line for line in report)
+
+
+@pytest.mark.parametrize("name", ["base", "vscode", "codium", "eclipse"])
+def test_reviewed_pins_use_the_release_manifest(name: str) -> None:
+    """The release metadata endpoint is fixed by the launcher."""
+    assert preview_source(name, name, False) == RELEASE_MANIFEST
+
+
+@pytest.mark.parametrize("name", ["pycharm", "intellij", "rider"])
+def test_vendor_previews_use_the_selected_products_release_feed(name: str) -> None:
+    """JetBrains metadata comes from its own service with no project URL."""
+    assert preview_source(name, name, False).startswith("https://data.services.jetbrains.com/")
+
+
+@pytest.mark.parametrize("name", ["base", "rider"])
+def test_preview_never_switches_a_local_override_or_another_ide(name: str) -> None:
+    """Before reading any metadata the selected override and IDE must be respected."""
+    with pytest.raises(CliError, match="override|selected IDE"):
+        preview_source(name, "pycharm", True)
+
+
+@pytest.mark.parametrize("answers", [[], [("base-image", "default")] * 2])
+def test_untrusted_base_requires_exactly_one_explicit_answer(answers: list[tuple[str, str]]) -> None:
+    """A missing or repeated approval cannot activate a new base."""
+    with pytest.raises(CliError, match="--authorize base-image default"):
+        base_approval("pin", HomeTrust(), answers)
+
+
+@pytest.mark.parametrize("trusted", [True, False])
+def test_base_consent_leaves_other_decisions_untouched(trusted: bool) -> None:
+    """Channel consent and explicit base approval both preserve separate software decisions."""
+    from datetime import datetime, timezone
+    home = HomeTrust()
+    answers = [("other", "false")]
+    if trusted:
+        home = home.with_channel(base_channel(), accepted_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+    else:
+        answers.append(("base-image", "default"))
+    assert base_approval("pin", home, answers) == [("other", "false")]

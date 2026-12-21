@@ -20,7 +20,7 @@ from typing import Any, Callable, Mapping, Sequence
 from devcapsule.compat import CliError
 from devcapsule import upgrade_catalog
 from devcapsule.components.channels import ChannelSelection
-from devcapsule.components.discovery import JetBrainsDiscovery, read_json, read_metadata
+from devcapsule.components.discovery import read_json, read_metadata
 from devcapsule.components.catalog import COMPONENTS, selected_component_definitions
 from devcapsule.configuration.authorization import AuthorizationReview, authorization_declarations, authorized_base_selection, normalize_authorization_value
 from devcapsule.configuration.file_formats import canonical_digest, render_toml, selected_version_lock
@@ -416,22 +416,15 @@ def preview(start: Path, component: str, version: str, *, report: Callable[[str]
     definition = COMPONENTS.get(component)
     if not is_base and (definition is None or not isinstance(workspace.lock["components"].get(component), dict)):
         raise CliError(f"{component!r} is not a selected component.")
-    if is_base and workspace.checkout.get("authorization", {}).get("base-image", {}).get("image-id"):
-        raise CliError("A local image override is active. Restore the project base with "
-                       "'devcapsule project config authorize base-image default' before changing the base.")
     if is_base or component in upgrade_catalog.IDES:
-        if not is_base and component != workspace.lock["components"].get("interactive-surface"):
-            raise CliError("Only the selected IDE can be updated.")
+        source = upgrade_catalog.preview_source(component, workspace.lock["components"]["interactive-surface"],
+            bool(workspace.checkout.get("authorization", {}).get("base-image", {}).get("image-id")))
         try:
             if component in upgrade_catalog.JETBRAINS:
-                vendor = COMPONENTS[component].discovery_channel()
-                assert isinstance(vendor, JetBrainsDiscovery)
-                exact, url = upgrade_catalog.jetbrains_archive(vendor, read_json(vendor.source), component, platform, version)
+                exact, url = upgrade_catalog.jetbrains_archive(read_json(source), component, platform, version)
                 pin = upgrade_catalog.jetbrains_pin(matrix.component_pins()[component], exact, url,
                                                     read_metadata(url + ".sha256", limit=1024))
-                source = vendor.source
             else:
-                source = upgrade_catalog.RELEASE_MANIFEST
                 pin = upgrade_catalog.release_pin(read_json(source), matrix, component, version)
         except (OSError, ValueError, RecursionError) as exc:
             raise CliError(f"Cannot read upgrade metadata for {component}: {exc}. Current selection unchanged.") from exc
@@ -637,11 +630,7 @@ def select(start: Path, preview_id: str, *, unvalidated: bool = False, acquisiti
     base = None
     if proposal["component"] == "base":
         base = lock["base"]
-        approval = ("base-image", "default")
-        if not home_trust().covers(base_channel()) and approval not in acquisitions:
-            raise CliError(f"Approve the exact previewed base {base['reference']} with --authorize base-image default. "
-                           "Current selection unchanged.")
-        acquisitions = [answer for answer in acquisitions if answer != approval]
+        acquisitions = upgrade_catalog.base_approval(base["reference"], home_trust(), acquisitions)
     prepared = _selection(workspace, structural, base=base, acquisitions=acquisitions, authorize=authorize)
     declarations = authorization_declarations(workspace.manifest, prepared.lock)
     accepted = [(name, "true" if prepared.checkout["authorization"][name]["value"] else "false")

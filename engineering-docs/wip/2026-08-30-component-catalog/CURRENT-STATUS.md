@@ -595,7 +595,8 @@ Earlier backlog, pending rescheduling by project-management:
 
 - 2026-12-21. The owner selected personal base and IDE upgrades as well as
   following compatible shared updates. Report authorized changes and proceed.
-  Review is pending. The release order at `8128c3db6676` still applies.
+  Review is pending. The review worktree has a separate environment.
+  This capsule mounts /opt read-only. Use /var/tmp/devcapsule-gate for review scratch. The release order at `8128c3db6676` still applies.
 - 2026-12-21. PR #127 is a draft. The local development executable proved the
   proposed AMD64 checkout works. Downloaded release acceptance remains open.
   Temporary comparison locks are diagnostic fixtures only. Recreate them from
@@ -682,6 +683,8 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
   `.git/recovery/` files and the website gitlink remain untouched.
 
 ## Workstream Document Index
+
+- [Claude Fable 5.2 review brief for PR #128](evidence/2026-12-21-forward-upgrades/review-brief.md)
 
 - [Ubuntu 24.04 base refresh and platform checks](2026-12-21-note-040-base-refresh.md)
 
