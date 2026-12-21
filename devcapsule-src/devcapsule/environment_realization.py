@@ -68,6 +68,7 @@ class MissingInstaller(CliError):
 def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, base: ImageDetails) -> tuple[str, ...]:
     """Refuse a base that lacks a mandatory need; return warnings for absent optional services."""
     from devcapsule.configuration.file_formats import legacy_lock
+    from devcapsule.configuration.capability_selection import pending_base_contract
     providers = dict(selected.lock.get("capability-providers") or {})
     optional: tuple[str, ...] = ()
     omitted: tuple[str, ...] = ()
@@ -94,7 +95,10 @@ def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, b
     artifacts = locked.ancillary_artifacts
     needs = LauncherRequirements.for_formation(providers, frozenset(a.artifact_format for a in artifacts))
     try:
-        contract = check_base(base.labels, needs)
+        # A local override has its own identity and contract. Only the exact
+        # published pin must substantiate the claim used by the offline reader.
+        expected = pending_base_contract(selected.lock) if base.reference == locked.base_reference else None
+        contract = check_base(base.labels, needs, expected_contract=expected)
     except IncompatibleBase as exc:
         message = (
             f"Cannot use base {base.reference!r}: {exc}. "

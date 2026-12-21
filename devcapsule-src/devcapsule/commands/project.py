@@ -2696,6 +2696,12 @@ class ProjectRunCommand(Command):
             input_path.name: input_path.read_bytes(), output_path.name: output_path.read_bytes()
         }
         try:
+            if command_report is None:
+                changes = version_sets.launch_changes(selected)
+                if changes:
+                    print("Software changes since your last successful launch:")
+                    for change in changes:
+                        print(f"  {change}")
             notice = version_sets.reminder(root) if command_report is None else None
             if notice:
                 print(notice)

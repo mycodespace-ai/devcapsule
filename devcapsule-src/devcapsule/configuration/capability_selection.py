@@ -16,7 +16,10 @@ from typing import Any, Mapping
 
 from devcapsule.components.catalog import COMPONENTS, INTERACTIVE_SURFACES
 from devcapsule.platforms import Platform, UnsupportedPlatformError
-from devcapsule.resolution_matrix import MATRICES, ResolutionMatrix
+from devcapsule.images.contract import RECIPE_DIGITS
+from devcapsule.resolution_matrix import MATRICES, ResolutionMatrix, known_base_image
+from .authorization import locked_base_contract
+from .trust import BASE_CHANNEL, channels_for
 from .capabilities import CapabilityPolicy, LocalCapabilities, names, meets_minimum, resolution_recommendations
 from .file_formats import ProjectConfigurationError, legacy_lock, table
 
@@ -38,6 +41,32 @@ def matrix_for(lock: Mapping[str, Any]) -> ResolutionMatrix:
     Raise ProjectConfigurationError if that platform is absent or unsupported.
     """
     return MATRICES[lock_platform(lock)]
+
+
+def pending_base_contract(lock: Mapping[str, Any]) -> str | None:
+    """Return a compatible published pin's claim for mandatory inspection at launch.
+
+    No embedded pin, version guarantee, validation evidence or consent is
+    created. A known digest on another platform cannot use this fallback.
+    """
+    base = table(lock, "base")
+    reference = base.get("reference")
+    if (not isinstance(reference, str) or known_base_image(reference) is not None
+            or BASE_CHANNEL not in channels_for({"base": base})):
+        return None
+    identity = locked_base_contract(lock)
+    if identity is None:
+        return None
+    family, recipe = identity.split("@")
+    if len(recipe) > RECIPE_DIGITS or not any(
+        image.contract.family == family and image.contract.recipe <= int(recipe)
+        for image in matrix_for(lock).base_images()
+    ):
+        raise ProjectConfigurationError(
+            f"Unsupported published base contract {identity!r} for {lock.get('platform')}. "
+            "Select a compatible base or upgrade the launcher."
+        )
+    return identity
 
 
 def known_policy_names(policy: CapabilityPolicy, matrix: ResolutionMatrix) -> dict[str, str]:
@@ -345,6 +374,8 @@ def usable_lock(policy: CapabilityPolicy, source: Mapping[str, Any],
     minimum capabilities, returns an unfiltered copy: its base cannot vouch
     for the services the catalog expects of it, and what the checkout
     selected is already laid over it.
+    A compatible newer published pin defers direct services to image
+    inspection. Minimum versions still require independent evidence.
     This checks provider availability; artifact integrity and host permissions
     are checked by later admission stages.
     """
@@ -355,6 +386,7 @@ def usable_lock(policy: CapabilityPolicy, source: Mapping[str, Any],
     matrix = matrix_for(lock)
     components = table(lock, "components")
     base = matrix.base_image(str(table(lock, "base").get("reference")))
+    pending = pending_base_contract(lock) if base is None else None
     keep: set[str] = set()
     needed_by: dict[str, str] = {}  # component -> the first capability whose closure needs it
     notices: list[str] = []
@@ -365,7 +397,7 @@ def usable_lock(policy: CapabilityPolicy, source: Mapping[str, Any],
         except ProjectConfigurationError:
             raise ProjectConfigurationError("this launcher does not support it") from None
         providers = matrix.component_closure(name, lock=lock)
-        if not providers and (base is None or name not in base.contract.services):
+        if not providers and pending is None and (base is None or name not in base.contract.services):
             raise ProjectConfigurationError("the selected base cannot establish that it supplies this capability")
         missing = [name for name in providers if name not in COMPONENTS or not isinstance(components.get(name), dict)]
         if missing:

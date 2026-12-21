@@ -70,3 +70,57 @@ def test_a_saved_ide_that_conflicts_with_the_required_one_is_refused_naming_the_
         match="Local IDE 'frontend-ide' conflicts with the project's required IDE 'python-ide'.*--ide frontend-ide --force",
     ):
         selected_lock(manifest, shared, checkout)
+
+
+@pytest.mark.parametrize("matrix", [AMD64, ARM64])
+@pytest.mark.parametrize("advance", [0, 1])
+def test_unlisted_published_rebuild_defers_required_services_to_inspection(matrix: ResolutionMatrix, advance: int) -> None:
+    """Keep the original pin and reconstruct direct service needs even when the writer names no providers."""
+    from devcapsule.configuration.capability_selection import usable_lock
+    from devcapsule.configuration.trust import BASE_REPOSITORY
+    policy = CapabilityPolicy(("python", "docker-cli"))
+    lock = generate_lock(policy, matrix)
+    prior = matrix.base_images()[-1].contract
+    lock["base"].update(reference=BASE_REPOSITORY + "@sha256:" + "c" * 64,
+                        contract=f"{prior.family}@{prior.recipe + advance}")
+    lock["capability-providers"] = {}
+    effective, warnings = usable_lock(policy, lock)
+    assert effective["base"] == lock["base"]
+    assert effective["capability-providers"] == {"python": [], "docker-cli": []}
+    assert not warnings and not lock["capability-providers"]
+
+
+@pytest.mark.parametrize("identity", ["other-family@10", "ubuntu-24.04@2", "ubuntu-24.04@1234567890", "bogus", None])
+def test_unrecognized_digest_requires_a_readable_supported_contract(identity: str | None) -> None:
+    """A missing, invalid or incompatible contract cannot satisfy a mandatory service."""
+    from devcapsule.configuration.capability_selection import usable_lock
+    from devcapsule.configuration.trust import BASE_REPOSITORY
+    policy = CapabilityPolicy(("python",))
+    lock = generate_lock(policy, AMD64)
+    lock["base"].update(reference=BASE_REPOSITORY + "@sha256:" + "c" * 64, contract=identity)
+    with pytest.raises(ProjectConfigurationError, match="contract|establish"):
+        usable_lock(policy, lock)
+
+
+@pytest.mark.parametrize("reference", ["example.org/base@sha256:" + "f" * 64,
+                                       "docker.io/mycodespaceai/devcapsule-base:latest",
+                                       ARM64.base_images()[-1].reference])
+def test_other_sources_tags_and_known_wrong_architectures_have_no_fallback(reference: str) -> None:
+    """Only new digest pins on the official channel qualify for deferred inspection."""
+    from devcapsule.configuration.capability_selection import usable_lock
+    policy = CapabilityPolicy(("docker-cli",))
+    lock = generate_lock(policy, AMD64)
+    lock["base"]["reference"] = reference
+    with pytest.raises(ProjectConfigurationError, match="cannot establish"):
+        usable_lock(policy, lock)
+
+
+def test_claimed_recipe_never_proves_a_minimum_version() -> None:
+    """Installer compatibility cannot establish a specific SDK version for a different digest."""
+    from devcapsule.configuration.capability_selection import usable_lock
+    from devcapsule.configuration.trust import BASE_REPOSITORY
+    policy = CapabilityPolicy(("python",), minimums=(("python", "3"),))
+    lock = generate_lock(policy, AMD64)
+    lock["base"]["reference"] = BASE_REPOSITORY + "@sha256:" + "e" * 64
+    with pytest.raises(ProjectConfigurationError, match="unknown version"):
+        usable_lock(policy, lock)
