@@ -24,3 +24,5 @@ The note is one line. The reasoning is in this workstream's
 | `2026-12-13-project-management-localize-ide-additions.md` | 2026-12-14 | acknowledged | Queued in the successor backlog for the first release after 0.3.1 (kept out of 0.3.1); full reasoning in CURRENT-STATUS.md. |
 | `2026-12-14-wrapped-projects-java-component.md` | 2026-12-15 | forwarded | Forwarded to `project-management` (`2026-12-15-component-catalog-java-temurin-declined.md`); owner stated there is not a great need for Java Temurin and paused `component-catalog`. |
 | `2026-12-14-wrapped-projects-java-docs.md` | 2026-12-15 | forwarded | Forwarded to `project-management` (`2026-12-15-component-catalog-java-temurin-declined.md`) with the parent Java Temurin request at owner direction. |
+| `2026-12-21-project-management-040-catalog-and-base-refresh.md` | 2026-12-21 | acknowledged | Verify all 13 candidates from main. Coordinate base evidence with maintenance. |
+| `2026-12-21-project-management-040-release-and-upgrades.md` | 2026-12-21 | acknowledged | Retain the 0.3.1 cycle history and use 0.4.0 for the next candidate. |
