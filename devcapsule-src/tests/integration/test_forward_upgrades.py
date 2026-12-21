@@ -429,3 +429,28 @@ def test_versions_upgrade_all_requires_launcher(journey, monkeypatch, capsys):
     monkeypatch.setattr(runtime_configuration, "for_project", lambda root: capsule)
     assert invoke(journey.root, "versions", "--upgrade", "--all") == 2
     assert "Run outside the capsule: devcapsule project versions --upgrade --all" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("journey", [("codex-agent",)], indirect=True)
+def test_bulk_upgrade_keeps_matching_project_npm_release(journey, monkeypatch, capsys):
+    """Registry SRI metadata alone must not replace the project's SHA-256 pins or open a trial."""
+    from devcapsule import upgrade_catalog, version_sets
+    from devcapsule.components.channels import ChannelSelection
+    from devcapsule.components.npm_channel import NpmChannel
+    s = journey
+    pins = load_toml(s.lock)["components"]
+    codex = pins["codex"]
+    binary = codex["artifacts"]["linux-amd64"]
+    for entry in (codex, binary):
+        del entry["sha256"]
+        entry["integrity"] = "sha512-" + "A" * 86 + "=="
+    monkeypatch.setattr(NpmChannel, "select", lambda self, version, platform: ChannelSelection(codex, (platform,)))
+    _trial_vendor(monkeypatch, [pins["pycharm"]["version"]])
+    vendor = version_sets.read_json
+    monkeypatch.setattr(version_sets, "read_json",
+                        lambda url: {} if url == upgrade_catalog.RELEASE_MANIFEST else vendor(url))
+    monkeypatch.setattr(version_sets, "read_metadata", lambda url, limit: pins["pycharm"]["sha256"].encode())
+    before = s.record.read_bytes()
+    assert invoke(s.root, "versions", "--upgrade", "--all") == 0
+    assert "Keeping the existing checksums" in capsys.readouterr().out
+    assert not s.prepared and not s.launched and s.record.read_bytes() == before

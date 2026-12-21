@@ -690,6 +690,24 @@ def _start_trial(workspace: Workspace, lock: dict[str, Any], changes: Sequence[s
     return identity
 
 
+def _keep_project_npm_pin(current: Mapping[str, Any], offered: Mapping[str, Any], platform: str) -> bool:
+    """Bulk upgrades keep the project's SHA-256 pins for an already selected npm release.
+
+    npm supplies SRI instead. Preserve the existing checksums without claiming
+    the registry bytes match them or switching to the registry's hashes.
+    """
+    if not current.get("npm-package") or current.get("version") != offered.get("version"):
+        return False
+
+    def same_package(pin: Mapping[str, Any], candidate: Mapping[str, Any]) -> bool:
+        return bool(pin.get("sha256") and not pin.get("integrity") and candidate.get("integrity")
+                    and pin.get("npm-package") == candidate.get("npm-package")
+                    and pin.get("url") == candidate.get("url"))
+
+    return same_package(current, offered) and same_package(
+        current.get("artifacts", {}).get(platform, {}), offered.get("artifacts", {}).get(platform, {}))
+
+
 def upgrade(start: Path, requests: Sequence[str], *, acquisitions: Sequence[tuple[str, str]] = (),
             report: Callable[[str], None] = print) -> str | None:
     """Resolve the requested changes together and prepare one trial, or leave the active set intact."""
@@ -728,6 +746,10 @@ def upgrade(start: Path, requests: Sequence[str], *, acquisitions: Sequence[tupl
         offer = _offer(view, name, version or "latest", catalog=catalog)
         if offer.status != "available":
             raise CliError(f"{name} is {offer.status}. {offer.detail}")
+        if "all" in requests and _keep_project_npm_pin(
+                view.lock["components"].get(name, {}), offer.metadata, view.lock["platform"]):
+            report(f"{name} is already at {offer.metadata['version']}. Keeping the existing checksums.")
+            continue
         try:
             candidate, change = upgrade_catalog.replace_pin(candidate, name, offer.metadata)
         except upgrade_catalog.AlreadySelected:
