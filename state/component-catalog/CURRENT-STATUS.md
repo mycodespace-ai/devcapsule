@@ -4,7 +4,7 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused 2026-12-21. Awaiting owner review and base publication approval.
+State: active 2026-12-21. Stage the two approved base images for Docker Hub.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -38,6 +38,14 @@ No release or website publishing.
 ## Current State
 
 ### December 21. Refresh the Ubuntu bases
+
+The owner approved publishing source `849088248daa6cc9a24a30d623f3c359fc54a874`
+on 2026-12-21 after native revalidation. Use `mycodespaceai/devcapsule-base`
+with `linux-amd64-recipe-11-20261221` and `linux-arm64-recipe-11-20261221`.
+Both tags were unused at 03:11 UTC. Recheck before writing. Approval covers
+these images only. Keep the digest review, PR merge and cut separate.
+[PR #126](https://github.com/mycodespace-ai/devcapsule/pull/126) carries the work.
+Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
 
 PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
 commits required synchronization before review. The [base report](2026-12-21-note-040-base-refresh.md)
@@ -373,9 +381,9 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Check the review and publication decision. Confirm write access on both native
-builders before publishing to Docker Hub. Rebuild and revalidate the approved
-source with fresh tags. Verify registry digests before proposing new pins.
+Read the latest native staging reports for PR #126. Verify the archive checksums,
+architecture, source revision and loaded IDs on the publishing host.
+Use the approved names after Docker Hub login. Verify registry digests before proposing new pins.
 Preserve existing locks, repeat the catalog checks and send verified digests
 and platform evidence to maintenance. Keep the candidate cut with the release driver.
 
@@ -559,8 +567,8 @@ Earlier backlog, pending rescheduling by project-management:
 ## Open Threads
 
 - 2026-12-21. The owner controls the merge and any workstream switch.
-  Publication requires separate owner approval. No image was pushed or candidate cut.
-  No Docker Hub login was configured in this capsule. Native CI retained reports only.
+  Publication approved. The capsule needs Docker Hub login for the push.
+  Staged image archives expire after two days. Revalidate on both runners if needed.
   The local AMD64 image remains as `devcapsule-base:dc040-amd64-849088248d`.
   The owner still needs to check licensed IDE sessions, update prompts,
   sign-in persistence and authenticated actions. No licence was accepted.
