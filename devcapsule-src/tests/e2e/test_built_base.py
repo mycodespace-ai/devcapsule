@@ -7,12 +7,11 @@ import subprocess
 
 import pytest
 
-pytestmark = pytest.mark.legacy
+pytestmark = [pytest.mark.e2e, pytest.mark.base_build_e2e]
 
 
-@pytest.mark.e2e
-@pytest.mark.base_build_e2e
 def test_release_built_base_has_tools_and_no_embedded_runtime() -> None:
+    """A fresh base provides its declared tools and desktop and leaves startup to the launcher."""
     image = os.environ["DEVCAPSULE_E2E_BUILT_BASE"]
     inspection = json.loads(subprocess.check_output(["docker", "image", "inspect", image], text=True))[0]
     assert image == inspection["Id"]  # Subsequent tests use this same immutable ID.
@@ -25,7 +24,7 @@ def test_release_built_base_has_tools_and_no_embedded_runtime() -> None:
     assert labels["devcapsule.base.runtime"] == "launcher-supplied"
     assert labels["devcapsule.source.revision"] == os.environ["DEVCAPSULE_EXPECTED_BASE_SOURCE"]
     assert labels["org.opencontainers.image.version"] == os.environ["DEVCAPSULE_EXPECTED_BUILD_MNEMONIC"]
-    assert not inspection["Config"]["Entrypoint"]
+    assert not inspection["Config"].get("Entrypoint")
     # Verify the actual exported tools, symlinks and runtime-free filesystem;
     # labels alone would also pass for a broken/incomplete installation.
     script = r"""

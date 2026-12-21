@@ -1,7 +1,7 @@
 """Composable image-build planning and Docker buildx execution.
 
 Public operations include ImageBuildSpec, its BuildComponent implementations,
-BuildxImageBuilder, and render_build_context. FileGroupComponent copies a set
+BuildxImageBuilder, normalize_pycharm_source and render_build_context. FileGroupComponent copies a set
 of pinned build inputs in one layer rather than one layer per input.
 """
 

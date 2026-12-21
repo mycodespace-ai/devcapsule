@@ -13,7 +13,7 @@ from devcapsule.build_info import BuildInfo
 from devcapsule.compat import CliError
 from devcapsule.platforms import HostOs, Platform
 from devcapsule.runtime_artifact import executable_platform, runtime_artifact
-from tests.test_base_image import pex_fixture
+from tests.pex_fixture import pex_fixture
 from tests.unit.devcapsule.test_platforms import on_host
 
 

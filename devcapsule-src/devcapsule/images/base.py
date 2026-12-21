@@ -1,4 +1,8 @@
-"""Redistributable DevCapsule development-base image planning."""
+"""Redistributable DevCapsule development-base image planning.
+
+Use build_base_image_spec to plan a recipe, verify_public_github_revision
+to check its source, and build_base_image to verify and execute the build.
+"""
 
 from __future__ import annotations
 

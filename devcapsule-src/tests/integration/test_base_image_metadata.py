@@ -11,10 +11,11 @@ import pytest
 from devcapsule.display_client import has_contained_display
 from devcapsule.images.base import BaseImageBuildOptions, build_base_image_spec, current_contract
 from devcapsule.images.build import render_build_context
+from devcapsule.images.tooling import MAVEN_VERSION, NODE_VERSION, TEMURIN_VERSION
 from devcapsule.images.contract import BaseImage, web_console_availability
 from devcapsule.images.compatibility import LauncherRequirements, check_base
 from devcapsule.materialization import ImageDetails, validate_base_image
-from tests.test_base_image import pex_fixture
+from tests.pex_fixture import pex_fixture
 
 pytestmark = pytest.mark.integration
 
@@ -289,3 +290,91 @@ def test_optional_service_warning_is_delivered_once_for_the_established_environm
 
     assert len(warnings) == 1 and "'docker-cli'" in warnings[0]
     assert not any(line.startswith("Warning:") for line in progress_lines)
+
+
+def test_base_image_exports_independent_tooling_without_runtime(tmp_path: Path) -> None:
+    """The rendered base installs verified tools and a contained desktop without a launcher or IDE."""
+    pex = pex_fixture(tmp_path / "devcapsule.pex")
+    options = BaseImageBuildOptions(pex, "test-base:latest", source_revision="a" * 40)
+
+    plan = build_base_image_spec(options).build_plan()
+    context = tmp_path / "context"
+    context.mkdir()
+    dockerfile = render_build_context(plan, context).dockerfile.read_text(encoding="utf-8")
+
+    assert plan.base_image.startswith("docker.io/library/ubuntu:24.04@sha256:")
+    assert len(plan.base_image.rsplit(":", 1)[1]) == 64
+    assert "python3" in plan.apt_packages
+    assert "tini" in plan.apt_packages
+    assert "gosu" in plan.apt_packages
+    assert "/opt/pycharm" not in dockerfile
+    assert "JetBrains" not in dockerfile
+    assert "nodejs.org/dist/${node_version}" in dockerfile
+    assert ("JAVA_HOME", "/opt/java/current") in plan.env
+    assert ("MAVEN_HOME", "/opt/maven/current") in plan.env
+    assert (
+        "PATH",
+        "/opt/maven/current/bin:/opt/java/current/bin:/opt/node/current/bin:${PATH}",
+    ) in plan.env
+    assert "downloads.claude.ai/claude-code-releases" not in dockerfile
+    assert "adoptium/temurin25-binaries" in dockerfile
+    assert "downloads.apache.org/maven" in dockerfile
+    assert "@google/gemini-cli" not in dockerfile
+    assert "gemini --version" not in dockerfile
+    # The base carries no boot contract (owner ruling 2026-09-05): every
+    # formation's materialization recipe sets its own ENTRYPOINT/CMD.
+    assert "ENTRYPOINT" not in dockerfile
+    assert "CMD" not in dockerfile
+    assert ("devcapsule.image.managed", "true") in plan.labels
+    assert ("devcapsule.metadata.version", "1") in plan.labels
+    assert ("devcapsule.image.kind", "base") in plan.labels
+    assert ("devcapsule.image.canonical-name", "test-base:latest") in plan.labels
+    assert ("devcapsule.base.recipe", "ubuntu-24.04") in plan.labels
+    assert ("devcapsule.base.recipe-version", "11") in plan.labels
+    # Recipe 10 installs the web console from the runtime's own verified
+    # revision, as an independently cached contribution (R-CONSOLE-001);
+    # recipe 11 rebuilds it with the monitor's dependency.
+    webconsole = next(stage for stage in plan.stages if stage.name == "webconsole")
+    assert webconsole.exports == ("/opt/devcapsule-webconsole",)
+    (install,) = webconsole.plan.exec_steps
+    script = install.args[-1]
+    assert 'git -C "$checkout" fetch -q --depth 1 "$source_repository" "$source_revision"' in script
+    assert 'source_repository=https://github.com/example/devcapsule' in script
+    assert f'source_revision={"a" * 40}' in script
+    assert 'test "$(git -C "$checkout" rev-parse HEAD)" = "$source_revision"' in script
+    assert "--require-hashes -r \"$subproject/requirements.txt\"" in script
+    assert "--require-hashes -r \"$subproject/requirements-build.txt\"" in script
+    assert "--no-deps --no-build-isolation \"$subproject\"" in script
+    assert "python3 -m venv \"/opt/devcapsule-webconsole/venv\"" in script
+    assert ("devcapsule.base.webconsole", "/opt/devcapsule-webconsole") in plan.labels
+    # Recipe 8 ships the contained display stack and says so, which is how
+    # the launcher decides the capsule needs no host X session; recipe 9
+    # adds the panel.
+    for package in ("tigervnc-standalone-server", "xfonts-base", "novnc", "python3-websockify", "openbox", "tint2"):
+        assert package in plan.apt_packages
+    assert ("devcapsule.base.display", "contained") in plan.labels
+    # Recipe 5 adds the redistributable PostgreSQL client so projects can
+    # declare the postgresql-client component instead of acquiring a client.
+    assert "postgresql-client" in plan.apt_packages
+    assert ("devcapsule.component.postgresql-client.license", "PostgreSQL") in plan.labels
+    assert ("devcapsule.base.recipe-status", "ready") in plan.labels
+    assert not plan.files
+    assert ("devcapsule.base.runtime", "launcher-supplied") in plan.labels
+    assert not any(key.startswith("devcapsule.pex.") for key, _value in plan.labels)
+    assert ("devcapsule.source.repository", "https://github.com/example/devcapsule") in plan.labels
+    assert ("devcapsule.source.revision", "a" * 40) in plan.labels
+    assert (
+        "devcapsule.source.url",
+        f"https://github.com/example/devcapsule/commit/{'a' * 40}",
+    ) in plan.labels
+    assert ("org.opencontainers.image.source", "https://github.com/example/devcapsule") in plan.labels
+    assert ("org.opencontainers.image.revision", "a" * 40) in plan.labels
+    assert ("org.opencontainers.image.version", "v026") in plan.labels
+    assert ("devcapsule.component.node.version", NODE_VERSION) in plan.labels
+    assert ("devcapsule.component.temurin.version", TEMURIN_VERSION) in plan.labels
+    assert ("devcapsule.component.maven.version", MAVEN_VERSION) in plan.labels
+    assert (
+        "devcapsule.component.temurin.license",
+        "GPL-2.0-with-classpath-exception",
+    ) in plan.labels
+    assert ("devcapsule.component.maven.license", "Apache-2.0") in plan.labels
