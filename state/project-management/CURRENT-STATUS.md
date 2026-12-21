@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-21. Reviewing eight requests. Build reliability stays in 0.3.1. Local Nox optimization moves to its successor.
+State: active 2026-12-21. The owner selected 0.4.0. Component survey complete. Cut pending.
 
 Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -23,7 +23,21 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
 
-### December 21 planning review
+### December 21 release scope and component survey
+
+The owner selected [0.4.0 and the next feature release commitment](../../decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md).
+Stop the 0.3.1 cycle at RC9. Retain all refs. No 0.4.0 branch or tag yet.
+Merged main at `0e858612` in `7bf29330`. The adjacent row conflict kept
+our row and main's other rows. Source matches main. The release tree is untouched.
+
+Reviewed all 16 components and the six base capabilities against upstream.
+The [survey](2026-12-21-note-0-4-0-component-review.md) distinguishes available builds from verified pins.
+This capsule has PyCharm 2026.2.4 now and at next launch. The owner reports
+an ineffective in-IDE update. Validate an existing profile as well as a fresh one.
+Checked metadata, archive responses and records only. No product gate, binary
+validation or release publication. The planning-only validation exception applies.
+
+### Earlier December 21 planning review
 
 Received eight items at `b7489737`. All match the originals before the
 coordination take at `4c261ac6`. No disposition yet. No open bug has
@@ -377,9 +391,10 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Reconcile the 0.3.1 Java order with the December 15 catalog stop and
-maintenance's acceptance checklist. Confirm the owner's planning focus.
-Keep component upgrades required for the first release after 0.3.1.
+Review the proposed 0.4.0 pins and base refresh with the owner. Coordinate
+artifact checks and native validation with component-catalog and maintenance.
+Keep the cut pending until the owner settles the update scope. Preserve
+the upgrade gate for the first feature release after 0.4.0.
 
 ## Validation And Checkout State
 
@@ -485,23 +500,27 @@ The owner's saved edits remain outside project-management commits:
 
 ## Open Threads
 
-- Awaiting the owner on Java scope and successor version and ordering.
-  Maintenance expects Java 17. Component-catalog stopped work on December 15.
+- Awaiting the owner on component and base changes. The Java 17 order
+  still needs disposition after the catalog stop. Eclipse and the base JDK
+  are separate. No new Java provider enters the frozen scope by implication.
 - Pending intake also covers branch coordination and recovery of work,
   locked artifacts, local Nox optimization and merging project recommendations
   with local choices. No HTML preview or trial restart design was selected.
 - **Dispatched 2026-11-25 (`0.3.1`):** `component-catalog` tasks for `gh`, `gcloud`, and the all-component version-upgrades sweep (`4b79f034b446`, `f8937ecd8833`, `3967e9e0264c`), plus `maintenance`-owned bug `engineering-docs/bugs/devcapsule/2026-11-25-launcher-lacks-base-image-compatibility-contract-and-enforcement.md` (`68f79193`, heads-up `2f32027378be`).
 - **Integration pending:** `ws-project-management/coordination` holds the new bug record (`68f79193`) and intake #1 disposition (`f0ca35ac`) to integrate into `main` on next `project-management` PR.
-- The successor upgrade commitment and all November 17 notes remain binding.
+- D-0019 amends the upgrade timing. Reconcile other successor assignments at scoping.
 - Future registrations, timing design and adopter planning wait for their recorded triggers; detailed designs remain where the owner reserved them.
 - The sample release-check work is assigned, not implemented; its initial list, pass criteria and first enforcing release remain to be designed.
 - Deliberately not preserved in Git: questionnaire/answer JSON, tokened URLs or a transcript. The decisions are retained in the normal backlog and logs.
 
 ## Workstream Document Index
 
+- [December 21 component review](2026-12-21-note-0-4-0-component-review.md): 0.4.0 targets, evidence and validation gaps.
+- [D-0019](../../decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md): current release choice and amended upgrade timing.
+
 - [Sample-project release check](../../work-orders/2026-11-17-sample-project-release-gate.md): owner-ordered scenarios, sample updates and video/presentation evidence.
 
-- [Upgrades in the first release after 0.3.1](2026-11-16-decision-upgrades-next-release.md): accepted scope obligation, concrete user problem and release checkpoints.
+- [Upgrades in the first release after 0.3.1](2026-11-16-decision-upgrades-next-release.md): original scope and evidence. D-0019 amends the timing.
 
 - [E2E recording and presentation use case](2026-11-16-design-presentation-excellence.md): engineer inputs, agent flow and returned web-console link; design explicitly deferred.
 
