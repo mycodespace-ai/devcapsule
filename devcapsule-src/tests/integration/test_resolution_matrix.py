@@ -55,6 +55,34 @@ def test_resolution_matches_the_captured_golden_lock(name: str) -> None:
     golden = (GOLDEN_ROOT / f"{name}.lock").read_text(encoding="utf-8")
     assert rendered(GOLDEN_NEEDS[name]) == golden
 
+
+@pytest.mark.parametrize("platform,previous,current", [
+    (
+        Platform.LINUX_AMD64,
+        "d7047ced8556cd35964fcc058a1101cf2b5b202f7a5daa2fdd434dcda5ed82c9",
+        "be0337ebf88cad8be2bda1e5219547da8182c82067134c217c4d60f69a2799b1",
+    ),
+    (
+        Platform.LINUX_ARM64,
+        "7d32268065b60b6ad75139d23c1e6fbb2daa43b3f2c53d2856c5e2e39891652b",
+        "97fa04e301db0213d08937cc4c293e824355e0293907e5c8473c0fb372308142",
+    ),
+])
+def test_new_base_is_default_and_previous_lock_keeps_its_tools(
+    platform: Platform, previous: str, current: str,
+) -> None:
+    """Fresh projects select their platform's new base while existing locks retain the old tool versions."""
+    matrix = MATRICES[platform]
+    prefix = "docker.io/mycodespaceai/devcapsule-base@sha256:"
+    lock = parse(matrix.resolve(["java", "node"], project_only=True).render_lock())
+    assert lock["base"]["reference"] == prefix + current
+    assert matrix.supplied_version("java", lock) == "25.0.5.1+2"
+    assert matrix.supplied_version("node", lock) == "v22.24.0"
+    existing = {"base": {"reference": prefix + previous}}
+    assert matrix.supplied_version("java", existing) == "25.0.4+7"
+    assert matrix.supplied_version("node", existing) == "v22.23.1"
+
+
 def test_minimal_need_generates_a_complete_pycharm_lock() -> None:
     """Minimal need generates a complete pycharm lock."""
     lock = parse(rendered(["python", "python-ide"]))
@@ -64,7 +92,7 @@ def test_minimal_need_generates_a_complete_pycharm_lock() -> None:
     assert lock["base"]["reference"].startswith(
         "docker.io/mycodespaceai/devcapsule-base@sha256:"
     )
-    assert lock["base"]["build-mnemonic"] == "v0.3.0-local-linux-x86_64"
+    assert lock["base"]["build-mnemonic"] == "v0.3.2.dev0-local-linux-x86_64"
     assert lock["components"]["interactive-surface"] == "pycharm"
     assert lock["components"]["pycharm"]["version"] == MATRIX.component_pins()["pycharm"]["version"]
     assert lock["materialization"]["recipe"] == "jetbrains-local-materialization"
@@ -88,7 +116,7 @@ def test_frontend_need_generates_a_complete_codium_lock() -> None:
     assert lock["materialization"]["recipe"] == "vscode-local-materialization"
     assert set(lock["components"]) == {"interactive-surface", "codium"}
     # The newest base in the validated family wins.
-    assert lock["base"]["build-mnemonic"] == "v0.3.0-local-linux-x86_64"
+    assert lock["base"]["build-mnemonic"] == "v0.3.2.dev0-local-linux-x86_64"
 
 def test_base_selection_follows_each_needs_verified_edges() -> None:
     """The sparse matrix in action: newest validated base per capability set.
@@ -98,17 +126,17 @@ def test_base_selection_follows_each_needs_verified_edges() -> None:
     synthetic matrices below cover the sparse case.
     """
 
-    assert parse(rendered(["node", "frontend-ide"]))["base"]["build-mnemonic"] == "v0.3.0-local-linux-x86_64"
-    assert parse(rendered(["python", "python-ide"]))["base"]["build-mnemonic"] == "v0.3.0-local-linux-x86_64"
+    assert parse(rendered(["node", "frontend-ide"]))["base"]["build-mnemonic"] == "v0.3.2.dev0-local-linux-x86_64"
+    assert parse(rendered(["python", "python-ide"]))["base"]["build-mnemonic"] == "v0.3.2.dev0-local-linux-x86_64"
     assert (
         parse(rendered(["node", "frontend-ide", "codex-agent"]))["base"]["build-mnemonic"]
-        == "v0.3.0-local-linux-x86_64"
+        == "v0.3.2.dev0-local-linux-x86_64"
     )
     assert (
         parse(rendered(["python", "python-ide", "antigravity-agent", "codex-agent"]))["base"][
             "build-mnemonic"
         ]
-        == "v0.3.0-local-linux-x86_64"
+        == "v0.3.2.dev0-local-linux-x86_64"
     )
 
 def test_formation_reports_capabilities_and_provenance() -> None:
@@ -119,7 +147,7 @@ def test_formation_reports_capabilities_and_provenance() -> None:
     assert formation.capabilities == ("python", "python-ide")
     version = MATRIX.component_pins()["pycharm"]["version"]
     assert f"pycharm {version}" in formation.provenance
-    assert "base v0.3.0-local-linux-x86_64" in formation.provenance
+    assert "base v0.3.2.dev0-local-linux-x86_64" in formation.provenance
 
 def test_two_interactive_capabilities_are_rejected() -> None:
     """Two interactive capabilities are rejected."""

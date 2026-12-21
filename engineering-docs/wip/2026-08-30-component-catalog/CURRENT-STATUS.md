@@ -4,7 +4,7 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused 2026-12-21. Published both approved bases. Awaiting owner review of PR #126.
+State: active 2026-12-21. Adopt both published defaults and test the self-hosted project.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -48,7 +48,10 @@ records the immutable digests and verification of the loaded images.
 [PR #126](https://github.com/mycodespace-ai/devcapsule/pull/126) carries the work.
 Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
 
-The owner has yet to select when to propose the default pins.
+The owner requested both defaults and a dogfood update and launch test on 2026-12-21.
+Include the catalog change in PR #126. Rechecked both registry digests.
+Remote main remains at `51e1fe3a`. No synchronization was needed.
+Sent the verified publication evidence to maintenance at `6c0af26410e0`.
 
 PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
 commits required synchronization before review. The [base report](2026-12-21-note-040-base-refresh.md)
@@ -384,7 +387,7 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Check the owner’s decision on when to propose the digest pins. Keep the existing defaults until review.
+Validate both defaults, regenerate the dogfood AMD64 lock and launch a disposable checkout.
 Check remote main and both registry digests before resuming.
 Repeat the remaining component checks and send final evidence to maintenance.
 Keep downloaded-candidate testing and the cut with the release driver.
