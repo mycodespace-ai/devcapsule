@@ -53,7 +53,6 @@ from devcapsule.images.contract import (
     BaseImage,
     Provenance,
 )
-from devcapsule.images.tooling import NODE_VERSION, TEMURIN_VERSION, MAVEN_VERSION
 from devcapsule.configuration.capabilities import meets_minimum, requirement
 from devcapsule.platforms import Platform
 from devcapsule.components.catalog import COMPONENTS
@@ -713,6 +712,12 @@ class ResolutionMatrix:
 # more; D-0007 makes retirement an explicit act, recorded here.
 _BASE_FAMILY_UBUNTU_24_04 = "ubuntu-24.04"
 
+# Published digests keep their original capabilities when the build recipe
+# advances. New digests must declare their own versions after validation.
+_PUBLISHED_NODE = "v22.23.1"
+_PUBLISHED_TEMURIN = "25.0.4+7"
+_PUBLISHED_MAVEN = "3.9.16"
+
 # The v0.2.8 base (recipe version 5) ships CPython, the Docker CLI suite,
 # Node.js, the Temurin JDK plus Maven, and the PostgreSQL client; these
 # capabilities are satisfied by the base and never a lock entry. Its
@@ -720,7 +725,7 @@ _BASE_FAMILY_UBUNTU_24_04 = "ubuntu-24.04"
 _V0_2_8_BASE = _BasePin(
     mnemonic="v0.2.8",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": NODE_VERSION, "java": TEMURIN_VERSION, "maven": MAVEN_VERSION},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE, "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=5,
     display=HOST_X11_ONLY_DISPLAY,
     runtime=EMBEDDED_RUNTIME,
@@ -758,7 +763,7 @@ _V0_2_8_BASE = _BasePin(
 _V0_2_10_BASE = _BasePin(
     mnemonic="v0.2.10",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": NODE_VERSION, "java": TEMURIN_VERSION, "maven": MAVEN_VERSION},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE, "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=6,
     display=HOST_X11_ONLY_DISPLAY,
     runtime=LAUNCHER_SUPPLIED_RUNTIME,
@@ -795,7 +800,7 @@ _V0_2_12_BASE = _BasePin(
     # the mnemonic records the builder, the contract names the base.
     mnemonic="v0.2.12-rc5",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": NODE_VERSION, "java": TEMURIN_VERSION, "maven": MAVEN_VERSION},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE, "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=9,
     display=CONTAINED_DISPLAY,
     runtime=LAUNCHER_SUPPLIED_RUNTIME,
@@ -826,8 +831,8 @@ _V0_3_0_RC6_BASE = _BasePin(
     mnemonic="v0.3.0-rc6",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": NODE_VERSION,
-        "java": TEMURIN_VERSION, "maven": MAVEN_VERSION, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE,
+        "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,
@@ -854,8 +859,8 @@ _V0_3_0_COOKIE_FIX_BASE = _BasePin(
     source_revision="12a30fa60322de585810048881ee166fcdb26854",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": NODE_VERSION,
-        "java": TEMURIN_VERSION, "maven": MAVEN_VERSION, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE,
+        "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,
@@ -2387,8 +2392,8 @@ _LINUX_ARM64_RECIPE_11_BASE = _BasePin(
     source_revision="b3f10b7d95aec659f268afecc03d0912a2e89d2f",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": NODE_VERSION,
-        "java": TEMURIN_VERSION, "maven": MAVEN_VERSION, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PUBLISHED_NODE,
+        "java": _PUBLISHED_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,

@@ -56,7 +56,9 @@ test -r /usr/share/novnc/vnc.html
 """
     result = subprocess.run(["docker", "run", "--rm", "--network", "none", "--entrypoint", "/bin/sh",
                              image, "-c", script], capture_output=True, text=True, check=True)
-    assert "v22.23.1" in result.stdout
+    assert "v22.24.0" in result.stdout.splitlines()
+    assert labels["devcapsule.component.node.version"] == "v22.24.0"
+    assert labels["devcapsule.component.temurin.version"] == "25.0.5.1+2"
     assert "webconsole 0.1.0" in result.stdout
     assert labels["devcapsule.component.temurin.version"] in result.stdout
     assert "Apache Maven " + labels["devcapsule.component.maven.version"] in result.stdout

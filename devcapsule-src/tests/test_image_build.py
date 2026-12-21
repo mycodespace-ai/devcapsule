@@ -74,7 +74,7 @@ def test_build_pycharm_image_spec_includes_runtime_assets_and_node_tooling(tmp_p
     assert "nodejs.org/dist/${node_version}" in install_script
     assert 'export PATH="/opt/node/current/bin:$PATH"' in install_script
     assert "@google/gemini-cli" not in install_script
-    assert "SHASUMS256.txt" in install_script
+    assert '"$node_sha256" "$node_archive" | sha256sum -c -' in install_script
     assert "gemini --version" not in install_script
     assert ( "PATH", "/opt/node/current/bin:${PATH}") in plan.env
 

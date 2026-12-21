@@ -39,6 +39,7 @@ from devcapsule.images.tooling import (
     MAVEN_CURRENT_BIN,
     MAVEN_VERSION,
     NODE_CURRENT_BIN,
+    NODE_VERSION,
     TEMURIN_CURRENT,
     TEMURIN_CURRENT_BIN,
     TEMURIN_VERSION,
@@ -293,6 +294,7 @@ def build_base_image_spec(options: BaseImageBuildOptions) -> ImageBuildSpec:
                 )
                 + recipe.labels
                 + (
+                    ("devcapsule.component.node.version", NODE_VERSION),
                     ("devcapsule.component.temurin.version", TEMURIN_VERSION),
                     ("devcapsule.component.temurin.home", TEMURIN_CURRENT),
                     ("devcapsule.component.temurin.license", "GPL-2.0-with-classpath-exception"),
