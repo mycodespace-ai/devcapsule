@@ -6,9 +6,9 @@ Start date: 2026-08-30
 
 State: active 2026-12-21. Refresh the bases and verify the 0.4.0 catalog before the cut.
 
-Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@2e0637dcb73c
+Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/base-image-ownership` from main `b327983e`.
+Branch association: `ws-component-catalog/040-bases` from main `51e1fe3a`.
 
 Integration target: `main`
 
@@ -36,6 +36,14 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+### December 21. Refresh the Ubuntu bases
+
+PR #125 landed at `51e1fe3a`. Started from that main revision. Both
+published digests contain Temurin 25.0.4+7, Node 22.23.1, Python
+3.12.3-1ubuntu0.17 and PostgreSQL client 16.15. Keep the existing
+digest capabilities unchanged. Verify the replacement tools and the
+desktop on native runners. Obtain owner approval before any publication.
 
 ### December 21. Refresh the catalog for 0.4.0
 
