@@ -62,6 +62,13 @@ jobs:
         run: |
           python -m pytest --no-cov -m e2e -s tests/e2e/test_built_base.py tests/e2e/test_runtime_image.py \
             --junitxml=dist/base-check/results.xml
+      - name: Build Graphviz offline and render on both bases
+        run: |
+          python scripts/graphviz-component-smoke.py --platform "${{ matrix.platform }}" \
+            --cache "$RUNNER_TEMP/graphviz" --base-image "$DEVCAPSULE_E2E_BASE_IMAGE" \
+            --report dist/base-check/graphviz-refreshed.json
+          python scripts/graphviz-component-smoke.py --platform "${{ matrix.platform }}" \
+            --cache "$RUNNER_TEMP/graphviz" --report dist/base-check/graphviz-published.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
