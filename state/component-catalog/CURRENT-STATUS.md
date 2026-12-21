@@ -6,7 +6,7 @@ Start date: 2026-08-30
 
 State: active 2026-12-21. Refresh the bases and verify the 0.4.0 catalog before the cut.
 
-Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
+Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@2e0637dcb73c
 
 Branch association: `ws-component-catalog/040-refresh` from main `0e858612`.
 
