@@ -4,7 +4,7 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused 2026-12-21 for owner confirmation of the upgrade experience. Hold the dogfood lock until a compatible release ships.
+State: active 2026-12-21 implementing the approved upgrade experience. Hold the dogfood lock until a compatible release ships.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -406,7 +406,7 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Confirm the intended UX with the owner before changing code. Resolve the
+Implement [D-0019](../../decisions/product/d-0019-forward-compatible-software-updates.md) and resolve the
 [compatible base digest bug](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md)
 in #128 and complete Pair Review. Recheck main and both PRs. The owner merges the launcher change before maintenance
 cuts 0.4.0. Repeat remaining component checks against the release inputs.
@@ -593,12 +593,10 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
-- 2026-12-21. Await the owner's choices on following shared pins versus also
-  selecting local upgrades, and on prompts for changes already authorized.
-  The decision is pending in the checkout console or chat. No UX change or
-  review has started. The release order sent to maintenance and project
-  management at `8128c3db6676` still applies.
-
+- 2026-12-21. The owner selected personal base and IDE upgrades as well as
+  following compatible shared updates. Report authorized changes and proceed.
+  Review is pending. The review worktree has a separate environment.
+  This capsule mounts /opt read-only. Use /var/tmp/devcapsule-gate for review scratch. The release order at `8128c3db6676` still applies.
 - 2026-12-21. PR #127 is a draft. The local development executable proved the
   proposed AMD64 checkout works. Downloaded release acceptance remains open.
   Temporary comparison locks are diagnostic fixtures only. Recreate them from
@@ -685,6 +683,8 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
   `.git/recovery/` files and the website gitlink remain untouched.
 
 ## Workstream Document Index
+
+- [Claude Fable 5.2 review brief for PR #128](evidence/2026-12-21-forward-upgrades/review-brief.md)
 
 - [Ubuntu 24.04 base refresh and platform checks](2026-12-21-note-040-base-refresh.md)
 
