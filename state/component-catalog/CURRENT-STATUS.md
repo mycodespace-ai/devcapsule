@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused 2026-12-21. Published both approved bases. Awaiting owner review of PR #126.
+State: paused 2026-12-21. Both default pins and the dogfood lock await owner review.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/040-bases` from main `51e1fe3a`.
+Branch association: `ws-component-catalog/040-defaults` synchronized with main `4a17988c`.
 
 Integration target: `main`
 
@@ -37,6 +37,18 @@ No release or website publishing.
 
 ## Current State
 
+### December 21. Adopt the published bases and test dogfood
+
+The owner selected both new defaults and requested a live dogfood test.
+PR #126 merged during the test at `4a17988c`. Its tree matches `ba58714c`.
+Moved the new commits onto a follow-up branch in this workstream and merged main.
+`cae7b8ab` advances the matrix to embedded-42. `6067c0c5` checks ARM64 pin retention.
+`320cae26` updates only the tracked AMD64 lock. The
+[dogfood results](2026-12-21-note-040-base-refresh.md#default-pins-and-dogfood)
+include the RC9 incompatibility and the tested development launcher.
+Keep the [restart instructions](../../../engineering-docs/development/developer-environment.md#starting-the-refreshed-dogfood-project)
+with this change. An RC9 checkout must keep its earlier lock or use a newer launcher.
+
 ### December 21. Refresh the Ubuntu bases
 
 The owner approved publishing source `849088248daa6cc9a24a30d623f3c359fc54a874`
@@ -48,7 +60,9 @@ records the immutable digests and verification of the loaded images.
 [PR #126](https://github.com/mycodespace-ai/devcapsule/pull/126) carries the work.
 Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
 
-The owner has yet to select when to propose the default pins.
+The owner requested both defaults and a dogfood update and launch test on 2026-12-21.
+Rechecked both registry digests. At resumption main was still at `51e1fe3a`.
+Sent the verified publication evidence to maintenance at `6c0af26410e0`.
 
 PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
 commits required synchronization before review. The [base report](2026-12-21-note-040-base-refresh.md)
@@ -56,8 +70,7 @@ records the previous digests, pinned inputs, native evidence and remaining work.
 Source `84908824` updates Temurin 25 and Node 22. Ubuntu supplies updated
 Python and PostgreSQL packages. Graphviz now unpacks verified development
 files in its build stage so newer Ubuntu libraries can coexist with older locks.
-The previous catalog pins, project files and compatibility claims remain unchanged.
-Owner review targets `ws-component-catalog/040-bases` into `main`.
+The publication PR preserved prior pins, project files and compatibility claims.
 
 ### December 21. Refresh the catalog for 0.4.0
 
@@ -384,8 +397,8 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Check the owner’s decision on when to propose the digest pins. Keep the existing defaults until review.
-Check remote main and both registry digests before resuming.
+Verify the owner’s merge of the defaults branch on remote main before release preparation.
+Use the new launcher for this project. Preserve the earlier checkout for RC9 recovery.
 Repeat the remaining component checks and send final evidence to maintenance.
 Keep downloaded-candidate testing and the cut with the release driver.
 
@@ -570,14 +583,14 @@ Earlier backlog, pending rescheduling by project-management:
 
 - 2026-12-21. The owner controls the merge and any workstream switch.
   Both published images are available by digest. No candidate has been cut.
-  Staging hit an AMD64 GitHub rate limit. Native local checks passed for that push.
-  Native ARM64 staging passed. The report retains the identities after the archive expires.
-  Test projects and containers were removed. Both approved tags are cached here.
+  The AMD64 development launcher is retained in the persistent home. RC9 rejects the new lock.
+  ARM64 has a verified default base. Its agent and GitHub CLI combinations remain unvalidated.
+  The disposable PyCharm test stopped at the agreement. No test containers remain.
   The owner still needs to check licensed IDE sessions, update prompts,
   sign-in persistence and authenticated actions. No licence was accepted.
 - The disposable PyCharm profile retained all markers after a deliberate IDE
   switch and removal of a confirmed stale test lock. The preview command
-  excludes IDEs. We did not change the owner's project or implement a migration.
+  excludes IDEs. No personal IDE profile was migrated.
   Keep general upgrades with the next feature release.
 - The Java recording stays in ignored local evidence. No credentials,
   personal files or checkout decisions belong in the PR.
