@@ -98,6 +98,10 @@ Both containers were removed and both locks remained byte-identical.
 This verifies two fresh launches. Profile migration, same-profile rollback
 and a later unknown digest still need their own evidence.
 
+On 2026-12-21 the owner independently verified that 0.4.0 RC0 works
+with this project in a parallel checkout. The report did not specify
+which lock or profile the checkout used.
+
 ### RC0 preflight on 2026-12-21
 
 The integration record at `14db41b7` follows the tested source `e8403350`.
