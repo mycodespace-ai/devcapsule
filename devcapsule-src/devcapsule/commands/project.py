@@ -2697,11 +2697,8 @@ class ProjectRunCommand(Command):
         }
         try:
             if command_report is None:
-                changes = version_sets.launch_changes(selected)
-                if changes:
-                    print("Software changes since your last successful launch:")
-                    for change in changes:
-                        print(f"  {change}")
+                for line in version_sets.launch_changes(selected, version_sets.state_directory(root)):
+                    print(line)
             notice = version_sets.reminder(root) if command_report is None else None
             if notice:
                 print(notice)

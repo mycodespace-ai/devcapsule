@@ -18,18 +18,28 @@ from devcapsule.compat import CliError
 from devcapsule.components.catalog import INTERACTIVE_SURFACES
 from devcapsule.components.discovery import JetBrainsDiscovery, exact_version
 from devcapsule.configuration.capability_selection import pending_base_contract
+from devcapsule.configuration.file_formats import table
 from devcapsule.configuration.trust import BASE_CHANNEL, HomeTrust, base_channel, channels_for
 from devcapsule.materialization import surface_profile
 from devcapsule.resolution_matrix import MATRICES, ResolutionMatrix
 
 __all__ = [
     "IDES", "JETBRAINS", "RELEASE_MANIFEST", "base_approval", "jetbrains_archive", "jetbrains_pin",
-    "preview_source", "publication", "release_pin", "software_changes",
+    "preview_source", "preview_family", "replace_pin", "publication", "release_pin", "software_changes",
 ]
 
 RELEASE_MANIFEST = "https://github.com/mycodespace-ai/devcapsule/releases/latest/download/release-manifest.json"
 JETBRAINS = {"pycharm": "python/pycharm", "intellij": "idea/idea", "rider": "rider/JetBrains.Rider"}
 IDES = frozenset(INTERACTIVE_SURFACES) - {"xfce4-terminal"}
+
+
+def preview_family(matrix: ResolutionMatrix, lock: Mapping[str, Any], local_override: bool) -> str | None:
+    """A preview may rely on a pending family only when the actual pin will be inspected."""
+    known = matrix.base_family(lock)
+    if known is not None or local_override:
+        return known
+    pending = pending_base_contract(lock)
+    return pending.split("@")[0] if pending else None
 
 
 def preview_source(component: str, selected_ide: str, local_image: bool) -> str:
@@ -167,19 +177,39 @@ def jetbrains_pin(template: Mapping[str, Any], version: str, url: str, checksum:
     return {**template, "version": version, "url": url, "sha256": parts[0].decode().lower()}
 
 
+def replace_pin(composition: dict[str, Any], component: str,
+                metadata: Mapping[str, Any]) -> tuple[dict[str, Any], str]:
+    """Replace one pin in a copy. Identical software must never detach a checkout from its project."""
+    candidate = deepcopy(composition)
+    if component == "base":
+        existing = composition["base"]["reference"]
+        offered = metadata["reference"]
+        if offered == existing:
+            raise CliError(f"base {offered} is already selected. Nothing to preview. Current selection unchanged.")
+        candidate["base"] = deepcopy(dict(metadata))
+    else:
+        previous = composition["components"][component]
+        existing = previous["version"]
+        offered = metadata["version"]
+        if previous == metadata:
+            raise CliError(f"{component} {offered} is already selected. Nothing to preview. Current selection unchanged.")
+        candidate["components"][component] = deepcopy(dict(metadata))
+    return candidate, f"{existing} -> {offered}" if existing != offered else f"{existing} (pin changed)"
+
+
 def software_changes(previous: Mapping[str, Any], current: Mapping[str, Any]) -> tuple[str, ...]:
     """Describe effective changes since the last successful launch, including rebuilt pins."""
     lines = []
-    before = previous.get("base", {}).get("reference")
-    after = current.get("base", {}).get("reference")
-    if before and after and before != after:
-        lines.append(f"base {before} -> {after}")
-    old = previous["components"]
-    new = current["components"]
+    before, after = table(previous, "base"), table(current, "base")
+    if before.get("reference") != after.get("reference"):
+        lines.append(f"base {before.get('reference')} -> {after.get('reference')}")
+    elif before.get("image-id") != after.get("image-id"):
+        lines.append(f"base {after.get('reference')} (local image changed)")
+    old, new = table(previous, "components"), table(current, "components")
     for name in sorted(set(old) | set(new)):
         if name == "interactive-surface" or old.get(name) == new.get(name):
             continue
-        left = old[name].get("version", "base supplied") if name in old else "absent"
-        right = new[name].get("version", "base supplied") if name in new else "absent"
+        left = table(old, name).get("version", "base supplied") if name in old else "absent"
+        right = table(new, name).get("version", "base supplied") if name in new else "absent"
         lines.append(f"{name} {left} -> {right}" if left != right else f"{name} {right} (pin changed)")
     return tuple(lines)

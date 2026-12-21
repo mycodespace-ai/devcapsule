@@ -191,3 +191,54 @@ def test_base_consent_leaves_other_decisions_untouched(trusted: bool) -> None:
     else:
         answers.append(("base-image", "default"))
     assert base_approval("pin", home, answers) == [("other", "false")]
+
+
+@pytest.mark.parametrize("override", [True, False])
+def test_pending_family_only_applies_to_the_published_image(document: dict[str, Any], override: bool) -> None:
+    """A local override cannot borrow a pending declaration to qualify an upgrade."""
+    from devcapsule.upgrade_catalog import preview_family
+    entry = document["upgrade-catalog"]["platforms"][str(AMD.platform)]
+    entry["base"]["reference"] = BASE_REPOSITORY + "@sha256:" + "e" * 64
+    expected = None if override else entry["base"]["contract"].split("@")[0]
+    assert preview_family(AMD, {**entry, "platform": str(AMD.platform)}, override) == expected
+
+
+def test_rebuilt_local_image_is_reported_even_at_the_same_tag() -> None:
+    """The local image identity distinguishes two builds with an identical reference."""
+    prior = {"base": {"reference": "local:dev", "image-id": "previous"}}
+    current = {"base": {"reference": "local:dev", "image-id": "new"}}
+    assert software_changes(prior, current) == ("base local:dev (local image changed)",)
+
+
+def test_an_invalid_history_entry_gives_a_configuration_error() -> None:
+    """Malformed component history raises a handled configuration error instead of breaking a launch."""
+    with pytest.raises(CliError, match="table"):
+        software_changes({"components": {"ide": "bad"}}, {"components": {"ide": {}}})
+
+
+def test_base_preview_changes_only_the_reference_table() -> None:
+    """The candidate preserves all unrelated pins, including locally omitted tools, and leaves inputs alone."""
+    from devcapsule.upgrade_catalog import replace_pin
+    original = {"base": {"reference": "old"}, "components": {"hidden": {"version": "private"}}}
+    candidate, _ = replace_pin(original, "base", {"reference": "new"})
+    assert candidate["base"] != original["base"]
+    assert candidate["components"] == original["components"]
+    assert candidate["components"] is not original["components"]
+
+
+@pytest.mark.parametrize("name", ["base", "pycharm"])
+def test_same_image_or_ide_does_not_detach_the_checkout(name: str) -> None:
+    """A changed builder label alone or an identical IDE table offers no software change."""
+    from devcapsule.upgrade_catalog import replace_pin
+    original = {"base": {"reference": "same"}, "components": {"pycharm": {"version": "current"}}}
+    pin = {"reference": "same", "build-mnemonic": "new"} if name == "base" else {"version": "current"}
+    with pytest.raises(CliError, match="already selected"):
+        replace_pin(original, name, pin)
+
+
+def test_same_version_rebuild_is_a_real_ide_change() -> None:
+    """Different archive bytes for one IDE version still need a reviewable preview."""
+    from devcapsule.upgrade_catalog import replace_pin
+    original = {"components": {"ide": {"version": "current", "sha256": "before"}}}
+    candidate, change = replace_pin(original, "ide", {"version": "current", "sha256": "after"})
+    assert candidate != original and "pin changed" in change

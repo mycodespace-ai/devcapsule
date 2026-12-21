@@ -32,14 +32,14 @@ def invoke(root, *args):
 
 
 @pytest.fixture
-def journey(tmp_path: Path, monkeypatch):
+def journey(tmp_path: Path, monkeypatch, request):
     """Use a real project and home. Only image storage, desktop and vendor responses are simulated."""
     for name in ("HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "DEVCAPSULE_CONFIG_HOME"):
         monkeypatch.setenv(name, str(tmp_path / name))
     root = tmp_path / "project"
     config = root / ".devcapsule"
     config.mkdir(parents=True)
-    policy = CapabilityPolicy(("python", "python-ide"))
+    policy = CapabilityPolicy(("python", "python-ide", *getattr(request, "param", ())))
     manifest = {"devcapsule-schema-version": 1, "project": {"creator": "mailto:test@example.org",
                 "slug": "upgrade", "name": "Upgrade test", "mount": "/workspace/project"},
                 "capabilities": {"required": list(policy.required)}}
@@ -204,3 +204,49 @@ def test_preview_of_the_selected_base_or_ide_offers_nothing_to_select(journey, m
         result = capsys.readouterr()
         assert "already selected" in result.err and "versions select" not in result.out
     assert s.record.read_bytes() == before
+
+
+@pytest.mark.parametrize("journey", [("codex-agent",)], indirect=True)
+def test_codex_preview_accepts_future_family_but_checks_real_image_before_npm(journey, monkeypatch, capsys):
+    """Codex can preview a compatible future base. A false recipe blocks even the first npm download."""
+    from devcapsule.components.npm_channel import NpmChannel
+    from devcapsule.configuration.storage import write_settings
+    s = journey
+    write_settings({"trust": HomeTrust().with_channel(base_channel()).document()}, current={})
+    lock = load_toml(s.lock)
+    lock["base"] = future_release(s, monkeypatch)
+    s.lock.write_text(render_toml(lock))
+    version = "9.8.7"
+    binary = version + "-linux-x64"
+    common = {"name": "@openai/codex", "dist": {"tarball": "https://registry.npmjs.org/codex/test.tgz",
+                                               "integrity": "sha512-" + "A" * 86 + "=="}}
+    responses = {"latest": {**common, "version": version, "engines": {"node": ">=16"},
+                            "optionalDependencies": {"@openai/codex-linux-x64": "npm:@openai/codex@" + binary}},
+                 binary: {**common, "version": binary, "os": ["linux"], "cpu": ["x64"]}}
+    monkeypatch.setattr(NpmChannel, "_metadata", lambda self, key: responses[key])
+    monkeypatch.setattr("devcapsule.version_sets.acquire_artifact", lambda *args: pytest.fail("unexpected download"))
+    capsys.readouterr()
+    assert invoke(s.root, "versions", "preview", "codex", "latest") == 0
+    identity = capsys.readouterr().out.split("Preview ", 1)[1].splitlines()[0]
+    before = s.record.read_bytes()
+    s.images[NEXT] = replace(s.images[NEXT], labels=s.base.labels)
+    assert invoke(s.root, "versions", "select", identity, "--unvalidated") == 2
+    assert "lock declares" in capsys.readouterr().err and s.record.read_bytes() == before
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_promotion_rejects_replaced_or_missing_release_catalog(changed):
+    """Releasing the accepted executable cannot silently replace or remove the reviewed platform pins."""
+    import runpy
+    script = Path(__file__).parents[2] / "scripts" / "release-manifest.py"
+    check_candidate = runpy.run_path(str(script))["check_candidate"]
+    candidate = {"tag": "candidate", "source-revision": "revision", "artifacts": {"devcapsule.pex": "verified"},
+                 "upgrade-catalog": publication(), "frozen-inputs": {}, "base-references": []}
+    record = {"candidate-tag": "candidate", "candidate-sha256": "verified"}
+    final = {**candidate, "tag": "final"}
+    if changed:
+        final["upgrade-catalog"] = {"format": 1, "platforms": {}}
+    else:
+        del final["upgrade-catalog"]
+    with pytest.raises(ValueError, match="upgrade catalog"):
+        check_candidate(final, candidate, record)

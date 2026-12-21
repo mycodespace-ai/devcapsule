@@ -26,7 +26,7 @@ from devcapsule.configuration.authorization import AuthorizationReview, authoriz
 from devcapsule.configuration.file_formats import canonical_digest, render_toml, selected_version_lock
 from devcapsule.configuration.model import Configuration
 from devcapsule.configuration.capabilities import CapabilityPolicy, LocalCapabilities
-from devcapsule.configuration.capability_selection import matrix_for, usable_lock
+from devcapsule.configuration.capability_selection import matrix_for, pending_base_contract, usable_lock
 from devcapsule.configuration.trust import HomeTrust, base_channel
 from devcapsule.configuration.storage import (
     load_settings,
@@ -416,9 +416,9 @@ def preview(start: Path, component: str, version: str, *, report: Callable[[str]
     definition = COMPONENTS.get(component)
     if not is_base and (definition is None or not isinstance(workspace.lock["components"].get(component), dict)):
         raise CliError(f"{component!r} is not a selected component.")
+    local_override = bool(workspace.checkout.get("authorization", {}).get("base-image", {}).get("image-id"))
     if is_base or component in upgrade_catalog.IDES:
-        source = upgrade_catalog.preview_source(component, workspace.lock["components"]["interactive-surface"],
-            bool(workspace.checkout.get("authorization", {}).get("base-image", {}).get("image-id")))
+        source = upgrade_catalog.preview_source(component, workspace.lock["components"]["interactive-surface"], local_override)
         try:
             if component in upgrade_catalog.JETBRAINS:
                 exact, url = upgrade_catalog.jetbrains_archive(read_json(source), component, platform, version)
@@ -437,25 +437,18 @@ def preview(start: Path, component: str, version: str, *, report: Callable[[str]
         selection = channel.select(version, platform)
     if workspace.lock["platform"] not in selection.platforms:
         raise CliError("Candidate does not support the selected platform.")
-    if selection.base_families and matrix.base_family(workspace.lock) not in selection.base_families:
-        raise CliError("Candidate requires another base family; base upgrades need a separate reviewed change.")
+    if selection.base_families:
+        family = upgrade_catalog.preview_family(matrix, workspace.lock, local_override)
+        if family not in selection.base_families:
+            raise CliError(f"Candidate requires a compatible base family ({', '.join(selection.base_families)}). "
+                           "Preview a supported base first.")
     for dependency, required in selection.requires:
         actual = workspace.lock["components"].get(dependency, {}).get("version")
         if actual != required:
             raise CliError(f"Candidate requires {dependency} {required}; current version is {actual}. Preview/select that dependency explicitly first.")
     # The candidate is the whole persistent selection, so pins that a local
     # omission merely hides survive; checks run on what would actually execute.
-    candidate = deepcopy(workspace.composition)
-    if is_base:
-        candidate["base"] = dict(selection.metadata)
-        change = f"{workspace.lock['base']['reference']} -> {candidate['base']['reference']}"
-    else:
-        candidate["components"][component] = deepcopy(dict(selection.metadata))
-        change = f"{workspace.lock['components'][component]['version']} -> {selection.metadata['version']}"
-    if candidate == workspace.composition:
-        # Selecting an identical set would only stop this checkout from following the project.
-        offered = candidate["base"]["reference"] if is_base else selection.metadata["version"]
-        raise CliError(f"{component} {offered} is already selected. Nothing to preview. Current selection unchanged.")
+    candidate, change = upgrade_catalog.replace_pin(workspace.composition, component, selection.metadata)
     # Check structural install contracts without downloading payloads. Published
     # SHA-512 identities are already exact; preparation additionally pins SHA-256.
     structural = _projection(workspace, candidate)
@@ -639,6 +632,11 @@ def select(start: Path, preview_id: str, *, unvalidated: bool = False, acquisiti
     declarations = authorization_declarations(workspace.manifest, prepared.lock)
     accepted = [(name, "true" if prepared.checkout["authorization"][name]["value"] else "false")
                 for name, declaration in declarations.items() if declaration.kind == "acquisition" and name in prepared.checkout["authorization"]]
+    # npm supplies SHA-512. Computing the supplemental SHA-256 can fetch
+    # bytes before materialization, so verify a provisional base first.
+    if pending_base_contract(prepared.lock) and proposal["component"] not in upgrade_catalog.IDES | {"base"}:
+        from devcapsule.environment_realization import verify_base_before_pinning
+        verify_base_before_pinning(prepared, home_trust())
     _pin_active_artifacts(workspace, lock)
     selected = _selection(workspace, lock, base=base, acquisitions=accepted)
     _prepare_activate(workspace, selected, report)
@@ -665,8 +663,12 @@ def record_success(selected: ResolvedProject, realized: RealizedEnvironment | No
 
 
 def _known(workspace: Workspace) -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
+    return _history_entries(workspace.state, workspace.lock.get("platform"))
+
+
+def _history_entries(state: Path, platform: object) -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
     result = []
-    for path in (workspace.state / "known-good").glob("*.toml"):
+    for path in (state / "known-good").glob("*.toml"):
         document = load_toml(path)
         try:
             lock = tomllib.loads(document["lock"])
@@ -677,23 +679,22 @@ def _known(workspace: Workspace) -> list[tuple[str, dict[str, Any], dict[str, An
         if set_id(lock, document.get("base", {}).get("image-id")) != path.stem:
             raise CliError(f"Known-good record was modified: {path}. Inspect it before recovery.")
         # A checkout may run as two platforms; only this platform's sets are its history.
-        if lock.get("platform") != workspace.lock.get("platform"):
+        if lock.get("platform") != platform:
             continue
         result.append((path.stem, lock, document))
     return sorted(result, key=lambda entry: entry[2]["last-success"], reverse=True)
 
 
-def launch_changes(selected: ResolvedProject) -> tuple[str, ...]:
+def launch_changes(selected: ResolvedProject, state: Path) -> tuple[str, ...]:
     """Compare with this platform's last successful set without a network request."""
-    workspace = Workspace(selected.root, selected.manifest, selected.lock_path, selected.lock,
-                          selected.checkout_path, selected.resolution_path, selected.checkout, selected.lock)
-    entries = _known(workspace)
+    entries = _history_entries(state, selected.lock.get("platform"))
     if not entries:
         return ()
     _, last, record = entries[0]
     previous = {**last, "base": record["base"]}
     current = {**selected.lock, "base": selected.resolution.get("authorization", {}).get("base-image", selected.lock.get("base"))}
-    return upgrade_catalog.software_changes(previous, current)
+    changes = upgrade_catalog.software_changes(previous, current)
+    return ("Software changes since your last successful launch:", *(f"  {item}" for item in changes)) if changes else ()
 
 
 def history(start: Path) -> str:

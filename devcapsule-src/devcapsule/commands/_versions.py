@@ -41,7 +41,8 @@ class VersionsCommand(Command):
                                 help="Read the DevCapsule compatibility feed from URL for this check, as DEVCAPSULE_STATUS_URL does for every check.")
         if cls.name in {"select", "rollback", "follow-project"}:
             parser.add_argument("--authorize", action="append", nargs=2, default=[], metavar=("NAME", "VALUE"),
-                                help="Approve an acquisition or the previewed base (base-image default). Host permissions stay unchanged.")
+                                help=("Approve an acquisition or the previewed base (base-image default)."
+                                      if cls.name == "select" else "Approve a vendor acquisition for this set."))
         if cls.name == "preview":
             parser.add_argument("component", help="base, the selected IDE, or a component with a distribution channel.")
             parser.add_argument("version", help="Exact version or channel label, resolved to immutable artifacts.")

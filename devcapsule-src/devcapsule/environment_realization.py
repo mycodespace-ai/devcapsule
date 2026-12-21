@@ -118,6 +118,17 @@ def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, b
     )
 
 
+def verify_base_before_pinning(selected: ResolvedProject, trust: HomeTrust) -> None:
+    """Check a provisional project base before downloading artifacts to compute extra hashes."""
+    locked = parse_locked_environment(selected.lock)
+    selection = authorized_base_selection(selected.lock, selected.checkout, trust=trust)
+    if selection is None or selection.is_local:
+        raise CliError("Restore the published base before preparing a channel update on an unfamiliar image.")
+    base = ensure_local_image(selection.reference, Platform.parse(locked.platform))
+    validate_base_image(base, platform=locked.platform, expected_identity=locked.base_identity)
+    _check_launcher_base(selected, locked, base)
+
+
 def realize_environment(
     selected: ResolvedProject,
     *,
