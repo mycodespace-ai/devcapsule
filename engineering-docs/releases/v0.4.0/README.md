@@ -58,10 +58,33 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 
 ## Candidate history and acceptance
 
-RC0 is in preparation. No tag or published artifact yet.
+### RC0 preflight on 2026-12-21
 
-- [ ] Pass build and Docker integration on the candidate source. Record the
-  revision, propagate the record to main and verify ancestry and hosted checks.
+Tested release source `e84033504c27600d8c87a2b119534ae5e71385f9`. Tag that exact
+revision only after the owner merges the release evidence into main and
+the hosted checks pass. The evidence commit follows the tested source.
+
+- `nox -r -s build` passed. Core tests recorded 4,273 passes, one expected
+  failure and one unexpected pass. All 511 console tests passed. Type
+  checks, documentation contract and executable smoke checks passed.
+- [Integration including Docker](test-runs.json) passed. 753 passed, 19 skipped in 236.42s.
+- The local build `v0.4.0-local-linux-x86_64` had SHA-256
+  `5fcd1b551865819a48ac1187be935c7340ae44c2a61afe1c0b4906c8e6587950`. It accepted the
+  tracked lock and the proposed lock offline. The source catalog matched
+  the two published digests with six IDE entries for each platform.
+- A previous disposable profile retained a PyCharm lock. Leave it intact.
+  With fresh disposable state, the proposed AMD64 checkout opened a
+  PyCharm splash window. The desktop and protected console responded.
+  The six base layers, launcher bytes and lock matched. The nested CLI
+  validated the lock. The three agents, GitHub CLI, Java, Python, Node,
+  PostgreSQL client and Docker answered. The daemon reported 29.9.3 and
+  Python compiled 182 project modules. The test container was removed
+  and the lock stayed unchanged. Repeat with the downloaded RC0 executable.
+
+### Acceptance checklist
+
+- [x] Pass build and Docker integration on the candidate source and record it.
+- [ ] Propagate the record to main and verify ancestry and hosted checks.
 - [ ] Tag the tested commit `v0.4.0-rc0`. Verify the downloaded PEX checksum,
   version, revision and manifest, including both platforms in upgrade-catalog format 1.
 - [ ] Test the original lock and the proposed one from `3a4ee03d` in isolation.
