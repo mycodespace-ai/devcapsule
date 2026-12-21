@@ -108,5 +108,5 @@ Its SHA-256 is `fdfcd4ffdad4d45d54e5d3bc70475979a9404c331cb8fa06d3217f4accc70c78
 The owner still needs to check licensed IDE use, real profile migration,
 update prompts and authenticated agent actions. We accepted no licence.
 Native ARM64 evidence is unavailable here. Keep the existing ARM64 pins.
-Maintenance owns refreshed bases and release acceptance. Repeat live checks
+Component-catalog owns refreshed bases. Maintenance owns release acceptance. Repeat live checks
 on the new digests and the downloaded candidate. Recheck vendor channels then.
