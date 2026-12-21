@@ -6,9 +6,9 @@ where the work started. Verify fixes on downloaded artifacts before closure.
 
 | Record | Status and severity | Owner | Release action |
 |---|---|---|---|
-| [Repository configuration](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md) | fixed, blocking | maintenance | Confirm the clean checkout and CI with RC0. |
+| [Repository configuration](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md) | fixed, blocking | maintenance | RC0 launched both locks and passed CI. Recheck after #127 updates the tracked matrix. |
 | [Ubuntu archive](../../bugs/devcapsule/2026-12-14-ubuntu-archive-downloads-return-404.md) | fixed, major | maintenance | Test cold Eclipse installation with an existing lock. |
 | [Nested user](../../bugs/devcapsule/2026-12-09-nested-user-variable-stays-in-the-session-environment.md) | fixed, untriaged | maintenance | Check the rootless job and IDE environment. |
-| [Future base digest](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md) | fixed, minor | component-catalog | Check both locks and a real launch. Retain the candidate for a future image. |
+| [Future base digest](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md) | fixed, minor | component-catalog | Both locks launched with RC0. Retain the candidate for a later digest and failure recovery. |
 | [Release-dependent fixtures](../../bugs/devcapsule/2026-10-31-release-dependent-test-fixtures.md) | confirmed, minor | maintenance | Check the new version against the full suite. Review remaining fixture dependencies. |
 | [Workflow brief](../../bugs/devcapsule/2026-12-05-workflow-brief-fails-on-release-branch.md) | confirmed, untriaged | workflow-improvements | Use explicit workstream selection and follow up on automatic routing. |
