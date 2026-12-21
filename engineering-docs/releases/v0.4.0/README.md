@@ -1,0 +1,82 @@
+# DevCapsule 0.4.0 release
+
+Maintenance cut `release-0.4.0` on 2026-12-21 at the owner's direction.
+The preparation baseline is `45b19bcb30627dbfeda5fe51b499386534dc046f`,
+the merge of [#128](https://github.com/mycodespace-ai/devcapsule/pull/128).
+The version commit is `c4e68992`. Reopen main at `0.4.1.dev0`.
+The [owner's decision](https://github.com/mycodespace-ai/devcapsule/blob/e818818d483f79b27864142a55426b6aee01d2ed/engineering-docs/decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md)
+ends [0.3.1](../v0.3.1/README.md) at RC9. Preserve its refs and evidence.
+No RC10 or 0.3.1 final. Use fresh evidence for each 0.4.0 candidate.
+
+[Release procedure](../../implementation-notes/devcapsule/2026-09-01-release-and-validation-process.md)
+and [outstanding bugs](bugs.md).
+
+## Scope
+
+Build on the [changes since 0.3.0](../v0.3.1/changelog.md), including
+wrapped projects and native submodules, SSH access, the configuration CLI,
+recorded scenarios and the macOS and ARM64 work. Include recent files,
+the Eclipse terminal update, the December catalog and the
+[compatible upgrade experience](../../decisions/product/d-0019-forward-compatible-software-updates.md).
+Preserve the development lock until a compatible launcher is published.
+Keep [#127](https://github.com/mycodespace-ai/devcapsule/pull/127) separate.
+The broader channel work remains with component-upgrades for the next
+feature release. Freeze features during stabilization.
+
+## Component and agent review
+
+On 2026-12-21 the [vendor survey](https://github.com/mycodespace-ai/devcapsule/blob/9835b1fe2ef2ae670ff2ecc592ac34fcf347d865/engineering-docs/wip/2026-08-09-project-management/2026-12-21-note-0-4-0-component-review.md)
+and [catalog checks](../../wip/2026-08-30-component-catalog/2026-12-21-note-040-catalog-validation.md)
+document the sources, hashes, actions and limits of the 13 AMD64 upgrades.
+They include Eclipse Java, PyCharm, IDEA, Rider, VS Code, both .NET SDK
+lines, Playwright, Graphviz, GitHub CLI, Google Cloud CLI and these agents.
+Keep VSCodium 1.143.17232 and Xfce Terminal 1.1.3. The latest stable Linux
+archives and Noble package respectively matched those versions.
+
+| Date | Agent and vendor source | Previous AMD64 | Candidate AMD64 | Outcome |
+|---|---|---|---|---|
+| 2026-12-21 | [Codex](https://registry.npmjs.org/@openai%2Fcodex/latest) | 0.178.0 | 0.179.0 | Updated. Verified npm integrity and offline read and write. |
+| 2026-12-21 | [Claude Code](https://downloads.claude.ai/claude-code-releases/2.1.353/manifest.json) | 2.1.348 | 2.1.353 | Updated from latest. Verified checksum and MCP listing. |
+| 2026-12-21 | [Antigravity CLI](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | 1.5.32 | 1.6.1 | Updated. Verified checksum, help and default mode. |
+
+The three agents retained state on relaunch. Recheck feeds before acceptance,
+including any adopt-or-hold decisions. ARM64 retains its existing tool pins
+pending native combination validation. Account for remaining platform gaps
+and any deferred component with an assigned follow-up before acceptance.
+
+Component-catalog owns bases under [the local policy](../../../WORKFLOW-LOCAL.md#base-images).
+Use its [native report and Docker Hub verification](../../wip/2026-08-30-component-catalog/2026-12-21-note-040-base-refresh.md).
+The [previous Graphviz checks](https://github.com/mycodespace-ai/devcapsule/actions/runs/50709248972)
+and [new checks](https://github.com/mycodespace-ai/devcapsule/actions/runs/50718172816)
+cover both platforms. The new defaults in embedded-42 use the following
+Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`.
+
+| Platform | SHA-256 |
+|---|---|
+| linux-amd64 | `be0337ebf88cad8be2bda1e5219547da8182c82067134c217c4d60f69a2799b1` |
+| linux-arm64 | `97fa04e301db0213d08937cc4c293e824355e0293907e5c8473c0fb372308142` |
+
+## Candidate history and acceptance
+
+RC0 is in preparation. No tag or published artifact yet.
+
+- [ ] Pass build and Docker integration on the candidate source. Record the
+  revision, propagate the record to main and verify ancestry and hosted checks.
+- [ ] Tag the tested commit `v0.4.0-rc0`. Verify the downloaded PEX checksum,
+  version, revision and manifest, including both platforms in upgrade-catalog format 1.
+- [ ] Test the original lock and the proposed one from `3a4ee03d` in isolation.
+  Launch on AMD64, check tools and Docker, then verify recovery on the earlier
+  pin. Keep normal authorization prompts and leave existing sessions alone.
+- [ ] Check cold Eclipse acquisition, rootless nested jobs and IDE, clean-machine
+  use, cache reuse, fresh defaults and the remaining [bug checks](bugs.md).
+- [ ] Resolve the [earlier outstanding rulings](../v0.3.1/README.md#remaining-before-final-031--2026-12-17)
+  including ARM64 scope, CLI behavior and compatibility feed disclosure.
+  Confirm real profile migration, licensed IDE use and authenticated actions
+  with the owner. Run a named end-to-end suite on the accepted download and
+  record checksum and selection rationale.
+- [ ] Review docs, notes and compatibility, promote the docs manifest, record
+  owner acceptance and verify the final catalog matches the candidate.
+- [ ] Once latest, preview, select, launch and roll back a personal base and
+  IDE on an authorized disposable checkout. Check unchanged project pins
+  and an identical preview. Retain the launcher for a later digest change
+  and a missing-service test. Return #127 to component-catalog for retest.

@@ -6,7 +6,7 @@ Start date: 2026-09-18
 
 State: active; releasing 0.4.0. Prepare RC0 on the December 21 cut.
 
-Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
+Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Integration target: `main`
 
@@ -29,6 +29,17 @@ previous preflight record. The project-management decision ends 0.3.1
 at RC9. Retain the old branch and tags. Cancel RC10 and the 0.3.1 final.
 The new cut includes the changed base ownership rule. Never synchronize
 either release branch with main. Keep #127 in draft.
+
+Maintenance acknowledged all twelve December 21 handoffs in the
+[release checklist](../../releases/v0.4.0/README.md) and
+[bug review](../../releases/v0.4.0/bugs.md). The published digests replace
+the provisional image IDs. #125 assigns preparation and publication to
+component-catalog. Maintenance owns downloaded acceptance including
+the upgrade catalog, both locks, recovery and the pending live checks.
+The cut commit is `c4e68992`. The main reopening descends from it so
+the first disposable copy can stay unmodified and the development
+version can survive integration. The live maintenance record and main
+agreed on the previous handoff. Preserve the extra integrated history on main.
 
 ## RC10 preflight — 2026-12-17
 
