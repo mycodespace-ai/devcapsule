@@ -4,11 +4,12 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active 2026-12-21. Adopt both published defaults and test the self-hosted project.
+State: paused 2026-12-21 for launcher review. Hold the dogfood lock until a compatible release ships.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/040-bases` from main `51e1fe3a`.
+Branch association: `ws-component-catalog/040-launcher` from main `4a17988c`.
+`ws-component-catalog/040-defaults` holds draft PR #127 for adoption after release.
 
 Integration target: `main`
 
@@ -37,6 +38,17 @@ No release or website publishing.
 
 ## Current State
 
+### December 21. Ship launcher support before adopting the new lock
+
+The owner directed us to hold [PR #127](https://github.com/mycodespace-ai/devcapsule/pull/127)
+until users can download a compatible release. This supersedes the earlier
+pre-cut request sent at `27509cdfc87a`. PR #126 landed at `4a17988c`.
+Start the launcher branch there and include the shared catalog and test
+commits through `6067c0c5`. Main needs no further synchronization at this point.
+Both new defaults belong in 0.4.0. Keep the existing self-hosted lock for the cut.
+The [compatibility checks](2026-12-21-note-040-base-refresh.md#launcher-compatibility-and-rollout)
+explain RC9's rejection and link to the successful AMD64 launch.
+
 ### December 21. Refresh the Ubuntu bases
 
 The owner approved publishing source `849088248daa6cc9a24a30d623f3c359fc54a874`
@@ -49,8 +61,7 @@ records the immutable digests and verification of the loaded images.
 Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
 
 The owner requested both defaults and a dogfood update and launch test on 2026-12-21.
-Include the catalog change in PR #126. Rechecked both registry digests.
-Remote main remains at `51e1fe3a`. No synchronization was needed.
+Rechecked both registry digests before preparing the separate catalog change.
 Sent the verified publication evidence to maintenance at `6c0af26410e0`.
 
 PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
@@ -387,10 +398,11 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Validate both defaults, regenerate the dogfood AMD64 lock and launch a disposable checkout.
-Check remote main and both registry digests before resuming.
-Repeat the remaining component checks and send final evidence to maintenance.
-Keep downloaded-candidate testing and the cut with the release driver.
+Recheck main and both PRs. The owner merges the launcher change before maintenance
+cuts 0.4.0. Repeat remaining component checks against the release inputs.
+Wait for a published compatible release. Check its downloaded executable against
+both locks and launch the proposed project. Merge main into the held branch,
+retain current records, retest and return #127 for owner review after those checks.
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -570,6 +582,11 @@ Earlier backlog, pending rescheduling by project-management:
   and the successful final-gate follow-up by mail. No unrelated fix was committed.
 
 ## Open Threads
+
+- 2026-12-21. PR #127 is a draft. The local development executable proved the
+  proposed AMD64 checkout works. Downloaded release acceptance remains open.
+  Temporary comparison locks are diagnostic fixtures only. Recreate them from
+  main at `4a17988c` and #127 at `3a4ee03d` if needed.
 
 - 2026-12-21. The owner controls the merge and any workstream switch.
   Both published images are available by digest. No candidate has been cut.
