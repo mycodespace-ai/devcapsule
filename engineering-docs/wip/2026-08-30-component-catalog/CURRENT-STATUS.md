@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active 2026-12-21. Refresh the bases and verify the 0.4.0 catalog before the cut.
+State: paused 2026-12-21. Published both approved bases. Awaiting owner review of PR #126.
 
-Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@2e0637dcb73c
+Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/base-image-ownership` from main `b327983e`.
+Branch association: `ws-component-catalog/040-bases` from main `51e1fe3a`.
 
 Integration target: `main`
 
@@ -37,6 +37,28 @@ No release or website publishing.
 
 ## Current State
 
+### December 21. Refresh the Ubuntu bases
+
+The owner approved publishing source `849088248daa6cc9a24a30d623f3c359fc54a874`
+on 2026-12-21 after native revalidation. Use `mycodespaceai/devcapsule-base`
+with `linux-amd64-recipe-11-20261221` and `linux-arm64-recipe-11-20261221`.
+We rechecked both tags before publishing. Both pushes and registry pulls
+passed. The [publication report](2026-12-21-note-040-base-refresh.md#docker-hub-publication)
+records the immutable digests and verification of the loaded images.
+[PR #126](https://github.com/mycodespace-ai/devcapsule/pull/126) carries the work.
+Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
+
+The owner has yet to select when to propose the default pins.
+
+PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
+commits required synchronization before review. The [base report](2026-12-21-note-040-base-refresh.md)
+records the previous digests, pinned inputs, native evidence and remaining work.
+Source `84908824` updates Temurin 25 and Node 22. Ubuntu supplies updated
+Python and PostgreSQL packages. Graphviz now unpacks verified development
+files in its build stage so newer Ubuntu libraries can coexist with older locks.
+The previous catalog pins, project files and compatibility claims remain unchanged.
+Owner review targets `ws-component-catalog/040-bases` into `main`.
+
 ### December 21. Refresh the catalog for 0.4.0
 
 Accepted both project-management items at receipt `dee9be1d`.
@@ -55,7 +77,7 @@ The [AMD64 validation report](2026-12-21-note-040-catalog-validation.md)
 covers the pins in `e77a0e02` and the harness in `e2675b83`. All 13
 updates ran on recipe 11. The earlier 87 pins and 12 compatibility reports
 matched main. The development PEX kept a personal PyCharm 2026.2.4 selection.
-The release still needs refreshed bases, native ARM64 checks and owner acceptance.
+These first checks preceded the base refresh. See the base report above.
 [PR #124](https://github.com/mycodespace-ai/devcapsule/pull/124) merged the catalog into main at `1024148b`.
 Its queue entry protected the branch from updates. We kept that entry
 and used a separate branch in the same workstream for base ownership.
@@ -362,12 +384,10 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Continue the base refresh in `component-catalog`. Inspect the published ARM64
-base and confirm the AMD64 comparison. Check Temurin 25, Node 22, PostgreSQL
-client 16 and Python 3.12. Coordinate native access with `linux-arm64`.
-Build and validate each affected base. Obtain owner approval before publication.
-Review digest pins, repeat component checks and send evidence to maintenance.
-Do not cut a candidate here.
+Check the owner’s decision on when to propose the digest pins. Keep the existing defaults until review.
+Check remote main and both registry digests before resuming.
+Repeat the remaining component checks and send final evidence to maintenance.
+Keep downloaded-candidate testing and the cut with the release driver.
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -549,7 +569,10 @@ Earlier backlog, pending rescheduling by project-management:
 ## Open Threads
 
 - 2026-12-21. The owner controls the merge and any workstream switch.
-  Component-catalog owns the base refresh. No refreshed base or candidate was tested.
+  Both published images are available by digest. No candidate has been cut.
+  Staging hit an AMD64 GitHub rate limit. Native local checks passed for that push.
+  Native ARM64 staging passed. The report retains the identities after the archive expires.
+  Test projects and containers were removed. Both approved tags are cached here.
   The owner still needs to check licensed IDE sessions, update prompts,
   sign-in persistence and authenticated actions. No licence was accepted.
 - The disposable PyCharm profile retained all markers after a deliberate IDE
@@ -626,6 +649,8 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
   `.git/recovery/` files and the website gitlink remain untouched.
 
 ## Workstream Document Index
+
+- [Ubuntu 24.04 base refresh and platform checks](2026-12-21-note-040-base-refresh.md)
 
 - [0.4.0 catalog validation and limits](2026-12-21-note-040-catalog-validation.md)
 

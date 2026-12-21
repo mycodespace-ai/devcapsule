@@ -156,6 +156,11 @@ is the owner's voice, released by the owner.
 
 ## Validation Commands
 
+**Native base checks.** Use the manual base workflow or request it with
+`[check-bases]` on a catalog branch push. Inspect both platform reports.
+This checks both native images without a registry push. A developer
+with one architecture can verify the other before asking for publication.
+
 The 0.3.0 CI order adds advisory changed-line coverage to the existing serial
 unit suite. Use the PR's actual target when comparing; low coverage informs
 review without blocking it. Test and reporting failures still block their

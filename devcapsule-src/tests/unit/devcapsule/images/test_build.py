@@ -13,7 +13,7 @@ import pytest
 from devcapsule.compat import CliError
 from devcapsule.images.build import (
     BuildxImageBuilder, DirectoryComponent, FileComponent, FileGroupComponent,
-    ImageBuildSpec, render_build_context,
+    ImageBuildSpec, normalize_pycharm_source, render_build_context,
 )
 from devcapsule.platforms import Platform
 
@@ -130,3 +130,42 @@ def test_reused_context_preserves_sources_and_recovers_after_build_failure(tmp_p
     assert build.call_count == 1
     assert (source / "payload").read_text() == "keep"
     assert sorted(path.name for path in context.iterdir()) == ["Dockerfile"]
+
+
+def test_normalize_pycharm_source_requires_executable_launcher(tmp_path: Path) -> None:
+    """An IDE tree needs an executable launcher."""
+    source = tmp_path / "pycharm"
+    (source / "bin").mkdir(parents=True)
+    launcher = source / "bin" / "pycharm.sh"
+    launcher.write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+
+    launcher.chmod(0o644)
+
+    with pytest.raises(CliError, match="executable bin/pycharm.sh"):
+        normalize_pycharm_source(source, tmp_path / "work")
+
+
+def test_named_contexts_preserve_distinct_contribution_inputs(tmp_path: Path) -> None:
+    """Each contribution gets its own named input regardless of order."""
+    from devcapsule.images.build import ContributionComponent, DirectoryComponent
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    (first / "payload").write_bytes(b"first")
+    (second / "payload").write_bytes(b"second")
+    contributions = (
+        ContributionComponent("ide", (DirectoryComponent(first, "/opt/ide"),), ("/opt/ide",)),
+        ContributionComponent("tool", (DirectoryComponent(second, "/opt/tool"),), ("/opt/tool",)),
+    )
+    for order in (contributions, tuple(reversed(contributions))):
+        spec = ImageBuildSpec("result:test", "base:test", order)
+        rendered = render_build_context(spec.build_plan(), tmp_path / "context")
+        assert rendered.named_contexts == {"ide-copy-dir-0": first, "tool-copy-dir-0": second}
+        dockerfile = rendered.dockerfile.read_text()
+        assert "COPY --from=ide-copy-dir-0 / /opt/ide/" in dockerfile
+        assert "COPY --from=tool-copy-dir-0 / /opt/tool/" in dockerfile
+        assert "COPY --link --from=ide /opt/ide /opt/ide" in dockerfile
+        assert "COPY --link --from=tool /opt/tool /opt/tool" in dockerfile
+    assert (first / "payload").read_bytes() == b"first"
+    assert (second / "payload").read_bytes() == b"second"

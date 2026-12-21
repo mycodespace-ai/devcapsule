@@ -186,6 +186,10 @@ in [`INFORMATION-MODEL.md`](devcapsule-src/devcapsule/assets/project_workflow/de
   Eclipse: `nox -s ide-smoke -- --agent --surface eclipse --component-browser`
   requires a noVNC editor save, checks the saved file independently, and keeps
   the Playwright movie. Use `--display` instead of `--agent` for startup only.
+- **Native base checks (opt-in)**. Dispatch `.github/workflows/base-images.yml`
+  on a public branch tip for native AMD64 and ARM64 checks. Use
+  `[check-bases]` in the tip commit message to request the same checks
+  on a `ws-component-catalog/` push. Inspect both `base-check-*` reports.
 - **Graphviz component smoke (opt-in)**: with Docker available, run
   `.venv/bin/python scripts/graphviz-component-smoke.py --platform linux-amd64 --cache /opt/devcapsule-gate/graphviz-cache --report /opt/devcapsule-gate/graphviz-amd64.json`.
   Use `linux-arm64` and distinct cache/report paths on a native arm64 host.

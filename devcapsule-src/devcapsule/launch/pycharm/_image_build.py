@@ -1,4 +1,8 @@
-"""PyCharm image-build spec and python-on-whales backend orchestration."""
+"""PyCharm image-build spec and python-on-whales backend orchestration.
+
+Use parse_pycharm_build_options to validate inputs, build_pycharm_image_spec
+to plan the image and build_pycharm_image to execute the plan.
+"""
 
 from __future__ import annotations
 
