@@ -58,7 +58,8 @@ def test_base_image_exports_independent_tooling_without_runtime(tmp_path: Path) 
     context.mkdir()
     dockerfile = render_build_context(plan, context).dockerfile.read_text(encoding="utf-8")
 
-    assert plan.base_image == "ubuntu:24.04"
+    assert plan.base_image.startswith("docker.io/library/ubuntu:24.04@sha256:")
+    assert len(plan.base_image.rsplit(":", 1)[1]) == 64
     assert "python3" in plan.apt_packages
     assert "tini" in plan.apt_packages
     assert "gosu" in plan.apt_packages

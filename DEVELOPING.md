@@ -89,6 +89,13 @@ on native amd64 and arm64 runners to verify pinned source builds and rendering.
 Select the ref to verify when dispatching it; it is outside the automatic gate
 and does not replace downloaded-candidate acceptance.
 
+The [native base checks](.github/workflows/base-images.yml) build and test
+the Ubuntu base on AMD64 and ARM64. Dispatch the workflow on a public
+branch tip, or include `[check-bases]` in the tip commit message when
+pushing a `ws-component-catalog/` branch. Each job retains the builder
+identity, image inspection, package list and test results. Neither job
+publishes an image.
+
 ## Releasing
 
 Follow [Releasing a new DevCapsule version](engineering-docs/implementation-notes/devcapsule/2026-09-01-release-and-validation-process.md):

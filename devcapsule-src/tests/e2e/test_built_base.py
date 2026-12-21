@@ -43,6 +43,13 @@ java -version 2>&1
 javac -version
 mvn --version
 python3.12 --version
+# Accept later Ubuntu servicing revisions, but reject builds reusing stale apt layers.
+for requirement in python3.12=3.12.3-1ubuntu0.19 postgresql-client-16=16.16-0ubuntu0.24.04.1; do
+  package=${requirement%=*}
+  installed=$(dpkg-query -W -f='${Version}' "$package")
+  echo "$package $installed"
+  dpkg --compare-versions "$installed" ge "${requirement#*=}"
+done
 git --version
 psql --version
 Xvnc -version 2>&1

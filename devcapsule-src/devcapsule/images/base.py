@@ -57,7 +57,10 @@ from devcapsule.images.metadata import (
 )
 
 
-DEFAULT_ROOT_IMAGE = "ubuntu:24.04"
+# Pin the multi-platform index so native builds start from the same Noble release.
+DEFAULT_ROOT_IMAGE = (
+    "docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09"
+)
 NVIDIA_CUDA_ROOT_IMAGE = "nvidia/cuda:12.8.1-devel-ubuntu24.04"
 DEFAULT_OUTPUT_IMAGE = "devcapsule-base:latest"
 PEX_DESTINATION = "/opt/devcapsule/bin/devcapsule.pex"
