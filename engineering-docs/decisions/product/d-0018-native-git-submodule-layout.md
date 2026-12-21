@@ -64,6 +64,17 @@ project explain intentional exceptions without adding permanent commands.
 
 ## Consequences
 
+On 2026-12-14 the owner refined the default mount rule after a
+[checkout conversion broke existing paths](../../bugs/devcapsule/2026-12-14-submodule-changes-project-path.md).
+The physical layout uses a separate anchor under `/project-layout`.
+The launcher stages a symlink at the configured default name in a
+temporary, read-only directory mount at `/workspace`. This keeps the
+original path usable without mounting more of the host checkout. The
+owner accepts that tools which resolve the link may identify a new
+project and require a tool-specific workaround. This amendment
+supersedes the default anchor in the original work order. Compatible
+custom mounts keep their exact destination.
+
 The [work order](../../work-orders/2026-12-13-nested-git-submodules.md)
 defines the design and review sequence. Its implementation changes the
 storage clause in [R-WRAP-001](../../requirements/product/r-wrap-001-wrapped-projects.md).

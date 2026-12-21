@@ -1,7 +1,7 @@
 ---
-status: fixing
+status: confirmed
 severity: major
-target: 0.3.1
+target: none
 owner: maintenance
 opened: 2026-11-10
 requirements: []
@@ -118,11 +118,20 @@ Local: `nox -s tests` and `nox -s build` take no account of what changed.
 run may be left out, so an agent that follows it runs the whole suite for
 any change.
 
-## Rating
+## Rating and release assignment
 
-Re-rated by the owner on 2026-11-10 from minor to major: whatever slows the
-work and breaks its rhythm is major. The target is 0.3.1, the release the
-fix branch is cut from; the owner did not name it and may change it.
+The owner rated this major on November 10 because unnecessary builds
+interrupt development. On December 14 the owner moved local Nox build
+optimization to **the first release after 0.3.1**. Maintenance owns the
+remaining work. Set the numeric target as soon as the successor is named.
+The local criterion is confirmed and awaits that work.
+
+[PR #25](https://github.com/mycodespace-ai/devcapsule/pull/25) delivered
+the hosted filter and guard. Keep both. The successor work includes
+unchanged builds, unrelated inputs and the remaining documentation scan
+described below. Continue to run the full local gate under the current
+rules. The [nested-user fix](2026-12-09-nested-user-variable-stays-in-the-session-environment.md)
+and its candidate verification remain in 0.3.1.
 
 ## Fix, on `ws-maintenance/python-route-guard`
 

@@ -14,6 +14,7 @@ embedded resolution matrix.
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import getpass
 from importlib.resources import files
@@ -29,7 +30,8 @@ import termios
 import shlex
 from typing import TYPE_CHECKING, Any, Callable, ClassVar, Mapping, NoReturn, Sequence
 
-from devcapsule.launch.command_output import preparation_diagnostics
+from devcapsule.launch.command_output import launch_progress, preparation_diagnostics
+from devcapsule.launch.session_logs import preparation_log
 from devcapsule.commands.framework import (
     STABLE_JSON_HELP,
     CarrierAnswer,
@@ -46,6 +48,7 @@ from devcapsule.commands.framework import (
 )
 from devcapsule.cli_grammar import Match, Mismatch, former_options, parse
 from devcapsule.configuration.config_grammar import ADVANCED, CONFIG
+from devcapsule.configuration.wrap_grammar import WRAP
 from devcapsule.components.catalog import COMPONENTS
 from devcapsule.commands._versions import VersionsGroup
 from devcapsule.commands._upgrade_prompt import offer_upgrades
@@ -98,7 +101,9 @@ from devcapsule.configuration.nodes import (
     PROVIDER_HOST_DIRECTORY,
     build_node_registry,
 )
-from devcapsule.environment_realization import realize_environment, required_local_image, omit_unavailable_optional
+from devcapsule.environment_realization import (
+    MissingInstaller, omit_unavailable_optional, realize_environment, required_local_image,
+)
 from devcapsule.materialization import ArtifactUnavailable, NotOnThisMachine
 from devcapsule.display_client import select_display_transport
 from devcapsule.images.contract import WebConsoleAvailability, web_console_availability
@@ -700,25 +705,11 @@ def _add_owner_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
-class ProjectWrapCommand(Command):
+class ProjectWrapCommand(GrammarCommand):
+    grammar = WRAP
     name = "wrap"
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.CREATES_HERE
-    help = (
-        "Wrap a foreign repository: add it as a Git submodule, require what "
-        "you name, initialize or extend the manifest and lock, declare it under [sources], and write the "
-        "wrapper's AGENTS.md and README.md. Repeatable for several repositories. Writes schema 2."
-    )
-
-    @classmethod
-    def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("url", metavar="URL", help="The repository to wrap: your fork when you mean to change it, the upstream when you mean to learn.")
-        parser.add_argument("--path", metavar="NAME", help="The submodule's directory in the wrapper; default: the repository's name.")
-        parser.add_argument("--upstream", metavar="URL", help="The upstream URL when URL is your fork of it; pull requests then go to the fork, never to the upstream.")
-        parser.add_argument("--require", action="append", default=[], metavar="CAPABILITY",
-                            help="A capability this source needs in every checkout, such as java, optionally NAME>=VERSION. Repeatable.")
-        parser.add_argument("--java", metavar="LINE", help="The Java line this source builds with, such as 17; the guidance names it and the capsule selects it.")
-        _add_owner_options(parser)
-        add_carrier_options(parser)
+    help = "Wrap one or more Git checkouts or URLs as submodules. Initialize or extend a schema 2 project."
 
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
@@ -737,11 +728,11 @@ class ProjectWrapCommand(Command):
         report = wrap_project(
             WrapRequest(
                 directory=_project_context(context).target_path(),
-                url=arguments.url,
+                sources=tuple(arguments.sources),
+                canonical_tool=matrix.canonical_name,
                 path=arguments.path,
                 upstream=arguments.upstream,
                 require=tuple(arguments.require),
-                java=arguments.java,
                 ide=ide,
                 agents=tuple(arguments.capabilities),
                 project_name=arguments.project_name,
@@ -2525,7 +2516,9 @@ class RecursiveLaunchSuccessorCommand(Command):
 
         try:
             result = launch_successor(
-                root, arguments.run_id, runtime_plan_path=arguments.runtime_plan, on_running=report
+                root, arguments.run_id, runtime_plan_path=arguments.runtime_plan, on_running=report,
+                # Standard output carries the JSON report alone.
+                on_warning=lambda warning: print(warning, file=sys.stderr, flush=True),
             )
         except RecursiveSuccessorError as exc:
             raise ProjectConfigurationError(str(exc)) from exc
@@ -2624,7 +2617,8 @@ class ProjectRunCommand(Command):
     @classmethod
     def run(cls, arguments: argparse.Namespace, context: object | None) -> int:
         if not arguments.print_command:
-            return cls._run(arguments, context)
+            with ExitStack() as sessions:
+                return cls._run(arguments, context, sessions=sessions)
         commands: list[str] = []
         # Keep both Python narration and inherited child-process output off
         # stdout. Emit only after preparation and its cleanup have succeeded.
@@ -2637,7 +2631,7 @@ class ProjectRunCommand(Command):
 
     @classmethod
     def _run(cls, arguments: argparse.Namespace, context: object | None,
-             command_report: Callable[[str], None] | None = None) -> int:
+             command_report: Callable[[str], None] | None = None, *, sessions: ExitStack | None = None) -> int:
         start = _project_context(context).start_path()
         flags = _run_flags(arguments, manifest_for(start)[1])
         if flags.ide is not None or flags.force:
@@ -2681,7 +2675,7 @@ class ProjectRunCommand(Command):
         configured = str(selected.resolution["runtime"]["project-mount"])
         slug = str(selected.manifest["project"]["slug"])
         git_mount = inspect_project(selected.root, configured, slug)
-        effective_mount = git_mount.workspace if git_mount else configured
+        effective_mount = git_mount.project_path if git_mount else configured
         if command_report is None:
             dialogue = Dialogue(sys.stdin, sys.stderr, sys.stdin.isatty())
             if not offer_gitlink_migration(selected.root, selected.checkout_path, dialogue):
@@ -2737,6 +2731,9 @@ class ProjectRunCommand(Command):
         image_labels: Mapping[str, str] = {}
         realized = None
         degraded_download = False
+        preparation = None
+        if sessions is not None:
+            preparation = sessions.enter_context(preparation_log(root, effective_mount, component, os.environ))
         rootless_docker = daemon_is_rootless()
         host_user = current_host_user()
         selected_sudo = host_access.development_sudo and not arguments.no_recursive_e2e
@@ -2753,7 +2750,8 @@ class ProjectRunCommand(Command):
                         realized = realize_environment(selected, report=print, prepare_base=prepare_display,
                                                        trust=staged_trust, fetch=False)
                     else:
-                        realized = realize_environment(selected, report=print, prepare_base=prepare_display)
+                        with launch_progress() as report:
+                            realized = realize_environment(selected, report=report, prepare_base=prepare_display)
                     break
                 except NotOnThisMachine as missing:
                     launch = shlex.join(["devcapsule", "project", "--path", str(root), "run"])
@@ -2761,7 +2759,7 @@ class ProjectRunCommand(Command):
                         f"{missing} --print-command prints the command of an environment that is already here. "
                         f"Launch once with {launch}, then print."
                     ) from missing
-                except ArtifactUnavailable as exc:
+                except (ArtifactUnavailable, MissingInstaller) as exc:
                     smaller = omit_unavailable_optional(selected, exc.url)
                     if smaller is None:
                         raise
@@ -2875,6 +2873,7 @@ class ProjectRunCommand(Command):
                 project=root,
                 inherit_legacy_configuration=False,
                 command_report=command_report,
+                preparation=preparation,
                 project_mount=effective_mount,
                 git_mount=git_mount,
                 image=image,

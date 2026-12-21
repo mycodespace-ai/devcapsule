@@ -66,7 +66,7 @@ def test_minimal_need_generates_a_complete_pycharm_lock() -> None:
     )
     assert lock["base"]["build-mnemonic"] == "v0.3.0-local-linux-x86_64"
     assert lock["components"]["interactive-surface"] == "pycharm"
-    assert lock["components"]["pycharm"]["version"] == "2026.3.0.2"
+    assert lock["components"]["pycharm"]["version"] == MATRIX.component_pins()["pycharm"]["version"]
     assert lock["materialization"]["recipe"] == "jetbrains-local-materialization"
     assert set(lock["components"]) == {"interactive-surface", "pycharm"}
     # The scoped digest covers exactly the derivation input; the retired
@@ -117,7 +117,8 @@ def test_formation_reports_capabilities_and_provenance() -> None:
 
     assert isinstance(formation, Formation)
     assert formation.capabilities == ("python", "python-ide")
-    assert "pycharm 2026.3.0.2" in formation.provenance
+    version = MATRIX.component_pins()["pycharm"]["version"]
+    assert f"pycharm {version}" in formation.provenance
     assert "base v0.3.0-local-linux-x86_64" in formation.provenance
 
 def test_two_interactive_capabilities_are_rejected() -> None:
@@ -231,3 +232,29 @@ def test_graphviz_is_an_additive_catalog_capability_on_both_platforms() -> None:
         assert graphviz["platform"] == platform.value
         assert graphviz["delivery-policy"] == "local-materialization"
         assert "source" in graphviz["artifacts"]
+
+
+def test_gcloud_is_an_additive_catalog_capability_on_amd64() -> None:
+    """The shipped linux-amd64 matrix offers gcloud alongside an independently selected IDE."""
+    formation = MATRIX.resolve(["frontend-ide", "gcloud"])
+    assert formation.unverified == ()
+    lock = tomllib.loads(formation.render_lock())
+    assert lock["components"]["interactive-surface"] == "codium"
+    gcloud = lock["components"]["gcloud"]
+    assert gcloud["platform"] == "linux-amd64"
+    assert gcloud["delivery-policy"] == "local-materialization"
+    assert gcloud["build-recipe"] == "gcloud-archive-v1"
+
+
+def test_github_cli_is_an_additive_catalog_capability_on_amd64() -> None:
+    """The shipped linux-amd64 matrix offers github-cli (component gh) alongside an independently selected IDE."""
+    formation = MATRIX.resolve(["frontend-ide", "github-cli"])
+    assert formation.unverified == ()
+    assert MATRIX.canonical_name("gh") == "github-cli"
+    lock = tomllib.loads(formation.render_lock())
+    assert lock["components"]["interactive-surface"] == "codium"
+    gh = lock["components"]["gh"]
+    assert gh["platform"] == "linux-amd64"
+    assert gh["delivery-policy"] == "local-materialization"
+    assert gh["license"] == "MIT"
+    assert gh["build-recipe"] == "gh-archive-v1"

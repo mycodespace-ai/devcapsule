@@ -21,3 +21,6 @@ The note is one line. The reasoning is in this workstream's
 | `2026-11-25-project-management-gcloud-cli-component.md` | 2026-11-25 | acknowledged | Queued for `release-0.3.1` after `gh`: add `gcloud` optional component (separate from unselected Gemini CLI) with checksum-pinned artifacts, probe, auth persistence, smoke, and docs. |
 
 | `2026-11-27-maintenance-rc4-catalog-integration.md` | 2026-11-27 | acknowledged | Fix support for safe SDK archive file aliases and apply the proposed per-surface consent correction. Validate the live all-components launch on the release line. |
+| `2026-12-13-project-management-localize-ide-additions.md` | 2026-12-14 | acknowledged | Queued in the successor backlog for the first release after 0.3.1 (kept out of 0.3.1); full reasoning in CURRENT-STATUS.md. |
+| `2026-12-14-wrapped-projects-java-component.md` | 2026-12-15 | forwarded | Forwarded to `project-management` (`2026-12-15-component-catalog-java-temurin-declined.md`); owner stated there is not a great need for Java Temurin and paused `component-catalog`. |
+| `2026-12-14-wrapped-projects-java-docs.md` | 2026-12-15 | forwarded | Forwarded to `project-management` (`2026-12-15-component-catalog-java-temurin-declined.md`) with the parent Java Temurin request at owner direction. |

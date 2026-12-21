@@ -86,6 +86,17 @@ checkout overrides it from the outside launcher with
 `devcapsule project config set runtime.devcapsule-command devcapsule`;
 inspect it with `devcapsule project config show`. It takes effect at the next launch.
 
+## GitHub CLI in the development capsule
+
+With a launcher that supports [GitHub CLI](../../docs/configuration/capabilities.md#github-cli-github-cli--gh),
+the next launch puts `/opt/gh/bin/gh` on `PATH`. Check with `gh --version`.
+The checkout has its own GitHub configuration. Sign in with
+`gh auth login -h github.com` if needed. The host login stays on the host.
+
+To leave GitHub CLI out, run `devcapsule project config remove github-cli`
+on the host before launching. Use `devcapsule project config add github-cli`
+to restore it. An older launcher can omit the optional component with a warning.
+
 ## Working inside a capsule
 
 The project is developed inside DevCapsule. A capsule with host Docker and

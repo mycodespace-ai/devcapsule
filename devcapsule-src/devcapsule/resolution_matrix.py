@@ -58,6 +58,8 @@ from devcapsule.configuration.capabilities import meets_minimum, requirement
 from devcapsule.platforms import Platform
 from devcapsule.components.catalog import COMPONENTS
 from devcapsule.components.playwright_pin import PIN as PLAYWRIGHT_PIN, PIN_1_65_2 as PLAYWRIGHT_PIN_1_65_2
+from devcapsule.components.gcloud_pin import PINS as GCLOUD_PINS
+from devcapsule.components.gh_pin import PINS as GH_PINS
 from devcapsule.components.graphviz_pin import AMD64_16_1_1 as GRAPHVIZ_AMD64_16_1_1, PINS as GRAPHVIZ_PINS
 from devcapsule.components.xfce_terminal_pin import AMD64 as XFCE_TERMINAL_AMD64
 from devcapsule.components.eclipse_native_pin import PACKAGES as ECLIPSE_NATIVE_PACKAGES
@@ -84,7 +86,7 @@ class ResolutionError(ProjectConfigurationError):
     """
 
 
-_MATRIX_VERSION = "embedded-37"
+_MATRIX_VERSION = "embedded-40"
 
 
 # --------------------------------------------------------------------------
@@ -1498,6 +1500,18 @@ _PYCHARM_2026_3_0_2 = _ComponentPin(
     },
 )
 
+_PYCHARM_2026_3_1 = _ComponentPin(
+    component_id="pycharm",
+    version="2026.3.1",
+    lock_table={
+        "version": "2026.3.1",
+        "variant": "professional",
+        "delivery-policy": "local-materialization",
+        "url": "https://download.jetbrains.com/python/pycharm-2026.3.1.tar.gz",
+        "sha256": "7f752e01cb46f2d62849379ba297b59254defd13ed092ba038e30696c10a6fc4",
+    },
+)
+
 _INTELLIJ_2026_3_0_1 = _ComponentPin(
     component_id="intellij", version="2026.3.0.1",
     lock_table={
@@ -1552,6 +1566,26 @@ _CODEX_0_172_0 = _ComponentPin(
     },
 )
 
+_CODEX_0_178_0 = _ComponentPin(
+    component_id="codex",
+    version="0.178.0",
+    lock_table={
+        "version": "0.178.0",
+        "delivery-policy": "local-materialization",
+        "license": "Apache-2.0",
+        "npm-package": "@openai/codex",
+        "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.178.0.tgz",
+        "sha256": "a3952714d5b1f9319630c287956e07aff3d64060500f6468735b7d986dbacd31",
+        "artifacts": {
+            "linux-amd64": {
+                "npm-package": "@openai/codex-linux-x64",
+                "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.178.0-linux-x64.tgz",
+                "sha256": "8e5bdc15a331b143e1c35863af855f29c1d420d97d5548906aa412a0ba3058ef"
+            }
+        }
+    },
+)
+
 _CLAUDE_CODE_2_1_332 = _ComponentPin(
     component_id="claude-code",
     version="2.1.332",
@@ -1566,6 +1600,25 @@ _CLAUDE_CODE_2_1_332 = _ComponentPin(
             "linux-amd64": {
                 "url": "https://downloads.claude.ai/claude-code-releases/2.1.332/linux-x64/claude",
                 "sha256": "a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026"
+            }
+        }
+    },
+)
+
+_CLAUDE_CODE_2_1_348 = _ComponentPin(
+    component_id="claude-code",
+    version="2.1.348",
+    lock_table={
+        "version": "2.1.348",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": "claude-code-download",
+        "license": "Proprietary",
+        "terms-url": "https://www.anthropic.com/legal/commercial-terms",
+        "distribution": "user-acquired-not-redistributed",
+        "artifacts": {
+            "linux-amd64": {
+                "url": "https://downloads.claude.ai/claude-code-releases/2.1.348/linux-x64/claude",
+                "sha256": "4b9d91c439fe61367d06c797a894a59838b82b8b381425660361cf04cfcc5257"
             }
         }
     },
@@ -1613,17 +1666,49 @@ _ANTIGRAVITY_CLI_1_5_20 = _ComponentPin(
     },
 )
 
+_ANTIGRAVITY_CLI_1_5_32 = _ComponentPin(
+    component_id="antigravity-cli",
+    version="1.5.32",
+    lock_table={
+        "version": "1.5.32",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": "antigravity-download",
+        "license": "Proprietary",
+        "terms-url": "https://antigravity.google/terms/",
+        "distribution": "user-acquired-not-redistributed",
+        "artifacts": {
+            "linux-amd64": {
+                "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.32-6473668667244544/linux-x64/cli_linux_x64.tar.gz",
+                "sha256": "e27ebe5049e0dd31d5d7340ac02375e15cacc892e879050343ad2446ffb35a5b",
+                "archive-member": "antigravity",
+                "upstream-sha512": "f6ad9a71eaedf44327e9923336b5997566d2c42a960871b7dc900b38fd6a8087b37f5d2a69d155ef885292c76de655cd70d0c4c29c9e0f5592bb7f6895125545"
+            }
+        }
+    },
+)
+
 _LINUX_AMD64_MATRIX = ResolutionMatrix(
     platform=Platform.LINUX_AMD64,
     matrix_version=_MATRIX_VERSION,
     bases=(_V0_2_8_BASE, _V0_2_10_BASE, _V0_2_12_BASE, _V0_3_0_RC6_BASE, _V0_3_0_COOKIE_FIX_BASE),
     components={
-        "pycharm": (_PYCHARM_2026_2_0_1, _PYCHARM_2026_2_4, _PYCHARM_2026_3_0_2),
+        "pycharm": (
+            _PYCHARM_2026_2_0_1,
+            _PYCHARM_2026_2_4,
+            _PYCHARM_2026_3_0_2,
+            _PYCHARM_2026_3_1,
+        ),
         "intellij": (_INTELLIJ_2026_2_3, _INTELLIJ_2026_2_4, _INTELLIJ_2026_3_0_1),
         "xfce4-terminal": (_ComponentPin("xfce4-terminal", "1.1.3", XFCE_TERMINAL_AMD64),),
         "eclipse": (_ECLIPSE_2026_09,),
         "rider": (_RIDER_2026_2_3_1, _RIDER_2026_2_4, _RIDER_2026_3_0_2),
         "dotnet-sdk": (_DOTNET_SDK_10_0_401, _DOTNET_SDK_11_0_100),
+        "gcloud": (
+            _ComponentPin("gcloud", str(GCLOUD_PINS["linux-amd64"]["version"]), GCLOUD_PINS["linux-amd64"]),
+        ),
+        "gh": (
+            _ComponentPin("gh", str(GH_PINS["linux-amd64"]["version"]), GH_PINS["linux-amd64"]),
+        ),
         "graphviz": (
             _ComponentPin("graphviz", str(GRAPHVIZ_AMD64_16_1_1["version"]), GRAPHVIZ_AMD64_16_1_1),
             _ComponentPin("graphviz", str(GRAPHVIZ_PINS["linux-amd64"]["version"]), GRAPHVIZ_PINS["linux-amd64"]),
@@ -1643,6 +1728,7 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _CODEX_0_166_0,
             _CODEX_0_167_0,
             _CODEX_0_172_0,
+            _CODEX_0_178_0,
         ),
         "claude-code": (
             _CLAUDE_CODE_2_1_227,
@@ -1653,6 +1739,7 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _CLAUDE_CODE_2_1_314,
             _CLAUDE_CODE_2_1_321,
             _CLAUDE_CODE_2_1_332,
+            _CLAUDE_CODE_2_1_348,
         ),
         "antigravity-cli": (
             _ANTIGRAVITY_CLI_1_1_24,
@@ -1661,10 +1748,45 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _ANTIGRAVITY_CLI_1_4_12,
             _ANTIGRAVITY_CLI_1_5_17,
             _ANTIGRAVITY_CLI_1_5_20,
+            _ANTIGRAVITY_CLI_1_5_32,
         ),
         "postgresql-client": (_POSTGRESQL_CLIENT_16,),
     },
     edges=(
+        _VerifiedEdge(
+            "codex", "0.178.0", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64, 2026-12-16. Verified npm integrity for the wrapper and Linux tarballs. "
+            "Local development capsule smoke recorded in the 0.3.1 release overview.",
+        ),
+        _VerifiedEdge(
+            "claude-code", "2.1.348", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64, 2026-12-16. Verified Claude release manifest SHA-256. "
+            "Local development capsule smoke recorded in the 0.3.1 release overview.",
+        ),
+        _VerifiedEdge(
+            "antigravity-cli", "1.5.32", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64, 2026-12-16. Verified Google archive SHA-512. "
+            "Local development capsule smoke recorded in the 0.3.1 release overview.",
+        ),
+        _VerifiedEdge(
+            "pycharm", "2026.3.1", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64, 2026-12-16. Verified JetBrains archive SHA-256. "
+            "Local development capsule smoke recorded in the 0.3.1 release overview.",
+        ),
+        _VerifiedEdge(
+            "gh", "2.107.0", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 offline archive materialization, build-stage LICENSE and "
+            "version check, and uid/gid 1000:1000 gh --version, GH_CONFIG_DIR "
+            "isolation, and GH_TOKEN resolution smoke passed with network=none on "
+            "the pinned recipe-11 base, 2026-12-14 (tests/integration/test_gh_component.py)",
+        ),
+        _VerifiedEdge(
+            "gcloud", "595.0.0", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 offline archive materialization, build-stage version check, "
+            "and uid/gid 1000:1000 gcloud version and CLOUDSDK_CONFIG persistence "
+            "smoke passed with network=none on the pinned recipe-11 base, 2026-12-14 "
+            "(tests/integration/test_gcloud_component.py)",
+        ),
         _VerifiedEdge(
             "graphviz", "16.1.2", _BASE_FAMILY_UBUNTU_24_04,
             "provisional: owner-directed 0.3.1 linux-amd64 catalog refresh 2026-11-25; "
@@ -1981,6 +2103,8 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
         "postgresql-client": Capability(("postgresql-client",)),
         "browser-automation": Capability(("playwright",)),
         "dotnet": Capability(("dotnet-sdk",)),
+        "gcloud": Capability(("gcloud",)),
+        "github-cli": Capability(("gh",)),
         "graphviz": Capability(("graphviz",)),
         "python": Capability(),
         "node": Capability(),
@@ -2055,12 +2179,21 @@ def _on_linux_arm64(pin: _ComponentPin) -> _ComponentPin | None:
     validates them.
     """
 
-    # Graphviz keeps both platforms' tables in one reviewed pin file. Match the
-    # version as the shared tables do, so that a later amd64 version cannot
-    # silently carry this version's arm64 artifacts.
+    # Graphviz, Google Cloud CLI, and GitHub CLI keep both platforms' tables in
+    # reviewed pin files. Match the version as the shared tables do, so that a
+    # later amd64 version cannot silently carry an older version's arm64 artifacts.
     graphviz = GRAPHVIZ_PINS["linux-arm64"]
-    table = (graphviz if (pin.component_id, pin.version) == ("graphviz", graphviz["version"])
-             else LINUX_ARM64_LOCK_TABLES.get((pin.component_id, pin.version)))
+    gcloud = GCLOUD_PINS["linux-arm64"]
+    gh = GH_PINS["linux-arm64"]
+    table: Mapping[str, Any] | None
+    if (pin.component_id, pin.version) == ("graphviz", graphviz["version"]):
+        table = graphviz
+    elif (pin.component_id, pin.version) == ("gcloud", gcloud["version"]):
+        table = gcloud
+    elif (pin.component_id, pin.version) == ("gh", gh["version"]):
+        table = gh
+    else:
+        table = LINUX_ARM64_LOCK_TABLES.get((pin.component_id, pin.version))
     if table is None and pin.lock_table.get("delivery-policy") == "base-image":
         return pin
     if table is None:

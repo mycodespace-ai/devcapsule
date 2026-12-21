@@ -160,6 +160,9 @@ def journey(tmp_path, monkeypatch, request):
                         lambda _pex, destination: (destination.mkdir(parents=True, exist_ok=True), destination)[1])
     base = ImageDetails(lock["base"]["reference"], "sha256:" + "a" * 64, {
         "devcapsule.image.managed": "true", "devcapsule.metadata.version": "1", "devcapsule.image.kind": "base",
+        "devcapsule.base.recipe": "ubuntu-24.04", "devcapsule.base.recipe-version": "11",
+        "devcapsule.base.runtime": "launcher-supplied",
+        "devcapsule.base.services": "python,docker-cli,node,java,maven,postgresql-client",
         "devcapsule.base.display": "contained"}, "linux", "amd64")
     images = {base.reference: base}
     state = SimpleNamespace(fail_build=False, exit_code=0, during_run=None, launched=[], built=[], images=images,

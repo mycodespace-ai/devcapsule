@@ -4,8 +4,10 @@ from collections.abc import Mapping
 
 from devcapsule.components.native_packages import native_dependencies
 from devcapsule.components import ComponentDefinition, LockedArtifactDeclaration, SecretInputDeclaration, StateEnvironmentDeclaration
-from devcapsule.components.discovery import EclipseDiscovery
+from devcapsule.components.discovery import EclipseDiscovery, read_metadata
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
+
+__all__ = ["DEFINITION", "EclipseComponent"]
 
 
 class EclipseComponent(ComponentDefinition):
@@ -21,7 +23,7 @@ class EclipseComponent(ComponentDefinition):
         return "Eclipse Java package upgrades require a reviewed archive pin and graphical acceptance."
 
     def discovery_channel(self) -> EclipseDiscovery:
-        return EclipseDiscovery()
+        return EclipseDiscovery(lambda: read_metadata(EclipseDiscovery.source))
 
     def runtime_template(self) -> ComponentRuntimeTemplate:
         return ComponentRuntimeTemplate.from_mapping({

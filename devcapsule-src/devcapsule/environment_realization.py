@@ -13,6 +13,9 @@ from devcapsule.compat import CliError
 from devcapsule.host_daemon import daemon_architecture
 from devcapsule.platforms import Platform
 from devcapsule.images.build import BuildxImageBuilder, ImageBuildSpec
+from devcapsule.images.compatibility import (
+    INSTALLER_SERVICES, IncompatibleBase, LauncherRequirements, absent_optional_services, check_base,
+)
 from devcapsule.images.metadata import inspect_local_image
 from devcapsule.materialization import (
     ImageDetails,
@@ -54,6 +57,63 @@ ImageBuild = Callable[[ImageBuildSpec], None]
 Materialize = Callable[..., tuple[str, bool]]
 
 
+class MissingInstaller(CliError):
+    """The selected base lacks a tool needed to install a locked artifact."""
+
+    def __init__(self, url: str, message: str) -> None:
+        self.url = url
+        super().__init__(message)
+
+
+def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, base: ImageDetails) -> tuple[str, ...]:
+    """Refuse a base that lacks a mandatory need; return warnings for absent optional services."""
+    from devcapsule.configuration.file_formats import legacy_lock
+    providers = dict(selected.lock.get("capability-providers") or {})
+    optional: tuple[str, ...] = ()
+    omitted: tuple[str, ...] = ()
+    alternatives: dict[str, tuple[str, ...]] = {}
+    if "capabilities" in selected.manifest:
+        from devcapsule.configuration.capabilities import CapabilityPolicy, LocalCapabilities
+        from devcapsule.configuration.capability_selection import matrix_for
+        policy = CapabilityPolicy.read(selected.manifest).departing(selected.departures)
+        local = LocalCapabilities.read(selected.checkout)
+        if legacy_lock(selected.lock):
+            # Legacy locks predate provider evidence, and personal pins add evidence
+            # for local choices alone. Keep the recorded component choices and
+            # recover the services supplied directly by the original base.
+            matrix = matrix_for(selected.lock)
+            for name in (*policy.required, *local.selected):
+                if name in matrix.capabilities() and not matrix.providers(name):
+                    providers.setdefault(name, [])
+        if policy.optional:
+            # A local selection makes an optional name mandatory; it is checked above.
+            matrix = matrix_for(selected.lock)
+            optional = tuple(name for name in policy.optional if name not in local.selected)
+            omitted = local.without
+            alternatives = {name: matrix.providers(name) for name in optional if name in matrix.capabilities()}
+    artifacts = locked.ancillary_artifacts
+    needs = LauncherRequirements.for_formation(providers, frozenset(a.artifact_format for a in artifacts))
+    try:
+        contract = check_base(base.labels, needs)
+    except IncompatibleBase as exc:
+        message = (
+            f"Cannot use base {base.reference!r}: {exc}. "
+            "For a local override, restore the project pin with "
+            "'devcapsule project config authorize base-image default'. "
+            "Otherwise select a compatible base or use the launcher that supported this lock."
+        )
+        for artifact in artifacts:
+            if INSTALLER_SERVICES.get(artifact.artifact_format) in exc.missing:
+                raise MissingInstaller(artifact.url, message) from exc
+        raise CliError(message) from exc
+    return tuple(
+        f"Warning: optional {name!r} is unavailable: base {base.reference!r} ({contract.identity}) "
+        "does not supply it. The launch continues without that enhancement; "
+        "select a base that declares this service to use it."
+        for name in absent_optional_services(contract, optional, alternatives, omitted)
+    )
+
+
 def realize_environment(
     selected: ResolvedProject,
     *,
@@ -68,6 +128,7 @@ def realize_environment(
     prepare_base: Callable[[ImageDetails], None] | None = None,
     trust: HomeTrust | None = None,
     fetch: bool = True,
+    warn: Callable[[str], None] | None = None,
 ) -> RealizedEnvironment:
     """Strictly reuse or materialize the canonical image for one resolved project.
 
@@ -75,6 +136,12 @@ def realize_environment(
     the base image is not pulled, no artifact is downloaded and no image is
     built. What is missing raises :class:`NotOnThisMachine`, which says what a
     launch would bring. ``project run --print-command`` asks for that.
+
+    Warnings about absent optional services are delivered once, after the
+    environment is established: to ``warn`` when given, otherwise to
+    ``report``. A realization that raises delivers none, so a caller that
+    retries with a smaller selection warns for the selection that succeeded.
+    A caller with no progress output passes ``warn`` alone.
     """
 
     from devcapsule.configuration.capabilities import CapabilityPolicy
@@ -130,12 +197,16 @@ def realize_environment(
         obtain = required_local_image
     else:
         obtain = lambda reference: ensure_local_image(reference, capsule_platform)
+    if report is not None and fetch:
+        report("Checking the Docker base image.")
     base = obtain(base_reference)
     validate_base_image(
         base,
         platform=locked.platform,
         expected_identity=expected_base_identity,
     )
+    # This must precede display decisions, artifact acquisition and even a cache hit.
+    warnings = _check_launcher_base(selected, locked, base)
     if report is not None and local_authorization:
         report(
             f"Base selection: local override {base_reference} ({base.identity}); "
@@ -181,6 +252,10 @@ def realize_environment(
         **narration,
     )
     image = require(canonical)
+    deliver = warn or report
+    if deliver is not None:
+        for warning in warnings:
+            deliver(warning)
     return RealizedEnvironment(
         image=image,
         base=base,
@@ -258,7 +333,7 @@ def component_formations(component_id: str) -> tuple[ImageDetails, ...]:
 
 
 def omit_unavailable_optional(selected: ResolvedProject, url: str) -> ResolvedProject | None:
-    """Derive a smaller run after a download failure, preserving mandatory closure.
+    """Derive a smaller run after a download or installer failure, preserving mandatory closure.
 
     No file changes and no integrity exception is caught. Returning None means
     the failed artifact is mandatory (including developer-selected tools).

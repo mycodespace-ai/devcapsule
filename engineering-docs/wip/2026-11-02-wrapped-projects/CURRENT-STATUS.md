@@ -4,15 +4,15 @@ Mnemonic: `wrapped-projects`
 
 Start date: 2026-11-02
 
-State: paused 2026-12-13. Implementation #104 stacked on design #103. Pair Review #105 merged. Awaiting owner integration.
+State: paused 2026-12-14. Git diagnostic review complete. Owner to merge #111 into release-0.3.1.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
-Branch association: `ws-wrapped-projects/nested-git` from #103 at 4b2d8774, based on `origin/release-0.3.1` at 93ee6c1c. The original wrap branch merged in #333.
+Branch association: `ws-wrapped-projects/wrap-sources` from `origin/release-0.3.1` at bfdcee12.
 
-Integration target: `release-0.3.1` for the two owner-directed slices, then release propagation to `main` by maintenance.
+Integration target: `release-0.3.1` then propagation by maintenance.
 
-Delivery method: Two pull requests with Pair Review. The human merges each release PR.
+Delivery method: Pair Review with Claude Fable 5.2. The owner merges the release PR.
 
 Requirements: R-CONFIG-001, R-SCOPE-001, R-WRAP-001 and R-PRODUCT-002.
 
@@ -26,6 +26,24 @@ capsule with three commands. The showcase is an FRC learning project around Mech
 public robot code. The work order holds the owner's rulings; this file holds the state.
 
 ## Current State
+
+**2026-12-14.** The owner assigned multi-source wrap, removal of the Java
+switch and a [Java component order](../../work-orders/2026-12-14-java-component.md)
+for component-catalog. The new order supersedes the Temurin assignment
+below. No open bugs owned here. #103 and #104 merged at 4a52d1b6, present
+on main with the website mapping. RC8 acceptance is in maintenance.
+Use the current release tip under topic 11.2. Main's workflow differs
+only in the development version stamp.
+
+After wrap, design guided submodule absorption with the owner. Choose the
+entry point together. Preview the whole subtree, check linked and stale
+worktrees, parent metadata and running capsules, require explicit consent,
+never prune, and support partial progress and retry. Preserve pins, work,
+index and remotes. Verify relaunch and the existing workspace symlink.
+Maintenance owns candidate verification. Physical path preservation was
+closed by the owner at 5835dfa2. The three original handoffs and their
+experiment details are preserved at f37d0043.
+
 
 **2026-11-02, opened.** The owner described the feature and ruled on its shape in conversation.
 The work order records the rulings. Preparation evidence from inside the 0.3.0 capsule:
@@ -112,13 +130,105 @@ Gradle and the terminal.
 
 ## Next Resumable Task
 
-Verify the state of [#103](https://github.com/mycodespace-ai/devcapsule/pull/103)
-and [#104](https://github.com/mycodespace-ai/devcapsule/pull/104) before resuming.
-The owner merges the design first. Ensure #104 targets release-0.3.1 after
-that merge, rerun relevant checks on any changed base, then the owner
-merges #104. Verify the website link after propagation to main. Follow
-the acceptance list in the work order on the release candidate. The
-Temurin and Gradle showcase follows the two release slices.
+Check for host evidence on the third checkout. The incorrect ignore
+advice is fixed. The host cause is open. Do not infer a format mismatch
+from Git's wording alone.
+
+Verify whether the owner merged [#111](https://github.com/mycodespace-ai/devcapsule/pull/111)
+into release-0.3.1 and whether component-catalog delivered the JDK. After
+integration, check mixed-source wrap on the downloaded release candidate.
+Verify the showcase when the provider is available. Confirm the guided
+migration entry point with the owner before changing it.
+
+## 2026-12-14 — Git registration diagnostics
+
+The owner reported a valid checkout that the wrapper's Git could not
+stage. Mixed object formats reproduced the refusal on Git 2.43.0.
+The owner requested the full command and error output. Wrap prints
+the quoted command, retains multiline output, withholds credentials
+and only recommends checking ignore rules when Git confirms an exclusion.
+The reporting [bug](../../bugs/devcapsule/2026-12-14-wrap-git-add-diagnostics.md)
+is closed.
+
+Claude Fable 5.2 in Claude Code separated the decision from Git output
+and added missing clone-destination tests at d8654b11. Round 1 reconciled
+that work with full diagnostics at a5c720a2. Both pairs passed 96 focused
+unit and 109 integration cases. Accepted [#114](https://github.com/mycodespace-ai/devcapsule/pull/114)
+and merged it into #111 at b81e7bf9. Covered additional credential
+prefixes at 209613b7. The final run passed 100 focused tests and 109
+integration cases. Full build passed with 4100 Python passes, one expected
+failure, one unexpected pass and 511 web console passes. Replayed a quoted
+command with a space and apostrophe in the path and recovered every line.
+Removed the temporary review checkout and branch.
+
+## 2026-12-14 — CLI grammar and wrap
+
+The owner reproduced a missing DIR_OR_URL with two authorizations and
+three checkouts. Wrap now uses the shared grammar and generated drawing.
+The owner requires unordered EBNF. The parser rejects a second complete
+reading. Both diagram checks validate their grammars, including advanced
+config, and report a concrete witness and both readings on overlap.
+Validation expands finite choices and walks positional suffix pairs
+until they repeat, so it has no list length cutoff. The multiword
+`env` prefix is reserved in require, offer and drop. The maintenance
+bug record remains in the owner's separate release checkout.
+
+Claude Fable 5.2 reproduced a lost directory between grants on #113 at
+5d10bb05. The owner's named `--justify` supersedes the proposed refusal
+of bare words after a reason. Keep all source words. The implementor
+reconciled #113 at aba089d3, retaining terminal isolation and coverage
+for help and diagrams. The implementor passed 282 focused tests, 193
+integration tests and the full local gate at 5a2b6e44. A disposable
+wrapper with java, Eclipse, both grants and an explicit reason recorded
+all three sources with the packaged CLI. The catalog rejects jdk before
+registration.
+
+Round 1 at 1215a39b separated catalog checks from the entry layer and
+covered grants between sources. Fable compared 4,594 lines. All 112
+differences were the intended early refusal of --unverified on environment
+declarations. The implementor reproduced a misleading missing-answer
+remedy and late failure on mixed or versioned none. Round 2 at fbd0faca corrected both. Initialization takes the reason
+syntax from the wrap grammar for its remedy. Direct init retains its own
+spelling. Only a sole unversioned none on first initialization bypasses
+the catalog. The implementor passed 297 focused tests and 104 integration
+tests before merging [#113](https://github.com/mycodespace-ai/devcapsule/pull/113)
+at b636fd4c. Both assessments and acceptance are on that PR.
+
+After aligning a continuation at ceb89d99 the full local gate passed with
+4083 Python passes, one expected failure, one unexpected pass and 511
+console passes. Both diagram checks, type checks, conventions, 250 content
+pages and the executable smoke passed. Repeated the 297 focused and 202
+integration tests on the combined branch. The PEX recorded the three
+sources, both grants, Eclipse and the browser reason in disposable
+fixtures. Confirmed the missing-answer remedy and no registrations for
+jdk, mixed none and versioned none. Sent the verification request to
+maintenance on coordination at c6b097805435. The temporary review checkout
+and branch are gone.
+
+## 2026-12-14 — Multi-source wrap
+
+GPT-6.3 Astra Codex opened #111. Register checkouts inside the wrapper in
+place. Keep absolute external repositories and bare repositories as clone
+sources for existing users. Never relocate work. Scope fork and destination
+options to one source. Preserve existing fork intent on rerun. New wrappers
+use project capabilities. The Java option and generated exports are gone.
+Old annotations survive as inert metadata. The owner ruled out migration
+guidance in user docs. The order and clarification reached component-catalog,
+project-management and maintenance at e07e031d and d1631c9d.
+
+Claude Code with Claude Fable 5.2 delivered [#112](https://github.com/mycodespace-ai/devcapsule/pull/112)
+at 8735df5e. Accepted eight findings after 137 focused and 87 integration
+passes. Changes include ignore and leftover checks, symlinked root handling,
+the highest minimum regardless of order, SSH origins and missing mappings.
+Round 1 at e1bf2372 protected typed and recorded addresses in wrap. Accepted
+after 163 focused and 92 integration passes. The reviewer gate passed with
+4,020 unit passes, one expected failure, one unexpected pass and 511 console
+passes. Merged the review at fd44fd0e and repeated both focused suites on
+the combined branch. The full post-merge build passed with the same counts,
+250 content pages and local executable smoke. Assessments are on #112.
+The packaged executable
+wrapped two existing checkouts and one URL in a disposable fixture and
+preserved local edits. A recursive clone checked out all three pins.
 
 ## 2026-12-13 — Implementation Pair Review
 
@@ -201,20 +311,34 @@ website pin in the reviewer checkout until the mapping ships.
    design is an AI-workflow issue; it went to `workflow-improvements` by mail the same day
    (`2026-11-03-wrapped-projects-project-capabilities.md`). No operations slice here until the
    definition speaks and a work order comes back.
-3. Slice 2, PR2 with its Codex review: a `temurin` component in the catalog with the 17 line
-   (Adoptium release channel, checksums, the runtime template exporting `JAVA_HOME` and `PATH`);
-   `java` resolvable to it through the existing provider recommendation; a `gradle` capability
-   and a `gradle` component from the Gradle distribution channel, on `PATH` in the capsule
-   (amendment 10); `--java` and the `[sources]` `java` key removed, the guidance's export line
-   with them; the showcase wrapper re-declared with `config require 'java>=17' gradle` and
-   `config recommend java temurin-17`; the
-   acceptance run of the work order inside a capsule: `./gradlew build -x spotlessCheck` in the
-   wrapped source from the IDE terminal and by an agent told only to build. Starts on a fresh
-   `ws-wrapped-projects/temurin-component` branch from `main`.
+3. The December 14 Java order replaces the November plan to implement
+   Temurin here. Once delivered, run `./gradlew build -x spotlessCheck`
+   in the showcase from an IDE terminal and via an agent asked to build.
+   The separate Gradle component remains queued without a new target.
 
 ## Open Threads
 
-- Awaiting the human — the owner merges #103 then #104 into release-0.3.1.
+- Awaiting the owner on #111. No automatic release merge.
+- #114 left the actual host refusal open. Check Git versions, object
+  formats, ref storage and the unabridged error. Host data was unavailable
+  in this capsule. No remote format probe for URLs or automatic conversion.
+  The three directory names deliberately replay the owner's report.
+- #113 follow-ups for consideration include validating answer names and
+  values before registration, including an empty justification, and
+  improving the layout of help for long options. The owner chose named
+  reasons in wrap. Bare words, including URL-shaped ones, are sources.
+  Direct init retains its own syntax. No automatic change to other commands.
+- #112 follow-ups to consider separately include clearing a saved fork
+  upstream, distinguishing colon-bearing directory names, moving remaining
+  Git probes out of the planner and adding uniform retry advice to existing
+  project configuration errors. Review whether the older Python
+  `declare_source` helper should also withhold caller-supplied upstreams.
+- Resolved for #111. Relative paths start at the wrapper. Keep registered
+  submodule pins. Require shareable network addresses. Leave existing
+  records intact. No automatic repair of old credentials.
+- No review scratch, temporary Git fixtures or console links belong in Git.
+
+- Awaiting the Java provider for the showcase. Gradle remains separate.
 - Review proposals left open — consider custom HTTPS ports and leading-dot
   repository names if needed. Manual .gitmodules edits remain available.
   Retire the legacy host-daemon test file when working on that suite.
@@ -226,6 +350,17 @@ website pin in the reviewer checkout until the mapping ships.
   its unrelated lock change and spike-test.
 
 ## Document Index
+
+- [Reconcile Git diagnostic review with full command reporting](evidence/2026-12-14-wrap-git-add-round-1.md).
+- [Git refusal diagnostics review](evidence/2026-12-14-wrap-git-add-review.md).
+- [Review round 2 on missing answers and first initialization](evidence/2026-12-14-wrap-grammar-round-2.md).
+- [Review round 1 on unordered alternatives and named reasons](evidence/2026-12-14-wrap-grammar-round-1.md).
+- [Wrap grammar review](evidence/2026-12-14-wrap-grammar-review.md).
+
+- [Review round 1 on URL credentials](evidence/2026-12-14-wrap-sources-round-1.md).
+- [Multi-source wrap review brief](evidence/2026-12-14-wrap-sources-review.md).
+
+- [Java component order](../../work-orders/2026-12-14-java-component.md).
 
 - [Implementation review brief](evidence/2026-12-13-nested-git-implementation-review.md).
 - [Assessment of Gemini’s seven findings](evidence/2026-12-13-nested-git-design-assessment.md).

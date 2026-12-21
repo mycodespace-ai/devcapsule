@@ -199,6 +199,72 @@
       "date": "2026-12-13",
       "result": "passed: 638 passed, 18 skipped in 202.25s",
       "evidence": "Pre-rc8 integration run on release-0.3.1 after merging PR #92 (3329b410, ordinary project config grammar as data, reviewed in #93 and #95), PR #96 (8c4b295c, advanced project config grammar, reviewed in #97), PR #98 (93ee6c1c, pile-of-ideas entry), and PRs #103/#104 (4a52d1b6, native Git submodule layout D-0018, nested Git container mounts, interactive raw-gitlink migration, and website .gitmodules mapping, reviewed in #105). Live Docker test_all_supported_components_instantiate_live_capsule passed alongside all 26 test_wrap and 38 test_nested_git cases. Real-life wrap and nested Git submodule verification runs on the downloaded v0.3.1-rc8 executable."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "4a52d1b661d94034b0cd35539c0610d037c4737e",
+      "candidate-tag": "v0.3.1-rc8",
+      "candidate-sha256": "827e53e40ad9701bf110ffa2a419d10969bf53c13908c401afb8be31b576e1c9",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the built v0.3.1-rc8 PEX, plus five real-life end-to-end journeys on the downloaded public v0.3.1-rc8 executable against real Git, GitHub HTTPS, PTYs, and live rootless Docker",
+      "environment": "GitHub-hosted Ubuntu 24.04 Linux x86-64 runner (workflow run 49143483296) and local Linux x86-64 maintenance capsule against rootless Docker server 29.9.3 with isolated DEVCAPSULE_CONFIG_HOME",
+      "operator": "Candidate workflow on v0.3.1-rc8, pushed and verified by Antigravity, Gemini 4 Carbon, for maintenance",
+      "date": "2026-12-13",
+      "result": "passed: 637 passed, 18 skipped, 1 deselected in 307.88s (hosted); all 5 local real-life wrap and nested Git submodule journeys passed",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/49143483296 and https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc8. Hosted source unit tests passed 3,853 passed, 680 deselected, 1 xfailed, 1 xpassed in 188.00s. Downloaded devcapsule.pex verified against devcapsule.pex.sha256 and release-manifest.json (0.3.1rc8 / v0.3.1-rc8 / 4a52d1b6). Local real-life verification on the downloaded PEX passed: (1) project wrap preserved native Git submodule pointer files (D-0018), left foreign L2 untouched, survived recursive collaborator clone (L1 -> L2 -> L3 -> L4) plus clean and dirty wrap reruns, and launched a live L1 xfce4-terminal capsule reporting 0.3.1rc8 and recursive submodule status; (2) live capsule launch at absorbed intermediate submodule L1/L2/L3 mounted exactly two host-translated workspace binds (L3 working tree and L1/.git/modules/L2/modules/alt-L3), enforced strict ancestor isolation (L1/L2 files and databases absent, web console /api/project/tree scoped to L3), verified project info and config show, committed inside L4 and added a nested L5 submodule inside L4, survived capsule relaunch, and preserved host Git readability and unchanged parent pins; (3) forged external alternates refused before Docker (exit 2); (4) interactive PTY raw-gitlink repair wrote .gitmodules without touching the index or pin and stayed quiet on repeat launch; (5) credential-free anonymous HTTPS recursive clone of v0.3.1-rc8 materialized website at eb25323894966a240c2d4391bfb0be1cffc5bccc with clean git status."
+    },
+    {
+      "kind": "e2e",
+      "source-revision": "4a52d1b661d94034b0cd35539c0610d037c4737e",
+      "candidate-tag": "v0.3.1-rc8",
+      "candidate-sha256": "827e53e40ad9701bf110ffa2a419d10969bf53c13908c401afb8be31b576e1c9",
+      "tests": "Manual project run before and after git submodule absorbgitdirs. Follow-up symlink experiment with an existing venv, Codex /resume and nested Git commits. Selected to reproduce the owner's path regression.",
+      "environment": "Linux x86-64, rootless Docker 29.9.3, xfce4-terminal image sha256:42eef7c8f0014a0eeb2c74950f20224481622eb53e6daeb078cfa60b546d6223, Git 2.43.0, Python 3.12.3, Codex CLI 0.177.4 with offline provider",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-14",
+      "result": "failed on RC8 after conversion. A manual symlink restored the default picker and pip. The physical directory still changed.",
+      "evidence": "engineering-docs/bugs/devcapsule/2026-12-14-submodule-changes-project-path.md. The default Cwd filter showed zero sessions without the alias and one with it. The original prompt reopened. Project and child commits persisted. Docker stop ended the sessions with 143. The test container and fixture were removed."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "7ea85c2c359395d17a9f57dd8319d53ceefbbd03",
+      "tests": "nox -s integration, including the Docker all-components launch and the standalone gcloud and gh installation probes",
+      "environment": "Linux x86-64 maintenance capsule, rootless Docker 29.9.3, Python 3.12.3, pytest 9.1.1. DEVCAPSULE_NESTED_USER unset in the test session. Local PEX built from release-0.3.1.",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-15",
+      "result": "failed: 3 failed, 746 passed, 10 skipped in 237.84s",
+      "evidence": "First RC9 preflight after #111. The all-components test forced host IDs outside the nested namespace. gcloud could not read private state. The gcloud and gh smoke tests could not create caches in /opt/devcapsule-gate."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "7093544f8715db090d741b8a59c298eac953a21b",
+      "tests": "nox -s integration, including the Docker all-components launch and the standalone gcloud and gh installation probes",
+      "environment": "Linux x86-64 maintenance capsule, rootless Docker 29.9.3, Python 3.12.3, pytest 9.1.1. DEVCAPSULE_NESTED_USER unset in the test session. Local PEX built from release-0.3.1.",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-15",
+      "result": "passed: 749 passed, 10 skipped in 247.86s",
+      "evidence": "RC9 preflight after correcting test identity and cache selection. The live test launched Xfce Terminal, verified the desktop and web console, probed installed tools including gcloud and gh, and ran Chromium through Playwright. The separate offline gh and gcloud tests ran as UID 1000. No launcher, image or lock changes in the correction."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "7093544f8715db090d741b8a59c298eac953a21b",
+      "candidate-tag": "v0.3.1-rc9",
+      "candidate-sha256": "af13bd18854d24149e758b1b5396312659dde6ab489d0197f2031d15d0cf8e6c",
+      "tests": "pytest --no-cov -m \"integration and not docker\" tests/integration against the release PEX on GitHub, followed by local checks of the downloaded PEX, help and project wrap with three Git checkouts",
+      "environment": "GitHub Actions Linux x86-64, run 49759511955. Linux x86-64 maintenance capsule with an isolated home and temporary Git repositories for the wrap check.",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-16",
+      "result": "passed: 737 passed, 19 skipped, 3 deselected in 296.22s (hosted). Download verification and three-source wrap passed locally.",
+      "evidence": "https://github.com/mycodespace-ai/devcapsule/actions/runs/49759511955/attempts/2. Verified the checksum, release manifest including frozen inputs, version and source identity. Checked top-level, project run, pycharm build and project wrap help. With java and Eclipse, the wrapper preserved three Git pins and local edits, applied host-x11 and host-browser and kept the justification with the browser. No IDE launched in this check."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "c73bc3bdc39d29e37b0077dbdf0b920d1caec6de",
+      "tests": "cd devcapsule-src && .venv/bin/python -m nox -s integration (all tests/integration, including Docker)",
+      "environment": "Linux x86-64, Python 3.12.3, rootless Docker 29.9.3, clean release-0.3.1 checkout in the development capsule. Local PEX built by Nox. Dedicated pytest base directory.",
+      "operator": "GPT-6.3 Astra Codex for maintenance",
+      "date": "2026-12-17",
+      "result": "passed: 749 passed, 10 skipped in 257.59s",
+      "evidence": "RC10 preflight. The live all-components test exercised the desktop, web console, installed tools and Chromium. Offline gh and gcloud tests passed. A separate clean checkout launch verified the three agents and gh on the embedded-40 project lock. The terminal mapped UID and GID 1000 and had no DEVCAPSULE_NESTED_USER. Both test launches were removed."
     }
   ]
 }

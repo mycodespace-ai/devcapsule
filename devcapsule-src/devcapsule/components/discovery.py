@@ -2,10 +2,12 @@
 
 No installer is executed and no executable payload is acquired here. A release
 pointer establishes availability, never the support/security state of old builds.
+The public discovery adapters, including EclipseDiscovery, expose check(current, platform).
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import date
 import json
 import re
@@ -103,14 +105,18 @@ class XfceTerminalDiscovery(VendorDiscovery):
         return _available(url, current, latest, "Published for Ubuntu Noble.")
 
 
+@dataclass(frozen=True)
 class EclipseDiscovery(VendorDiscovery):
+    """Select the stable Java package from a listing read on demand."""
+
+    read_listing: Callable[[], bytes]
     source = "https://www.eclipse.org/downloads/packages/"
 
     def _check(self, current: str, platform: str) -> ChannelReport:
         if re.fullmatch(r"[0-9]{4}-(?:03|06|09|12)-R", current) is None:
             raise ValueError("expected an Eclipse quarterly release such as 2026-09-R")
         arch = "x86_64" if platform == "linux-amd64" else "aarch64"
-        document = read_metadata(self.source).decode("utf-8")
+        document = self.read_listing().decode("utf-8")
         versions = set(re.findall(
             rf"eclipse-java-([0-9]{{4}}-(?:03|06|09|12)-R)-linux-gtk-{arch}\.tar\.gz", document))
         if len(versions) != 1:

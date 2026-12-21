@@ -11,15 +11,9 @@ keeps it true.
   fork of that upstream: changes and pull requests go to the origin, the
   upstream is read-only.  Absent, the origin is the upstream itself and the
   intent is to learn; nothing is pushed anywhere.
-* ``java`` names the Java line the source builds with, ``"17"``: the
-  project-level requirement stays the capability, and this key says which
-  line, because a requirement knows only ``NAME>=VERSION`` and a 25 would
-  satisfy ``>=17`` while the source's build rejects it.
-
-This module is pure: it validates and renders the table.  Whether a line is
-installed in the capsule is the runtime's question, asked at launch.  A
-launcher older than this field reads the table as an extension and carries
-it, which is what R-CONFIG-001 asks of a new declaration.
+* ``java`` is legacy metadata. Older wrappers retain their annotation on
+  round trips. It neither installs nor selects a JDK. New wrappers declare
+  capabilities and provider recommendations at project scope.
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from devcapsule.cli_grammar import (
-    Alt, Arg, CommandSyntax, Expr, Flag, Grammar, Many1, Mismatch, Opt, Option, Refusal, Rest, Scoped, Section, Seq,
+    Alt, Ambiguous, Arg, CommandSyntax, Expr, Flag, Grammar, Many1, Mismatch, Opt, Option, Refusal, Rest, Scoped, Section, Seq,
     Track,
     brief, command_lines, destinations, domain, former_options, is_kind, options_of, parse, project_rows, render_help,
     scope_options, scoped_commands, selectors, synopsis, tokens, usage,
@@ -407,3 +407,74 @@ def test_former_options_are_those_a_refusal_names_and_no_use_takes(
     """``--thick`` is named by a refusal of ``spray`` only; the options that the refusals of ``paint`` name
     are options of its uses, so it has no former option."""
     assert former_options(command) == expected
+
+
+def test_repeated_scalar_and_compound_options_keep_occurrences_in_order() -> None:
+    """The option declaration owns its arity, leaving following words for the repeated position."""
+    cmd = CommandSyntax("paint", (Track(Seq((
+        Opt(Option("--color", "NAME", "colors", repeatable=True)),
+        Opt(Option("--set", "KEY", "settings", additional=("VALUE",), repeatable=True)),
+        Many1(Arg("surfaces", ("SURFACE",))),
+    ))),))
+    result = parse(Grammar("tool", (Section("Work", (cmd,)),)), cmd,
+                   ["--color", "red", "--set", "a", "1", "--color=blue", "--set", "b", "2", "floor", "roof"])
+    assert result.values == {"colors": ("red", "blue"), "settings": (("a", "1"), ("b", "2")), "surfaces": ("floor", "roof")}
+
+
+def test_incomplete_compound_option_does_not_consume_the_next_flag() -> None:
+    """A missing value names the option and both expected fields."""
+    cmd = CommandSyntax("paint", (Track(Seq((Option("--set", "KEY", "setting", additional=("VALUE",)), Opt(QUIET)))),))
+    with pytest.raises(Mismatch, match="--set: expected KEY VALUE"):
+        parse(Grammar("tool", (Section("Work", (cmd,)),)), cmd, ["--set", "color", "--quiet"])
+
+
+def test_repeated_option_in_the_synopsis_marks_the_whole_group() -> None:
+    """The ellipsis repeats an occurrence, not an arbitrary number of trailing values."""
+    expr = Opt(Option("--grant", "NAME", "grants", additional=("VALUE",), qualifier=("--justify", "WHY"), repeatable=True))
+    assert tokens(expr) == ("[--grant NAME VALUE [--justify WHY]]...",)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_parser_never_chooses_between_complete_alternatives(reverse: bool) -> None:
+    """An open position and a literal have two strict readings in either order."""
+    branches = (Arg("family", ("env",)), Arg("name", ("NAME",)))
+    cmd = CommandSyntax("add", (Track(Alt(branches[::-1] if reverse else branches)),))
+    with pytest.raises(Ambiguous) as failure:
+        parse(Grammar("tool", (Section("Work", (cmd,)),)), cmd, ["env"])
+    assert "tool add env" in str(failure.value)
+    assert "'family': 'env'" in str(failure.value) and "'name': 'env'" in str(failure.value)
+
+
+@pytest.mark.parametrize("other", [
+    Flag("--grant", "allow"), Option("--grant", "NAME", "simple"), Flag("--justify", "standalone"),
+])
+def test_splitting_an_option_requires_one_syntax(other: Flag | Option) -> None:
+    """No other track can reinterpret an option's arity or turn a qualifier into an independent flag."""
+    grant = Option("--grant", "NAME", "grant", additional=("VALUE",), qualifier=("--justify", "WHY"))
+    with pytest.raises(Mismatch, match="--grant|--justify"):
+        options_of(CommandSyntax("add", (Track(grant), Track(other))))
+
+
+def test_usage_longer_than_two_help_widths_continues_on_indented_lines() -> None:
+    """A long usage keeps every part whole and in order, on lines no wider than the 79 columns of the help."""
+    options = tuple(Opt(Option(f"--option-{index:02}", "VALUE", f"dest_{index}")) for index in range(12))
+    wide = CommandSyntax("wide", (Track(Seq((*options, Arg("name", ("NAME",))))),))
+
+    lines = usage("tool wide", wide).splitlines()
+
+    assert lines[0].startswith("usage: tool wide [-h] ") and len(lines) > 1
+    assert all(line.startswith("    [--option-") and len(line) <= 79 for line in lines[1:])
+    assert " ".join(line.strip() for line in lines).split()[4:] == [
+        *(word for index in range(12) for word in (f"[--option-{index:02}", "VALUE]")), "NAME"]
+
+
+def test_help_of_one_use_with_a_wrapped_usage_leaves_out_the_forms() -> None:
+    """The wrapped usage of a command with one use already is its form; the description is followed by the
+    argument table after one blank line."""
+    options = tuple(Opt(Option(f"--option-{index:02}", "VALUE", f"dest_{index}")) for index in range(12))
+    wide = CommandSyntax("wide", (Track(Seq((*options, Arg("name", ("NAME",), help="What to widen.")))),))
+
+    text = render_help("tool wide", wide, "Widen things.", {})
+
+    assert "forms:" not in text
+    assert "NAME\n\nWiden things.\n\narguments:\n  NAME  What to widen.\n" in text

@@ -6,6 +6,28 @@ new and what is fixed since 0.3.0. Records, workflow rules and the
 project's own housekeeping are left out on purpose. The adopter notes for
 the final release, `notes.md`, are written from this file.
 
+RC10 updates the Linux amd64 catalog to Codex 0.178.0, Claude Code 2.1.348,
+Antigravity CLI 1.5.32 and PyCharm 2026.3.1. Existing locks and personal
+IDE selections stay in effect. This repository now offers GitHub CLI
+2.107.0 by default. To review how its new recommendations differ from
+your saved version set, run `devcapsule project versions follow-project`.
+
+[v0.3.1-rc9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9) was published on 2026-12-16 at `7093544f` with these changes.
+
+- `project wrap` accepts several existing checkouts and remote URLs together.
+  A browser authorization can carry its own `--justify` argument. A Git failure
+  names the command and shows the diagnostic.
+- Add Google Cloud CLI with `gcloud` or GitHub CLI with `github-cli`.
+- The launcher checks the base image contract before acquiring components.
+  An absorbed submodule retains its default workspace alias. The nested user
+  setting no longer passes to child processes.
+- `project run` records progress before the image exists. Use `project diagnose`
+  to locate the launcher's log while downloads are running. After Ubuntu
+  removes a locked package, the launcher tries dated Ubuntu archives and
+  checks the same digest.
+
+RC8 was published on 2026-12-13 at `4a52d1b6`: `project wrap` preserves Git's native submodule layout (`D-0018`), capsule launches at absorbed nested submodules bind both the selected working tree and its verified writable Git directory, interactive `project run` offers raw-gitlink migration, `.gitmodules` restores the public `website` mapping, and all ordinary and advanced `project config` commands parse from typed grammar values (verified in real life on the downloaded executable).
+
 RC7 was published on 2026-12-08 at `702dc6a2`: on a rootless Docker daemon the capsule's session runs under the host user's IDs, not as root, so Claude Code accepts its seeded permission mode; and a launch with `--ide xfce4-terminal` no longer uses PyCharm's directories or stops on PyCharm's lock.
 
 RC6 was published on 2026-12-03 at `12ed099c`. It replaces the 22 alphabetical `project config` subcommands with 11 purpose-grouped commands (`show --choices`, `forget`, `add` / `remove`, and `--required` / `--offered` / `--recommended` scope flags) and adds the rendered `project-config-syntax.svg` syntax diagram while keeping the earlier spellings accepted under `--help --advanced` (verified on the downloaded executable).
@@ -74,11 +96,11 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
   IDE smokes ran on. Nothing changes for `linux-amd64`, which keeps the
   0.3.0 base.
 - **`project wrap` and nested Git submodules.** Run at the top of a wrapper
-  Git repository, `project wrap` adds someone else's repository as a submodule
+  Git repository, `project wrap` registers one or more local checkouts or URLs as submodules
   while keeping Git's native submodule layout (`D-0018`), including on reruns
   after `git clone --recurse-submodules`. It requires the capabilities you
-  name, creates or extends the manifest and lock, declares the source under
-  `[sources."<path>"]` with its Java line and optional fork upstream, and
+  name, creates or extends the manifest and lock, declares each source under
+  `[sources."<path>"]` with an optional fork upstream, and
   writes `AGENTS.md` and `README.md` from the manifest without inferring from
   the foreign tree. Launching a capsule on an absorbed nested submodule mounts
   both the submodule working tree and its verified writable Git directory so
@@ -125,7 +147,17 @@ The RC4 source also adds Xfce Terminal as a selectable desktop, updates the linu
 
 - **Typed `project config` grammar.** Both the eleven ordinary `project config` commands (`CONFIG`, PR #92) and the advanced commands, earlier spellings, and `capabilities --recover` (`ADVANCED`, PR #96) are parsed from typed grammar values, which also compute their help pages and the syntax diagram. What a user can meet: `config --help --advanced` lists each use of an advanced command on its own row; `config COMMAND --help` lists each form under `forms:`; a command line that fits no form is answered with the forms; `show --choices=NAME` is no longer taken (write `show --choices NAME` or `show NAME --choices`); repeated options are refused; `authorize ACCESS none --recommended` points to `forget ACCESS --recommended`; and `require`, `offer`, and `drop` refuse `--unverified` after `env`.
 
+- **Project paths after submodule conversion.** After RC8, DevCapsule keeps
+  the default `/workspace` path usable through a symlink. Tools that resolve
+  it may see a new project under `/project-layout`. If saved sessions seem
+  missing, [reopen the project through the link](../../../docs/containment/the-boundary.md)
+  or select the prior session from the tool's full history.
+
 ## Fixed
+
+- After RC8, IDEs and jobs in a rootless capsule no longer inherit
+  `DEVCAPSULE_NESTED_USER`. The launcher uses it once to set up the session.
+  Programs started inside the capsule no longer receive that request.
 
 - **A capsule on rootless Docker no longer runs your session as root.** On a rootless daemon the capsule's session now has your own user and group IDs, through a nested user namespace, so Claude Code starts with its seeded permission mode and no repair of `~/.claude/settings.json` is needed after a restart. The capsule starts with the `SETFCAP` and `SYS_ADMIN` capabilities to do this; a capsule with `development-sudo` keeps the root session. See [Rootless Docker](../../../docs/platforms/linux.md#rootless-docker). Shipped in `v0.3.1-rc7` and verified on a rootless host.
 

@@ -1,33 +1,70 @@
 ---
 description: Work on a repository that is not yours, and carries no DevCapsule configuration, by wrapping it as a submodule of a small project of your own.
 weight: 3
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 # Someone else's repository
 
-The first slice provides the declaration, `project wrap`, and generated
-guidance. The base image's additional JDK, automatic session selection,
-and capsule acceptance are planned for slice 2. The commands below describe
-the intended workflow; the complete capsule workflow is not yet validated.
+Use a small Git repository of your own to hold the DevCapsule configuration.
+The projects you want to explore or change live inside it as submodules.
+This keeps your setup out of their repositories.
 
-A project you want to read, build or debug is not yours to configure: an
-open-source project with an afternoon of setup instructions, or a robotics
-team's public code you want to learn from. Do not send them a pull request
-with a DevCapsule configuration. Wrap the repository instead: a small
-repository of your own holds the configuration, and theirs is a Git submodule
-of it. Nothing is written into their tree.
+Here is how to open a project for study.
 
 ```bash
 mkdir frc-learning && cd frc-learning && git init
-~/.local/bin/devcapsule project wrap https://github.com/Mechanical-Advantage/RobotCode2025Public --require java --java 17
-~/.local/bin/devcapsule project run
+devcapsule project wrap --require java https://github.com/Mechanical-Advantage/RobotCode2025Public
+devcapsule project run
 ```
 
-`wrap` adds the submodule, requires what you name, writes the manifest and
-the lock, and writes an `AGENTS.md` and a `README.md` that say what is foreign,
-under whose control, and which Java to use. `run` opens the capsule with the
-IDE on the wrapper; the code is in the submodule. Commit what `wrap` produced;
-anyone who clones the wrapper must initialize its submodules before running it.
+The IDE opens the wrapper. The code is in `RobotCode2025Public`.
+Check the project's build requirements before building. This example
+requests Java and leaves the JDK version open.
+
+## Several repositories
+
+Suppose you already have a clone in `vendor/library` under the wrapper.
+Add it and a second repository in one command.
+
+```bash
+devcapsule project wrap --require java vendor/library https://github.com/example/client.git
+```
+
+Use a directory to **keep a checkout in place**. Paths are relative to the
+wrapper, including when you select it with `project --path`. An absolute
+path inside the wrapper also works. A standalone checkout needs a commit
+and one fetch URL in `origin` suitable for sharing. Review it with
+`git remote -v`. The command registers that URL in `.gitmodules` and
+stages your current commit. It keeps your branch, staged and unstaged
+edits, untracked files and Git directory. A linked worktree with external
+Git data needs Git registration first.
+
+Use a URL to **clone**. Git places the clone under the repository name.
+Give the address without a password, a token or a query string. It is
+written to files you commit, so `wrap` refuses one that carries a secret.
+Let a Git credential helper or an SSH key authenticate. The same holds
+for `--upstream`.
+An absolute path to a repository outside the wrapper or a bare Git repository
+also requests a clone. A local path in `.gitmodules` may be inaccessible to
+collaborators. To avoid a clone, put the checkout inside the wrapper first.
+The command never moves a checkout.
+
+Git records each checkout's current commit in the wrapper. If Git refuses
+to stage a checkout, compare the object formats with
+`git rev-parse --show-object-format` in the wrapper and
+`git -C DIR rev-parse --show-object-format` for the checkout.
+Keep SHA-1 and SHA-256 projects in separate wrappers. In a new, empty
+directory, `git init --object-format=sha256` creates a SHA-256 wrapper.
+
+For a custom destination use `wrap --path vendor/client URL`. Use
+`--path` and `--upstream` with one source at a time. The sources can follow
+`--authorize NAME VALUE` directly. If you also give a reason for a
+recommendation, put `--justify "reason"` immediately after the value. See the
+[wrap syntax diagram](../reference/cli.md#wrap).
+
+Review and commit the wrapper files and submodule pins. A pin records
+only committed work. Check that collaborators can fetch those commits.
+Your local edits stay in the source checkout.
 
 ## Clone and reopen a wrapper
 
@@ -73,17 +110,16 @@ an invalid registration. Resolve conflicts and local edits before retrying.
 
 ## What you tell `wrap`
 
-The launcher infers nothing from a foreign tree. You name what every
-checkout must have, `--require java`, as you would with `init`, and the Java
-line the source builds with, `--java 17`. The line matters because a build
-such as WPILib's refuses any other JDK; the generated `AGENTS.md` names it,
-and the matching JDK must exist under `/opt/java/<line>`. The additional JDK
-in the base and the session-wide selection are planned for the next slice.
+Each `--require` applies to the whole project. Without one, `wrap` still
+registers the sources. It infers no tools from their files. The generated
+instructions ask the agent to work out the build with you.
 
-Name nothing and the source is still wrapped, with its build unsettled: the
-`AGENTS.md` tells the agent to find out with you, from the source's own
-files, before assuming. The IDE is recommended separately,
-`devcapsule project config ide java-ide --recommended`, as for any project.
+For Java, use `--require java` for any JDK or `--require 'java>=17'` for
+a minimum. A newer JDK can satisfy that minimum. Check `java -version`
+and `javac -version` if a build requires a particular JDK. See
+[capabilities and provider selection](../configuration/capabilities.md).
+Select the IDE separately with
+`devcapsule project config ide java-ide --recommended`.
 
 ## Learning or changing
 
@@ -93,13 +129,13 @@ means `URL` is your fork of `UPSTREAM`: your changes and pull requests go to
 the fork, and the upstream is never written to unless its maintainers ask.
 The `AGENTS.md` carries the same rule for the agent.
 
-## Several repositories
+A rerun without `--upstream` preserves an existing fork declaration.
 
-Run `wrap` once per repository. The second run extends the manifest and
-regenerates the two files. `--path NAME` picks the directory when the
-repository's name will not do. A run interrupted by a network failure is
-finished by running it again when Git registered the submodule from the same
-URL. A registered source with a missing directory is initialized again.
+## Repeating or resuming a wrap
+
+The command checks paths for conflicts before adding any submodule.
+If a later clone fails, earlier registrations remain. Correct the problem
+and repeat the command. A registered source with a missing directory is initialized again.
 A registered path with another URL is refused, even when its directory is
 missing. Paths through symlinks are refused.
 
