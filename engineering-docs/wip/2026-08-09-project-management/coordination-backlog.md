@@ -7,6 +7,18 @@ its own release commitment. Older undecided entries gain no V1 commitment
 merely by appearing here. An assigned item is carried by its owning workstream;
 this list retains only the coordination obligation.
 
+## December 21 release decision
+
+[D-0019](../../decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md) replaces the planned 0.3.1 final with 0.4.0.
+The [pre-cut review](2026-12-21-note-0-4-0-component-review.md) lists the updates to assess.
+Keep rootless build verification in 0.4.0. The December 14 owner correction
+in the Nox intake moved optimization out of this cycle.
+Earlier scheduling below records the original targets.
+The next feature release requires the upgrade experience. The owner
+reports recurring PyCharm update prompts and difficulty applying the update
+in a capsule. Include this case when scoping IDE upgrade and recovery.
+The project-management intake still needs separate dispositions.
+
 ## Reliable and efficient local Docker builds for 0.3.1
 
 On December 13 the owner reported local failures of `nox -s build` and

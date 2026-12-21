@@ -132,6 +132,7 @@ status file; internal WIP/archive documents use the local index in that status.
 - [D-0016 A Required IDE Stays Required; One Launch May Depart From It Explicitly](engineering-docs/decisions/product/d-0016-explicit-launch-departure-from-a-required-ide.md) (accepted 2026-10-28)
 - [D-0017 The Launcher Delivers Its Web Console Package On The Base Interpreter](engineering-docs/decisions/product/d-0017-launcher-delivers-web-console-package.md) (accepted 2026-11-08)
 - [D-0018 Preserve Git’s native submodule layout](engineering-docs/decisions/product/d-0018-native-git-submodule-layout.md) (accepted 2026-12-13)
+- [D-0019 Release the accumulated work as 0.4.0 and preserve the upgrade commitment](engineering-docs/decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md) (accepted 2026-12-21)
 
 - [Decision record template](engineering-docs/decisions/product/_template.md)
 - [D-0001 Capability-First CLI Model](engineering-docs/decisions/product/d-0001-capability-first-cli-model.md)
