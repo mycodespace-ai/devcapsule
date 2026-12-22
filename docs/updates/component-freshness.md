@@ -3,7 +3,7 @@ description: What an update check can and cannot establish, which vendor feeds D
 aliases:
   - /docs/guides/component-freshness/
 weight: 3
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 # How DevCapsule checks component freshness
 
@@ -105,9 +105,10 @@ fetches DevCapsule's versioned fallback feed and links to the
 - If no current diagnosis matches, status stays `unknown` with the timestamp of
   the last good check. Transient network errors never block an offline launch.
 
-The feed is read from the DevCapsule website,
-`https://devcapsule.mycodespace.ai/status/compatibility-v1.json`. Three sources
-answer in turn, and the report says which one did:
+The launcher tries `https://devcapsule.mycodespace.ai/status/compatibility-v1.json`.
+At release review the site returned HTTP 404. If the site is unavailable,
+check the source and date of any diagnosis before relying on it. The launcher
+tries three sources in order and identifies the one it used.
 
 1. The published feed, fetched once per check with an eight-second timeout
    and a one-megabyte bound. A successful fetch is kept in your cache home,

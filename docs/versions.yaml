@@ -2,7 +2,7 @@
 # Authoritative on main. Promote on the release branch before the final tag
 # and demote the previous ones, per the release runbook.
 contract: 1
-current: 0.3.0
+current: 0.4.0
 notice: >
   DevCapsule 0.x is for early adopters. We publish the documentation of every released
   version, and we ask you to run the current release: it is the one we fix. Whether
@@ -14,12 +14,15 @@ versions:
   # Release checkout only. Keep the published documentation on 0.3.0 until promotion.
   source-version: "0.4.0"
   status: development
+- version: 0.4.0
+  source: docs-0.4.0
+  status: supported
 - version: 0.3.0
   source: docs-0.3.0
-  status: supported
+  status: deprecated
 - version: 0.2.15
   source: docs-0.2.15
-  status: deprecated
+  status: unsupported
 - version: 0.2.14
   source: v0.2.14
   status: unsupported

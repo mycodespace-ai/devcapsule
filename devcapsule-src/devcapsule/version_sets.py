@@ -551,7 +551,9 @@ def _pin_artifacts(value: dict[str, Any]) -> None:
         digest = sha256_file(acquired.path)
         destination = cache_root() / "artifacts" / "sha256" / digest
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(acquired.path, destination)
+        # Both digest paths can already be hard links to the verified download.
+        if not destination.is_file() or not destination.samefile(acquired.path):
+            shutil.copyfile(acquired.path, destination)
         value["sha256"] = digest
     for item in value.values():
         if isinstance(item, dict):

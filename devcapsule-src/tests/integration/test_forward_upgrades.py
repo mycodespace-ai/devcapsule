@@ -454,3 +454,35 @@ def test_bulk_upgrade_keeps_matching_project_npm_release(journey, monkeypatch, c
     assert invoke(s.root, "versions", "--upgrade", "--all") == 0
     assert "Keeping the existing checksums" in capsys.readouterr().out
     assert not s.prepared and not s.launched and s.record.read_bytes() == before
+
+
+@pytest.mark.parametrize("journey", [("codex-agent",)], indirect=True)
+def test_trial_reuses_hardlinked_npm_artifacts(journey, monkeypatch):
+    """The npm and project hashes can already name the same cached wrapper and binary."""
+    import base64
+    from devcapsule.components.channels import ChannelSelection
+    from devcapsule.components.npm_channel import NpmChannel
+    s = journey
+    pin = load_toml(s.lock)["components"]["codex"]
+    pin["version"] = "99.0.1"
+    links = []
+    for entry in (pin, pin["artifacts"]["linux-amd64"]):
+        data = entry["npm-package"].encode()
+        digest = hashlib.sha512(data)
+        entry["integrity"] = "sha512-" + base64.b64encode(digest.digest()).decode()
+        del entry["sha256"]
+        root = cache_root() / "artifacts"
+        source = root / "sha512" / digest.hexdigest()
+        target = root / "sha256" / hashlib.sha256(data).hexdigest()
+        for path in (source, target):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        source.write_bytes(data)
+        target.hardlink_to(source)
+        links.append((source, target))
+    monkeypatch.setattr(NpmChannel, "select", lambda self, version, platform: ChannelSelection(pin, (platform,)))
+    monkeypatch.setattr("devcapsule.materialization.urlopen", lambda url: pytest.fail("unexpected download"))
+    assert invoke(s.root, "run", "--upgrade", "codex") == 0
+    selected = load_toml(s.record)["version-set"]
+    assert "trial" in selected and s.lock.read_bytes() == s.original
+    for source, target in links:
+        assert source.samefile(target) and target.name in selected["lock"]

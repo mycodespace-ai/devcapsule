@@ -61,6 +61,40 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 
 ## Candidate history and acceptance
 
+### RC1 published on 2026-12-22
+
+The owner merged [#132](https://github.com/mycodespace-ai/devcapsule/pull/132)
+at `a289d592`. [Publication](https://github.com/mycodespace-ai/devcapsule/actions/runs/51042410298)
+built [0.4.0 RC1](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0-rc1)
+from `5da3003e10ffd5681117414ac3a55a48650612d3`. Verified all three assets.
+The PEX SHA-256 is `47a51c06b39f6b61c05556e243cc4565a4f2181cc35680b8c9a6a3ac309cbb1e`.
+Version, source, release branch, mainline ancestry, both catalog platforms
+and frozen inputs agreed with the published manifest. All seven named
+[clean machine, cache and runtime cases](test-runs.json) passed on Linux AMD64.
+
+**Do not promote RC1.** A [linked Codex cache](../../bugs/devcapsule/2026-12-22-codex-trial-hardlinked-cache.md)
+prevented the upgrade on a copy of the development checkout.
+The downloaded launcher returned 2 before opening the trial.
+The regression test failed before the fix and passed afterward.
+
+### RC2 preparation on 2026-12-22
+
+A local fixed build ran five terminal sessions in an isolated copy of the
+development project on rootless Docker 29.9.3. Bulk preparation kept the
+original linked cache. Two launches used Codex 0.179.0, discard restored
+0.178.0, an explicit upgrade ran 0.179.0, and a final launch after commit
+used 0.179.0 without a trial warning. Each session exited zero. The
+desktop, mounted launcher, version report and project lock checks passed.
+The shared lock stayed byte-identical. Repeat with the downloaded RC2
+before closing the bug.
+
+The [adopter notes](notes.md) and promoted manifest prepare the final
+documentation. Keep the release checkout's existing quoted source version
+and comment so the mainline merge retains its own development version.
+The compatibility endpoint returned HTTP 404 on December 22. Disclose
+fallback behavior. Keep the proposed publication scope and CLI differences
+open for owner confirmation before final acceptance.
+
 ### RC1 preflight with bulk preparation on 2026-12-21
 
 Use `5da3003e10ffd5681117414ac3a55a48650612d3` for RC1 after the owner
@@ -172,8 +206,8 @@ The integration record at `14db41b7` follows the tested source `e8403350`.
 ### Acceptance checklist
 
 - [x] Run build and Docker integration on the RC1 source.
-- [ ] Verify RC1 propagation to main, then tag the tested source and verify
-  the downloaded artifacts. Prepare upgrades without launching with
+- [x] Verify RC1 propagation, tag, publication, manifest and checksums.
+- [ ] Verify a downloaded successor on the linked cache. Prepare upgrades with
   `project versions --upgrade --all`. In an isolated checkout try a component, rerun
   it, discard and verify the original pins. Try again, commit and check
   that the reminder clears and the shared lock stays unchanged.
@@ -192,8 +226,9 @@ The integration record at `14db41b7` follows the tested source `e8403350`.
   Confirm real profile migration, licensed IDE use and authenticated actions
   with the owner. Run a named end-to-end suite on the accepted download and
   record checksum and selection rationale.
-- [ ] Review docs, notes and compatibility, promote the docs manifest, record
-  owner acceptance and verify the final catalog matches the candidate.
+- [ ] Verify the documentation branch against the accepted source, repeat
+  the named end-to-end cases on its download and confirm the test section.
+  Record owner acceptance and verify the final catalog against the candidate.
 - [ ] Once latest, preview, select, launch and roll back a personal base and
   IDE on an authorized disposable checkout. Check unchanged project pins
   and an identical preview. Retain the launcher for a later digest change
