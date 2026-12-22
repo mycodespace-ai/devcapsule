@@ -47,6 +47,14 @@ including any adopt-or-hold decisions. ARM64 retains its existing tool pins
 pending native combination validation. Account for remaining platform gaps
 and any deferred component with an assigned follow-up before acceptance.
 
+The December 22 recheck used the stable Linux AMD64 feeds.
+
+| Agent and vendor source | RC2 pin | Available | Disposition |
+|---|---|---|---|
+| [Codex](https://registry.npmjs.org/@openai%2Fcodex/latest) | 0.179.0 | 0.179.0 | Current. Passed checkout trials. |
+| [Claude Code](https://downloads.claude.ai/claude-code-releases/latest) | 2.1.353 | 2.1.355 | Owner decision pending. |
+| [Antigravity CLI](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | 1.6.1 | 1.6.2 | Owner decision pending. |
+
 Component-catalog owns bases under [the local policy](../../../WORKFLOW-LOCAL.md#base-images).
 Use its [native report and Docker Hub verification](../../wip/2026-08-30-component-catalog/2026-12-21-note-040-base-refresh.md).
 The [previous Graphviz checks](https://github.com/mycodespace-ai/devcapsule/actions/runs/50709248972)
@@ -60,6 +68,46 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 | linux-arm64 | `97fa04e301db0213d08937cc4c293e824355e0293907e5c8473c0fb372308142` |
 
 ## Candidate history and acceptance
+
+### RC2 published on 2026-12-22
+
+After [#133](https://github.com/mycodespace-ai/devcapsule/pull/133) merged,
+[publication](https://github.com/mycodespace-ai/devcapsule/actions/runs/51058770320)
+passed on `8dc7adec735fea6cb12568e17f06f0274c4ef923`.
+The hosted integration run passed 763 tests, skipped 19 and deselected
+three Docker cases covered locally. The [download](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0-rc2)
+reported `0.4.0rc2`. Its SHA-256 was
+`ba22eeca2f4f7dcac5e61d68d061dba433fbfb9a802dc0859a71bc81bb365774`.
+Source, tag, main ancestry, both catalog platforms, frozen inputs and
+the published manifest matched. The `docs-0.4.0` tree matched the tag.
+All seven [end-to-end cases](test-runs.json) passed on Linux AMD64.
+The test names and selection rationale match the [notes](notes.md#end-to-end-tests-run).
+
+- The downloaded launcher prepared `project versions --upgrade --all` on
+  the linked cache with the development project's `embedded-40` lock.
+  Two Xfce terminal sessions used Codex 0.179.0. Discard restored 0.178.0.
+  A new explicit trial and the relaunch after commit both used 0.179.0.
+  All five exited zero. Only trials showed the reminder. The shared lock
+  remained unchanged. This verifies the RC1 blocker.
+- The [#127](https://github.com/mycodespace-ai/devcapsule/pull/127) lock
+  from `3a4ee03d` passed configuration and a separate terminal launch.
+  Bulk upgrade made no changes while the latest stable catalog was absent.
+  Both locks ran the downloaded PEX inside the capsule. The terminal,
+  shell and a separate job mapped to 1000:1000 without inheriting the
+  nested user request. A fresh RC2 capsule ran `nox -s build` on
+  `30fdc5d7` with no identity workaround. The 4,273 core passes, one
+  expected failure, one unexpected pass and 511 console passes matched
+  the development build. See the [remaining checks](bugs.md).
+- A fresh project selected `embedded-42`, the published AMD64 base,
+  PyCharm 2026.3.2 and Codex 0.179.0. The configuration check passed.
+  Eclipse 2026-09-R opened from an empty component cache with the
+  unchanged 0.3.1 RC9 lock after Ubuntu archive retries.
+- The December 22 review found Codex 0.179.0 still current. Claude Code
+  2.1.355 and Antigravity 1.6.2 have appeared since the freeze. Confirm
+  whether to retain 2.1.353 and 1.6.1 for this candidate. Leave platform
+  scope, CLI compatibility and candidate acceptance with the owner.
+  These runs did not exercise personal profile migration, licensed IDE
+  use or authenticated vendor actions.
 
 ### RC2 preflight on 2026-12-22
 
@@ -227,7 +275,7 @@ The integration record at `14db41b7` follows the tested source `e8403350`.
 
 - [x] Run build and Docker integration on the RC1 source.
 - [x] Verify RC1 propagation, tag, publication, manifest and checksums.
-- [ ] Verify a downloaded successor on the linked cache. Prepare upgrades with
+- [x] Verify a downloaded successor on the linked cache. Prepare upgrades with
   `project versions --upgrade --all`. In an isolated checkout try a component, rerun
   it, discard and verify the original pins. Try again, commit and check
   that the reminder clears and the shared lock stays unchanged.
@@ -239,16 +287,16 @@ The integration record at `14db41b7` follows the tested source `e8403350`.
 - [x] Test the original lock and the proposed one from `3a4ee03d` in isolation.
   Launch on AMD64, check tools and Docker, then verify recovery on the earlier
   pin. Keep normal authorization prompts and leave existing sessions alone.
-- [ ] Check cold Eclipse acquisition, rootless nested jobs and IDE, clean-machine
+- [x] Check cold Eclipse acquisition, rootless nested jobs and IDE, clean-machine
   use, cache reuse, fresh defaults and the remaining [bug checks](bugs.md).
 - [ ] Resolve the [earlier outstanding rulings](../v0.3.1/README.md#remaining-before-final-031--2026-12-17)
   including ARM64 scope, CLI behavior and compatibility feed disclosure.
   Confirm real profile migration, licensed IDE use and authenticated actions
   with the owner. Run a named end-to-end suite on the accepted download and
   record checksum and selection rationale.
-- [ ] Verify the documentation branch against the accepted source, repeat
-  the named end-to-end cases on its download and confirm the test section.
-  Record owner acceptance and verify the final catalog against the candidate.
+- [x] Verify the documentation branch against RC2, repeat the named
+  end-to-end cases on its download and confirm the test section.
+- [ ] Record owner acceptance and verify the final catalog against the candidate.
 - [ ] Once latest, preview, select, launch and roll back a personal base and
   IDE on an authorized disposable checkout. Check unchanged project pins
   and an identical preview. Retain the launcher for a later digest change

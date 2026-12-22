@@ -71,6 +71,24 @@
       "date": "2026-12-22",
       "result": "passed: 766 passed, 19 skipped in 286.89s",
       "evidence": "RC2 preflight. The linked-cache regression, all-components capsule, base checks and all forward-upgrade scenarios passed. The linked cache also passed five live desktop sessions with a local build before commit. Repeat against downloaded RC2 for acceptance."
+    },
+    {
+      "kind": "e2e",
+      "source-revision": "8dc7adec735fea6cb12568e17f06f0274c4ef923",
+      "candidate-tag": "v0.4.0-rc2",
+      "candidate-sha256": "ba22eeca2f4f7dcac5e61d68d061dba433fbfb9a802dc0859a71bc81bb365774",
+      "environment": "Linux AMD64, rootless Docker 29.9.3, Python 3.12.3, downloaded executable selected with DEVCAPSULE_PEX_UNDER_TEST.",
+      "operator": "GPT-6 Codex for maintenance",
+      "date": "2026-12-22",
+      "tests": [
+        "tests/e2e/test_self_contained_pex.py::test_self_contained_pex_runs_without_python_or_network",
+        "tests/e2e/test_component_cache.py::test_installation_is_reused_across_images_and_invalidated_by_recipe",
+        "tests/e2e/test_component_cache.py::test_formation_receives_exact_launcher_on_runtime_free_base",
+        "tests/e2e/test_runtime_image.py::test_pex_runtime_help_inside_disposable_image"
+      ],
+      "selection-rationale": "These tests cover a clean machine without Python or network access, component cache reuse and invalidation, delivery of the exact launcher into both IDE images and the runtime session on the default Linux AMD64 base. The separate checkout trial tests exercise upgrades on real project pins. This subset does not establish licensed IDE use, authenticated vendor actions or native ARM64 behavior.",
+      "result": "passed: 7 passed",
+      "evidence": "Downloaded RC2. Ubuntu 24.04 clean-machine case passed in 3.70s. All six component cache and runtime image cases passed in 102.87s with the AMD64 base from the RC2 catalog. The launcher delivery test covers pycharm and codium with devcapsule and devcapsule0."
     }
   ]
 }

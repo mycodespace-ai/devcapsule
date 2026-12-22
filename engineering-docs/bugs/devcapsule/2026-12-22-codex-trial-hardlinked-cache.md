@@ -1,9 +1,10 @@
 ---
-status: fixed
+status: closed
 severity: blocking
 target: 0.4.0
 owner: maintenance
 opened: 2026-12-22
+closed: 2026-12-22
 requirements: [R-UPGRADE-001]
 ---
 
@@ -34,3 +35,14 @@ of SHA-256 still precede reuse. The test passes and preserves both links.
 Close after a downloaded successor prepares, launches, discards and commits
 an upgrade on the same cache with an unchanged project lock. Never move
 the original tag or require users to delete the cache.
+
+## Verified on 2026-12-22
+
+The [published RC2](../../releases/v0.4.0/README.md#rc2-published-on-2026-12-22)
+prepared the upgrade on the same linked cache. Two terminal sessions ran
+0.179.0. Discard restored 0.178.0. A new explicit trial and the launch
+after commit both ran 0.179.0. All five exited zero, with reminders only
+during trials and an unchanged shared lock. No cache cleanup was needed.
+
+Reopen if a verified, hard-linked Codex artifact prevents a trial again
+or trial preparation changes the project's shared lock.

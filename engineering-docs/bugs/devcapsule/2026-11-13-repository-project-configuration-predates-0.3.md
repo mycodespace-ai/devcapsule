@@ -231,6 +231,14 @@ and `project run` with that lock. Local and hosted core tests passed.
 Keep the record open. The owner deliberately retained embedded-40 until
 a compatible release ships. The embedded-42 lock is still in draft #127.
 
+## 0.4.0 RC2 check on 2026-12-22
+
+The [downloaded RC2](../../releases/v0.4.0/README.md#rc2-published-on-2026-12-22)
+passed `project config check` and a live terminal launch with the tracked
+lock and, separately, the proposed draft #127 lock at `3a4ee03d`. The
+tracked lock remains at embedded-40 by owner direction. Check the actual
+merged checkout again after component-catalog delivers the refreshed lock.
+
 ## Verification target and close criteria
 
 1. The committed manifest is schema 2 and the committed lock names the
