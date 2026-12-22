@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused for owner review and merge of PR #127 after the 0.4.0 launch check.
+State: paused after #127 merged and passed main verification. Agent review queued.
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/040-defaults` synchronized with main `5ca5e769`.
+Branch association: `ws-component-catalog/040-follow-up` from main `e62acb4c`.
 
 Integration target: `main`
 
@@ -36,6 +36,17 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+### December 22. Project lock delivered
+
+The owner merged [#127](https://github.com/mycodespace-ai/devcapsule/pull/127)
+at `e62acb4c`. The main tree matched `1836aeed`. The local build and
+separate unit run each recorded 4,273 passes, one expected failure and
+one unexpected pass. All 511 console tests passed. The [PR checks](https://github.com/mycodespace-ai/devcapsule/actions/runs/51075405333)
+and [main checks](https://github.com/mycodespace-ai/devcapsule/actions/runs/51077093298)
+passed. RC2 and final 0.4.0 validated the merged lock again. Sent
+maintenance the evidence at `c9580c7f030d` for its repository configuration
+bug. Retired the merged branch. No new catalog changes are in progress.
 
 ### December 22. Resume the shared lock after 0.4.0
 
@@ -447,10 +458,8 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-After the owner merges #127, verify the tracked lock on remote main and
-send the result to maintenance for its repository configuration bug.
-Then review the two post-freeze agent releases. Retain the launcher for
-the [later digest and recovery check](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md).
+Review the two post-freeze agent releases against the stable feeds.
+Retain the launcher for the [later digest and recovery check](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md).
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -631,8 +640,7 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
-December 22. The owner merges #127. The previous hold for publication
-is satisfied. Keep the 0.4.0 pins until the separate agent review.
+December 22. The owner merged #127. The checkout handoff is complete. Keep the 0.4.0 pins until the separate agent review.
 Maintenance verified a live upgrade and rollback on 0.4.0. A digest
 unknown to this launcher and recovery on failure remain to verify.
 The Linux ARM64 base has native evidence. The four project tools still
