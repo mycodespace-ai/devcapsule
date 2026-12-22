@@ -4,9 +4,9 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active, verifying PR #127 with the published 0.4.0 launcher.
+State: paused for owner review and merge of PR #127 after the 0.4.0 launch check.
 
-Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
+Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Branch association: `ws-component-catalog/040-defaults` synchronized with main `5ca5e769`.
 
@@ -47,6 +47,17 @@ landed at `5ca5e769`. The held branch was 22 commits behind main.
 The workflow version and release records had changed. Merging main
 preserved the launcher history and the original generated lock from
 `320cae26`. Only three workstream records needed reconciliation.
+
+Maintenance supplied the RC0 and final download checks at receipt
+`b8b84f16`. The hold ended when [0.4.0 shipped](../../releases/v0.4.0.json).
+The [retest on the merged project](2026-12-21-note-040-base-refresh.md#retest-after-merging-main)
+verified the regenerated lock and Codex 0.179.0 with the final executable.
+Both the shipped RC2 and final readers validated the old and new locks.
+
+The next agent review follows #127. Maintenance reported Claude Code
+2.1.355 and Antigravity 1.6.2 after the freeze. Recheck the stable feeds,
+artifact integrity, platform support, defaults, ordinary use and state
+on relaunch. Record both decisions separately from this lock update.
 
 ### December 21. Adopt the published bases and test dogfood
 
@@ -436,8 +447,10 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Verify the synchronized project with the published 0.4.0 launcher.
-Return #127 for owner review after a successful live launch and local gate.
+After the owner merges #127, verify the tracked lock on remote main and
+send the result to maintenance for its repository configuration bug.
+Then review the two post-freeze agent releases. Retain the launcher for
+the [later digest and recovery check](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md).
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -618,27 +631,17 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
-- 2026-12-21. The published release predates the new catalog. Verify a live
-  base preview after publication. JetBrains metadata and checksum lookups
-  worked for three products on both platforms. No live upgrade was installed.
-  Temporary fixtures and the review environment are disposable. The release
-  order at `8128c3db6676` still applies.
-- 2026-12-21. PR #127 is a draft. The local development executable proved the
-  proposed AMD64 checkout works. Downloaded release acceptance remains open.
-  Temporary comparison locks are diagnostic fixtures only. Recreate them from
-  main at `4a17988c` and #127 at `3a4ee03d` if needed.
+December 22. The owner merges #127. The previous hold for publication
+is satisfied. Keep the 0.4.0 pins until the separate agent review.
+Maintenance verified a live upgrade and rollback on 0.4.0. A digest
+unknown to this launcher and recovery on failure remain to verify.
+The Linux ARM64 base has native evidence. The four project tools still
+lack native combination checks there. The PyCharm test stopped at the
+agreement. Licensed use and authenticated actions remain with the owner.
+Keep the verified launchers. Discard disposable checkout state.
 
-- 2026-12-21. The owner controls the merge and any workstream switch.
-  Both published images are available by digest. No candidate has been cut.
-  The AMD64 development launcher is retained in the persistent home. RC9 rejects the new lock.
-  ARM64 has a verified default base. Its agent and GitHub CLI combinations remain unvalidated.
-  The disposable PyCharm test stopped at the agreement. No test containers remain.
-  The owner still needs to check licensed IDE sessions, update prompts,
-  sign-in persistence and authenticated actions. No licence was accepted.
-- The disposable PyCharm profile retained all markers after a deliberate IDE
-  switch and removal of a confirmed stale test lock. The preview command
-  excludes IDEs. No personal IDE profile was migrated.
-  Keep general upgrades with the next feature release.
+Earlier threads follow.
+
 - The Java recording stays in ignored local evidence. No credentials,
   personal files or checkout decisions belong in the PR.
 

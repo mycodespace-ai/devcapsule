@@ -283,3 +283,27 @@ the old lock from main and the lock proposed by #127.
 
 The downloaded executable matched the published SHA-256
 `08f5407487ee2f1a461a7f2d04c9b0a18dbcaed940c102c9b4f37046f2abe753`.
+
+### Retest after merging main
+
+The final launcher ran `project init --regenerate` in a disposable copy
+of main's configuration. It reproduced #127's lock byte for byte and
+kept the manifest unchanged. The shared lock in the PR needed no rewrite.
+
+A separate checkout followed the project recommendation with no open
+trial. After applying the shared lock, `project versions` reported Codex
+0.179.0 instead of 0.178.0. The personal PyCharm selection remained at
+2026.3.2. No trial opened.
+
+We exported merge `083b016d` and used isolated checkout settings.
+The downloaded 0.4.0 launcher passed the full configuration check.
+We launched PyCharm with GitHub CLI, host networking, the Docker socket
+and development sudo. The six base layers and mounted PEX matched.
+The desktop and protected console answered. The console rejected access
+without a token. PyCharm 2026.3.2 reached the agreement screen.
+
+The four shared tools reported the regenerated versions above, including
+Codex 0.179.0. The child launcher validated the lock. Docker Engine
+29.9.3 responded and Python compiled 184 project modules. The lock stayed
+unchanged. The test container was removed. We did not accept a license,
+sign in to a provider or migrate a personal profile.

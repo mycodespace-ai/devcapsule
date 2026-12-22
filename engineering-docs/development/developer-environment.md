@@ -88,24 +88,26 @@ inspect it with `devcapsule project config show`. It takes effect at the next la
 
 ## Starting the refreshed dogfood project
 
-The AMD64 lock uses the Ubuntu base selected by catalog `embedded-42`.
-The 0.3.1 RC9 launcher cannot identify the Docker CLI in that image and
-rejects the lock. Keep your working launcher and checkout available while
-you test a newer launcher. You can build a separate launcher from this
-checkout on a Linux AMD64 host with the environment from [Setup](#setup).
-From the repository root, run
+Use [DevCapsule 0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+or later on a Linux AMD64 host. The refreshed lock selects the
+`embedded-42` base and Codex 0.179.0. The 0.3.1 RC9 launcher cannot
+identify the Docker CLI in that base and rejects the lock.
+
+After updating your checkout, run these commands from its root on the host.
+Use the installed launcher or the path to the downloaded executable.
 
 ```bash
-(cd devcapsule-src && .venv/bin/python -m nox -s pex)
-launcher=./devcapsule-src/dist/devcapsule-local.pex
-"$launcher" project config check --lock .devcapsule/devcapsule.linux-amd64.lock
-"$launcher" project run --authorize network host
+devcapsule version --json
+devcapsule project config check --lock .devcapsule/devcapsule.linux-amd64.lock
+devcapsule project versions
+devcapsule project run
 ```
 
-The check validates the shared contract. Review the checkout permissions
-and download prompts at launch. Keep the existing launcher for projects
-with older locks. To restart with RC9, use a checkout from before the lock
-update, such as the base publication merge `4a17988c`.
+The lock check is offline. Review any permission and download requests
+at launch. A running capsule keeps its existing software. If the next
+launch still shows older versions, check for a personal selection or
+open trial before changing it. Keep a separate checkout with the earlier
+lock, such as `5ca5e769`, if you need to restart with RC9.
 
 ## GitHub CLI in the development capsule
 
