@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active, releasing 0.4.0. RC1 published. RC2 preflight passed. Waiting for the owner to merge the third propagation.
+State: active, releasing 0.4.0. RC2 published and tested. Owner decisions and candidate acceptance pending.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,15 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC2 published and tested on 2026-12-22
+
+The owner merged #133 into main at `e7d9c9f2`. Published `v0.4.0-rc2`
+from `8dc7adec`. The [release overview](../../releases/v0.4.0/README.md#rc2-published-on-2026-12-22)
+records checksum, hosted checks, seven automated cases and live trials.
+Closed the linked-cache, Ubuntu archive and nested user bugs. The build
+passed in a fresh RC2 capsule. Both development locks launched. Keep #127 in draft through final.
+The release branch carries evidence only after the tested revision.
 
 ## 0.4.0 RC2 ready for owner merge on 2026-12-22
 
@@ -5838,11 +5847,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After the owner merges `4PR-3-release-0.4.0` into main, verify ancestry,
-hosted checks, integration evidence and release gates for `8dc7adec`.
-Tag and verify RC2. Use the linked Codex cache to verify the fix on the
-download. Repeat the [acceptance checks](../../releases/v0.4.0/README.md#acceptance-checklist)
-and verify the final scope with the owner. Keep #127 in draft.
+Resolve scope, CLI behavior and agent pins with the owner and confirm
+acceptance of the exact RC2 download. If accepted, prepare the promotion
+record, validate and propagate it through `4PR-4-release-0.4.0` for the
+owner to merge. Verify main before tagging the accepted source. A source
+change needs another candidate. Leave #127 with component-catalog.
 
 Historical plans below are superseded.
 
@@ -6711,6 +6720,17 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 22 after RC2. The linked-cache verification is complete.
+Awaiting scope, CLI, post-freeze agent versions and RC2 acceptance.
+The new vendor versions are Claude Code 2.1.355 and Antigravity 1.6.2.
+Review personal profile, licensed IDE and signed-in checks with the owner.
+Keeping the tested pins preserves RC2 evidence. Adopting either new agent
+requires a new candidate. The notes disclose the feed limitation.
+No final tag or acceptance record. Discard disposable test profiles.
+Retain the verified RC2 download for the next digest change.
+
+Earlier threads follow.
 
 December 22. Awaiting the owner's publication scope and CLI decisions
 before final acceptance. The working proposal keeps the Linux x86-64
