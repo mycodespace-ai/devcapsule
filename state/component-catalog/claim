@@ -1,5 +1,5 @@
 who: Costin Cozianu
-branch: ws-component-catalog/040-defaults
-slice: Resolve #127, retest the released launcher and deliver the 0.4.0 project lock
-since: 2026-12-22T13:49:51+00:00
-expires: 2026-12-23T01:49:51+00:00
+branch: ws-component-catalog/040-follow-up
+slice: Record #127 integration and hand the merged lock verification to maintenance
+since: 2026-12-22T14:40:18+00:00
+expires: 2026-12-23T02:40:18+00:00
