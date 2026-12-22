@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active, releasing 0.4.0. RC1 trials and bulk preparation ready for owner merge. RC0 remains published.
+State: active, releasing 0.4.0. RC1 published. RC2 preflight passed. Waiting for the owner to merge the third propagation.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,26 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC2 ready for owner merge on 2026-12-22
+
+[RC2 preflight](../../releases/v0.4.0/README.md#rc2-preflight-on-2026-12-22)
+passed on `8dc7adec735fea6cb12568e17f06f0274c4ef923`. The website preview passed
+on the promoted manifest. [Integration](../../releases/v0.4.0/test-runs.json)
+recorded 766 passed, 19 skipped in 286.89s. The following evidence commit is for
+propagation. Use the tested source for the candidate tag.
+Release docs match `docs-0.4.0`. No synchronization from main.
+
+## 0.4.0 RC1 published and RC2 in preparation on 2026-12-22
+
+The owner merged #132 at `a289d592`. The [release record](../../releases/v0.4.0/README.md#rc1-published-on-2026-12-22)
+covers publication, checksums and the linked cache failure. Keep RC1
+immutable and exclude it from final promotion. The regression and five
+local sessions passed on the fix. Prepare RC2 with the adopter notes and
+promoted documentation. The website preview on the original manifest
+passed 265 pages and 21,285 links, assets and anchors. Check the promoted
+manifest after creating `docs-0.4.0`. Do not synchronize the release
+branch. Main keeps its development version. Keep #127 in draft.
 
 ## 0.4.0 RC1 checkout trials on 2026-12-21
 
@@ -5818,11 +5838,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After the owner merges #132 into main, fetch and verify ancestry,
-hosted checks and the release gate for `5da3003e` before tagging RC1.
-Verify the download and resume the
-[acceptance checklist](../../releases/v0.4.0/README.md#acceptance-checklist)
-with the next published candidate. Keep #127 in draft.
+After the owner merges `4PR-3-release-0.4.0` into main, verify ancestry,
+hosted checks, integration evidence and release gates for `8dc7adec`.
+Tag and verify RC2. Use the linked Codex cache to verify the fix on the
+download. Repeat the [acceptance checks](../../releases/v0.4.0/README.md#acceptance-checklist)
+and verify the final scope with the owner. Keep #127 in draft.
 
 Historical plans below are superseded.
 
@@ -6691,6 +6711,13 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 22. Awaiting the owner's publication scope and CLI decisions
+before final acceptance. The working proposal keeps the Linux x86-64
+download, experimental source-built Mac support, existing ARM tool pins
+and current CLI syntax. The live feed is unavailable. The notes disclose
+it. Verify the linked-cache fix with the next download. A local build is
+insufficient. Ignore the minor unknown-command listing for this cycle.
 
 December 21, RC1. The trial UX and release exception are decided.
 The owner merges the second propagation into main. Candidate

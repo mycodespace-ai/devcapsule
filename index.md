@@ -61,6 +61,7 @@ status file; internal WIP/archive documents use the local index in that status.
 
 - [0.4.0 release work, scope and candidates](engineering-docs/releases/v0.4.0/README.md)
 - [0.4.0 bug table](engineering-docs/releases/v0.4.0/bugs.md)
+- [0.4.0 release notes](engineering-docs/releases/v0.4.0/notes.md)
 - [0.3.1 release work, scope and candidates](engineering-docs/releases/v0.3.1/README.md)
 - [0.3.1 changelog since 0.3.0](engineering-docs/releases/v0.3.1/changelog.md)
 - [0.3.1 bug table](engineering-docs/releases/v0.3.1/bugs.md)
@@ -341,6 +342,7 @@ history; record current decisions in the active documents above.
 
 ## Bugs
 
+- [Cached Codex archives can prevent a checkout trial](engineering-docs/bugs/devcapsule/2026-12-22-codex-trial-hardlinked-cache.md)
 - [A refreshed base digest blocks a launcher that understands its contract](engineering-docs/bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md)
 - [CLI grammar tests miss competing parses of the same command](engineering-docs/bugs/devcapsule/2026-12-14-cli-grammar-overlapping-derivations.md)
 - [Wrap blames ignore rules for unrelated Git failures](engineering-docs/bugs/devcapsule/2026-12-14-wrap-git-add-diagnostics.md)
