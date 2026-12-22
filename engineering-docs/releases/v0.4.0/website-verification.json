@@ -1,0 +1,41 @@
+{
+  "checked_at": "2026-12-22T13:40:06.335033+00:00",
+  "site": "https://test-devcapsule.mycodespace.ai",
+  "pages": {
+    "/build-info.json": {
+      "status": 200,
+      "sha256": "6a4d7249793957092889c79f360e5c98e74e94fe3724e1a75a75cb41455cc019"
+    },
+    "/": {
+      "status": 200,
+      "sha256": "d3ffccec1853900f37cbbb81190fb94a2ac7742e22558db3cae24943941bcecc"
+    },
+    "/docs/current/": {
+      "status": 200,
+      "sha256": "f73883da024d67cb948956f8c1004f417dc473a0025026a5e2eccce0477b2249"
+    },
+    "/releases/": {
+      "status": 200,
+      "sha256": "9f1ef973847940f985e21cf0e98f33ae0e30d0e9c60ce715c78b60e38058beb1"
+    },
+    "/releases/v0.4.0/": {
+      "status": 200,
+      "sha256": "88c9af9ab30da61fe1f39cc56f9fa49434168e25c19f5ef7c7f3d9756de150be"
+    },
+    "/docs/0.4.0/": {
+      "status": 200,
+      "sha256": "c5e24c3516cd46e8e8b9205ccdccae9b265c6a306b25356ba71aa2b436843cf4"
+    }
+  },
+  "candidate": {
+    "schema": 1,
+    "tag": "website-candidate-51071556817-1",
+    "runId": "51071556817",
+    "runAttempt": "1",
+    "contentSha": "5ca5e769a0127f056736fde7da19a8028bb8c94d",
+    "websiteSha": "eb25323894966a240c2d4391bfb0be1cffc5bccc",
+    "digest": "sha256:e4aa88edf3fff90039e29635fd32ce4724d9ff197dab9ddd98e72b734ce7e27c"
+  },
+  "workflow": "https://github.com/mycodespace-ai/devcapsule/actions/runs/51071556817",
+  "candidate_url": "https://github.com/mycodespace-ai/devcapsule/releases/tag/website-candidate-51071556817-1"
+}

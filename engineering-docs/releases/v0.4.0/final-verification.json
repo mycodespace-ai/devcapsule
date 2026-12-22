@@ -1,0 +1,33 @@
+{
+  "verified_at": "2026-12-22T13:40:12.204365+00:00",
+  "release_url": "https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0",
+  "workflow_url": "https://github.com/mycodespace-ai/devcapsule/actions/runs/51069527970",
+  "identity": {
+    "build_mnemonic": "v0.4.0",
+    "schema_version": 2,
+    "source_repository": "https://github.com/mycodespace-ai/devcapsule",
+    "source_revision": "8dc7adec735fea6cb12568e17f06f0274c4ef923",
+    "source_url": "https://github.com/mycodespace-ai/devcapsule/commit/8dc7adec735fea6cb12568e17f06f0274c4ef923",
+    "version": "0.4.0"
+  },
+  "sha256": "08f5407487ee2f1a461a7f2d04c9b0a18dbcaed940c102c9b4f37046f2abe753",
+  "checksum_verified": true,
+  "accepted_candidate": "v0.4.0-rc2",
+  "promotion_record_matches_main": true,
+  "base_and_frozen_inputs_match_candidate": true,
+  "upgrade_catalog_matches_candidate": true,
+  "acceptance_main_revision": "5ca5e769a0127f056736fde7da19a8028bb8c94d",
+  "publication_result": "success",
+  "release_is_draft": false,
+  "release_is_prerelease": false,
+  "assets": [
+    "devcapsule.pex",
+    "devcapsule.pex.sha256",
+    "release-manifest.json"
+  ],
+  "test_website_run": "https://github.com/mycodespace-ai/devcapsule/actions/runs/51071556817",
+  "test_website_result": "success",
+  "website_candidate": "website-candidate-51071556817-1",
+  "website_candidate_url": "https://github.com/mycodespace-ai/devcapsule/releases/tag/website-candidate-51071556817-1",
+  "production_website_promotion": "Awaiting owner review and promotion."
+}

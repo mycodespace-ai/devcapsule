@@ -11,6 +11,39 @@ No RC10 or 0.3.1 final. Use fresh evidence for each 0.4.0 candidate.
 [Release procedure](../../implementation-notes/devcapsule/2026-09-01-release-and-validation-process.md)
 and [outstanding bugs](bugs.md).
 
+## 0.4.0 published on 2026-12-22
+
+[Publication](https://github.com/mycodespace-ai/devcapsule/actions/runs/51069527970)
+made [0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+the latest stable release. The executable, checksum and manifest are public.
+The [download verification](final-verification.json) matched the source,
+mainline acceptance record, both catalogs, bases and frozen inputs to RC2.
+The final PEX SHA-256 is
+`08f5407487ee2f1a461a7f2d04c9b0a18dbcaed940c102c9b4f37046f2abe753`.
+The hosted suite recorded 4,273 core passes, one expected failure and
+one unexpected pass. Packaging integration passed 763 cases, skipped 19
+and deselected three Docker cases.
+
+- The downloaded launcher ran isolated copies of the release project on
+  Linux AMD64 with both the tracked lock and the proposed #127 lock from
+  `3a4ee03d`. Both reached the PyCharm agreement and passed desktop,
+  protected console, six base layers, mounted launcher, configuration,
+  agent version and Docker checks. Codex reported 0.178.0 on the tracked
+  lock and 0.179.0 on the proposal. Neither shared lock changed.
+- In an isolated project initialized by 0.3.1 RC9, the first launch ran
+  VS Code 1.148.0. The stable catalog offered the new base and VS Code
+  1.151.1. The IDE selection required its own acquisition approval.
+  Repeating each preview after selection reported it current. After the
+  trial launched, commit and rollback restored the original base and IDE.
+  All three launches exited zero. The project lock stayed byte-identical.
+- The [deployed test site](https://test-devcapsule.mycodespace.ai/releases/v0.4.0/)
+  matched the [website candidate](https://github.com/mycodespace-ai/devcapsule/releases/tag/website-candidate-51071556817-1)
+  on [six URLs](website-verification.json). The archive digest and both
+  source revisions matched. Production promotion belongs to the owner.
+
+Maintenance sent the evidence to component-catalog and project-management
+at `3cfbb045`. Component-catalog can now reconcile and retest #127.
+
 ## Scope
 
 Build on the [changes since 0.3.0](../v0.3.1/changelog.md), including
@@ -315,8 +348,8 @@ The integration record at `14db41b7` follows the tested source `e8403350`.
 - [x] Verify the documentation branch against RC2, repeat the named
   end-to-end cases on its download and confirm the test section.
 - [x] Record owner acceptance and the selected tests with their rationale.
-- [ ] Verify the final catalog against the candidate after publication.
-- [ ] Once latest, preview, select, launch and roll back a personal base and
+- [x] Verify the final catalog against the candidate after publication.
+- [x] Once latest, preview, select, launch and roll back a personal base and
   IDE on an authorized disposable checkout. Check unchanged project pins
   and an identical preview. Retain the launcher for a later digest change
   and a missing-service test. Return #127 to component-catalog for retest.
