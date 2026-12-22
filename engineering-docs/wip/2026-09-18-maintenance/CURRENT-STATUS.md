@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active, releasing 0.4.0. RC1 published. Preparing RC2 to fix linked cache upgrades and include the release documentation.
+State: active, releasing 0.4.0. RC1 published. RC2 preflight passed. Waiting for the owner to merge the third propagation.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,15 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC2 ready for owner merge on 2026-12-22
+
+[RC2 preflight](../../releases/v0.4.0/README.md#rc2-preflight-on-2026-12-22)
+passed on `8dc7adec735fea6cb12568e17f06f0274c4ef923`. The website preview passed
+on the promoted manifest. [Integration](../../releases/v0.4.0/test-runs.json)
+recorded 766 passed, 19 skipped in 286.89s. The following evidence commit is for
+propagation. Use the tested source for the candidate tag.
+Release docs match `docs-0.4.0`. No synchronization from main.
 
 ## 0.4.0 RC1 published and RC2 in preparation on 2026-12-22
 
@@ -5829,10 +5838,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Validate the promoted documentation, build and run integration on the
-RC2 source, record evidence, then propagate via `4PR-3-release-0.4.0`
-for the owner to merge. After merge verify ancestry and release gates,
-publish and verify RC2 and repeat the [acceptance checks](../../releases/v0.4.0/README.md#acceptance-checklist).
+After the owner merges `4PR-3-release-0.4.0` into main, verify ancestry,
+hosted checks, integration evidence and release gates for `8dc7adec`.
+Tag and verify RC2. Use the linked Codex cache to verify the fix on the
+download. Repeat the [acceptance checks](../../releases/v0.4.0/README.md#acceptance-checklist)
+and verify the final scope with the owner. Keep #127 in draft.
 
 Historical plans below are superseded.
 

@@ -61,6 +61,26 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 
 ## Candidate history and acceptance
 
+### RC2 preflight on 2026-12-22
+
+Tested `8dc7adec735fea6cb12568e17f06f0274c4ef923`. Use this source for
+`v0.4.0-rc2` after the owner merges the third propagation into main.
+The release notes, guides and fix are part of this source. The remote
+`docs-0.4.0` points at it. Verify the docs tree again before final.
+
+- Build, smoke, type checks and documentation contract passed. Core
+  tests recorded 4,273 passes, one expected failure and one unexpected
+  pass. All 511 console tests passed.
+- [Docker integration](test-runs.json) recorded 766 passed, 19 skipped in 286.89s.
+  All 21 forward upgrade cases passed, including the linked-cache case.
+- The release documentation check passed. The preview build with the
+  promoted manifest verified 316 HTML pages and 27,027 local references.
+  Simulating a merge into `a289d592` preserved the main development
+  version and workflow. The dogfood configuration is unchanged.
+- The downloaded RC2 still must pass linked-cache trial recovery,
+  [the named end-to-end checks](notes.md#end-to-end-tests-run) and the
+  remaining acceptance review. Do not promote RC1.
+
 ### RC1 published on 2026-12-22
 
 The owner merged [#132](https://github.com/mycodespace-ai/devcapsule/pull/132)
@@ -97,9 +117,9 @@ open for owner confirmation before final acceptance.
 
 ### RC1 preflight with bulk preparation on 2026-12-21
 
-Use `5da3003e10ffd5681117414ac3a55a48650612d3` for RC1 after the owner
-merges [#132](https://github.com/mycodespace-ai/devcapsule/pull/132)
-and the release gate passes. This supersedes the earlier source below.
+RC1 used `5da3003e10ffd5681117414ac3a55a48650612d3` after the owner
+merged [#132](https://github.com/mycodespace-ai/devcapsule/pull/132).
+This superseded the earlier source below.
 
 - The full build, type checks, executable smoke checks and documentation
   contract passed. Core tests recorded 4,273 passes, one expected failure
