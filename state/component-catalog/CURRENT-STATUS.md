@@ -4,12 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused 2026-12-21 for owner review of #128. Hold the dogfood lock until a compatible release ships.
+State: paused for owner review and merge of PR #127 after the 0.4.0 launch check.
 
-Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
+Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/040-launcher` from main `4a17988c`.
-`ws-component-catalog/040-defaults` holds draft PR #127 for adoption after release.
+Branch association: `ws-component-catalog/040-defaults` synchronized with main `5ca5e769`.
 
 Integration target: `main`
 
@@ -37,6 +36,40 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+### December 22. Resume the shared lock after 0.4.0
+
+The owner selected component-catalog to finish [#127](https://github.com/mycodespace-ai/devcapsule/pull/127).
+[#128](https://github.com/mycodespace-ai/devcapsule/pull/128) merged at
+`45b19bcb`. Maintenance published [0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+from `8dc7adec` after [#134](https://github.com/mycodespace-ai/devcapsule/pull/134)
+landed at `5ca5e769`. The held branch was 22 commits behind main.
+The workflow version and release records had changed. Merging main
+preserved the launcher history and the original generated lock from
+`320cae26`. Only three workstream records needed reconciliation.
+
+Maintenance supplied the RC0 and final download checks at receipt
+`b8b84f16`. The hold ended when [0.4.0 shipped](../../releases/v0.4.0.json).
+The [retest on the merged project](2026-12-21-note-040-base-refresh.md#retest-after-merging-main)
+verified the regenerated lock and Codex 0.179.0 with the final executable.
+Both the shipped RC2 and final readers validated the old and new locks.
+
+The next agent review follows #127. Maintenance reported Claude Code
+2.1.355 and Antigravity 1.6.2 after the freeze. Recheck the stable feeds,
+artifact integrity, platform support, defaults, ordinary use and state
+on relaunch. Record both decisions separately from this lock update.
+
+### December 21. Adopt the published bases and test dogfood
+
+The owner selected both new defaults and requested a live dogfood test.
+PR #126 merged during the test at `4a17988c`. Its tree matches `ba58714c`.
+Moved the new commits onto a follow-up branch in this workstream and merged main.
+`cae7b8ab` advances the matrix to embedded-42. `6067c0c5` checks ARM64 pin retention.
+`320cae26` updates only the tracked AMD64 lock. The
+[dogfood results](2026-12-21-note-040-base-refresh.md#default-pins-and-dogfood)
+include the RC9 incompatibility and the tested development launcher.
+Keep the [restart instructions](../../../engineering-docs/development/developer-environment.md#starting-the-refreshed-dogfood-project)
+with this change. An RC9 checkout must keep its earlier lock or use a newer launcher.
 
 ### December 21. Compatible upgrades from 0.4.0 onward
 
@@ -87,8 +120,7 @@ records the previous digests, pinned inputs, native evidence and remaining work.
 Source `84908824` updates Temurin 25 and Node 22. Ubuntu supplies updated
 Python and PostgreSQL packages. Graphviz now unpacks verified development
 files in its build stage so newer Ubuntu libraries can coexist with older locks.
-The previous catalog pins, project files and compatibility claims remain unchanged.
-Owner review targets `ws-component-catalog/040-bases` into `main`.
+The publication PR preserved prior pins, project files and compatibility claims.
 
 ### December 21. Refresh the catalog for 0.4.0
 
@@ -415,13 +447,10 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Recheck main and both PRs. The owner merges #128 before maintenance
-cuts 0.4.0. Repeat remaining component checks against the release inputs.
-At publication verify the upgrade catalog for both platforms and close the
-[compatible base digest bug](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md)
-when its checks pass. Check the downloaded executable against
-both locks and launch the proposed project. Merge main into the held branch,
-retain current records, retest and return #127 for owner review after those checks.
+After the owner merges #127, verify the tracked lock on remote main and
+send the result to maintenance for its repository configuration bug.
+Then review the two post-freeze agent releases. Retain the launcher for
+the [later digest and recovery check](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md).
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -602,27 +631,17 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
-- 2026-12-21. The published release predates the new catalog. Verify a live
-  base preview after publication. JetBrains metadata and checksum lookups
-  worked for three products on both platforms. No live upgrade was installed.
-  Temporary fixtures and the review environment are disposable. The release
-  order at `8128c3db6676` still applies.
-- 2026-12-21. PR #127 is a draft. The local development executable proved the
-  proposed AMD64 checkout works. Downloaded release acceptance remains open.
-  Temporary comparison locks are diagnostic fixtures only. Recreate them from
-  main at `4a17988c` and #127 at `3a4ee03d` if needed.
+December 22. The owner merges #127. The previous hold for publication
+is satisfied. Keep the 0.4.0 pins until the separate agent review.
+Maintenance verified a live upgrade and rollback on 0.4.0. A digest
+unknown to this launcher and recovery on failure remain to verify.
+The Linux ARM64 base has native evidence. The four project tools still
+lack native combination checks there. The PyCharm test stopped at the
+agreement. Licensed use and authenticated actions remain with the owner.
+Keep the verified launchers. Discard disposable checkout state.
 
-- 2026-12-21. The owner controls the merge and any workstream switch.
-  Both published images are available by digest. No candidate has been cut.
-  Staging hit an AMD64 GitHub rate limit. Native local checks passed for that push.
-  Native ARM64 staging passed. The report retains the identities after the archive expires.
-  Test projects and containers were removed. Both approved tags are cached here.
-  The owner still needs to check licensed IDE sessions, update prompts,
-  sign-in persistence and authenticated actions. No licence was accepted.
-- The disposable PyCharm profile retained all markers after a deliberate IDE
-  switch and removal of a confirmed stale test lock. The preview command
-  excludes IDEs. We did not change the owner's project or implement a migration.
-  Keep general upgrades with the next feature release.
+Earlier threads follow.
+
 - The Java recording stays in ignored local evidence. No credentials,
   personal files or checkout decisions belong in the PR.
 
