@@ -86,6 +86,29 @@ checkout overrides it from the outside launcher with
 `devcapsule project config set runtime.devcapsule-command devcapsule`;
 inspect it with `devcapsule project config show`. It takes effect at the next launch.
 
+## Starting the refreshed dogfood project
+
+Use [DevCapsule 0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+or later on a Linux AMD64 host. The refreshed lock selects the
+`embedded-42` base and Codex 0.179.0. The 0.3.1 RC9 launcher cannot
+identify the Docker CLI in that base and rejects the lock.
+
+After updating your checkout, run these commands from its root on the host.
+Use the installed launcher or the path to the downloaded executable.
+
+```bash
+devcapsule version --json
+devcapsule project config check --lock .devcapsule/devcapsule.linux-amd64.lock
+devcapsule project versions
+devcapsule project run
+```
+
+The lock check is offline. Review any permission and download requests
+at launch. A running capsule keeps its existing software. If the next
+launch still shows older versions, check for a personal selection or
+open trial before changing it. Keep a separate checkout with the earlier
+lock, such as `5ca5e769`, if you need to restart with RC9.
+
 ## GitHub CLI in the development capsule
 
 With a launcher that supports [GitHub CLI](../../docs/configuration/capabilities.md#github-cli-github-cli--gh),

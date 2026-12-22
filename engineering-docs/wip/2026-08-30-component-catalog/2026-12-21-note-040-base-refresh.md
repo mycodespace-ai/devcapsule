@@ -12,7 +12,7 @@ digraph refresh {
 
 On 2026-12-21 component-catalog inspected both published images and built replacement bases.
 Recipe 11 still supplies the same services, desktop and console. The launcher supplies the runtime.
-The catalog keeps the published digests and their advertised versions until review of the replacements.
+The catalog now selects the replacements for new locks and retains the earlier pins.
 
 Both replacements are now [published and verified](#docker-hub-publication).
 The first tables describe the comparison before publication.
@@ -149,6 +149,107 @@ The ARM64 publishing launcher SHA-256 was
 Use builder mnemonics `v0.3.2.dev0-local-linux-x86_64` and `v0.3.2.dev0-local-linux-aarch64`
 when reviewing the AMD64 and ARM64 pins respectively.
 
+## Default pins and dogfood
+
+The owner selected both new defaults on December 21. The catalog commit
+`cae7b8ab` selects the published digests above in `embedded-42` and
+retains previous pins. The integration tests resolve Java and Node on
+each platform and check the versions reported for each previous digest.
+The 12 golden locks changed only in matrix and base metadata.
+
+DevCapsule tracks one project lock, for Linux AMD64.
+The CLI regenerated it at `320cae26`. The manifest, requirements, IDE
+recommendation and workflow version stayed byte-identical.
+The updated lock SHA-256 is `5184e7fde097e225da534289b32096de563445f286ce5ebf949e2f47257f5389`.
+The shared tools moved with the catalog.
+
+| Component | Existing lock | Regenerated lock |
+|---|---|---|
+| Antigravity CLI | 1.5.32 | 1.6.1 |
+| Claude Code | 2.1.348 | 2.1.353 |
+| Codex | 0.178.0 | 0.179.0 |
+| GitHub CLI | 2.107.0 | 2.108.0 |
+
+### Launcher transition
+
+The running launcher was `/usr/local/bin/devcapsule0`. Its `version --json` returned
+
+```json
+{
+  "build_mnemonic": "v0.3.1-rc9",
+  "schema_version": 2,
+  "source_repository": "https://github.com/mycodespace-ai/devcapsule",
+  "source_revision": "7093544f8715db090d741b8a59c298eac953a21b",
+  "source_url": "https://github.com/mycodespace-ai/devcapsule/commit/7093544f8715db090d741b8a59c298eac953a21b",
+  "version": "0.3.1rc9"
+}
+```
+
+The writing launcher was a standalone Linux AMD64 build from `cae7b8ab`.
+It remains available at `~/.local/share/devcapsule/dogfood/cae7b8ab/devcapsule.pex`
+in the persistent capsule home. Its SHA-256 is
+`47caa9551764272ca66769f416e1c07e35e5540fbf3725599621b1abfa0de604`.
+Its `version --json` returned
+
+```json
+{
+  "build_mnemonic": "v0.3.2.dev0-local-linux-x86_64",
+  "schema_version": 2,
+  "source_repository": "https://github.com/mycodespace-ai/devcapsule",
+  "source_revision": "cae7b8ab35b1b167918c8720384105aaf172eac6",
+  "source_url": "https://github.com/mycodespace-ai/devcapsule/commit/cae7b8ab35b1b167918c8720384105aaf172eac6",
+  "version": "0.3.2.dev0"
+}
+```
+
+We used `project init --regenerate` in a disposable copy with a separate
+configuration home. Both the development CLI and the built launcher
+produced identical locks. We checked the proposed file before using the
+standalone launcher to run the same command in the workstream checkout.
+The writer used a separate configuration home to avoid changing personal choices.
+
+| Check | RC9 | Development launcher |
+|---|---|---|
+| `project config check --lock .devcapsule/devcapsule.linux-amd64.lock` before regeneration | Passed | Passed |
+| `project config check --lock "$candidate"` | Exit 2 | Passed |
+| Same explicit check on the written project lock | Exit 2 | Passed |
+| `project config check` with the disposable checkout configured | Exit 2 | Passed with no pending decisions |
+
+RC9 cannot establish that the new base supplies the mandatory Docker CLI.
+Before regeneration its full check in the workstream checkout exited 3 for
+three pending permissions. After regeneration the development build reports
+those same permissions there. The shared lock check passes independently.
+This uses the [managed self-hosting exception](../../../WORKFLOW-LOCAL.md#keep-the-development-checkout-launchable).
+The original host launcher and running checkout remain untouched.
+See [restart and recovery](../../development/developer-environment.md#starting-the-refreshed-dogfood-project).
+
+### Live AMD64 results
+
+We exported the tracked project from `cae7b8ab` to a host-backed test
+directory. We initialized it with the recommended PyCharm IDE and allowed
+the project's network, Docker socket, development sudo and agent downloads
+in disposable checkout state. We ran `project run --authorize network host`
+with the tested launcher. The lock matched the committed bytes before and
+after launch. We compared the six base layers and the embedded launcher
+checksum with the selected inputs.
+
+PyCharm reached the user agreement. We left it untouched. The desktop
+and web console answered. The console refused an unauthenticated request.
+All four shared tools reported the versions above. Java, Node, Python,
+PostgreSQL and Docker matched the refreshed base. The child `devcapsule0`
+validated the lock.
+
+After the harness stopped the first container, a stale PyCharm profile
+lock blocked restart. We confirmed the container was gone and no running
+container used the test profile. We moved only its stale lock aside.
+The second launch reused the environment, reached Docker Engine 29.9.3
+and compiled 182 project Python modules. Both test containers were removed.
+
+The ARM64 base passed its own native tests. An offline resolution of this
+project's full policy on ARM64 still reports unvalidated Antigravity,
+Claude Code, Codex and GitHub CLI combinations. We retained the single
+AMD64 project lock and made no new ARM64 component validation claims.
+
 ## Launcher compatibility and rollout
 
 On December 21, `devcapsule0` 0.3.1rc9 at `7093544f` checked five offline
@@ -163,13 +264,46 @@ RC9 [looks up the exact image reference](https://github.com/mycodespace-ai/devca
 before it [credits required capabilities](https://github.com/mycodespace-ai/devcapsule/blob/7093544f8715db090d741b8a59c298eac953a21b/devcapsule-src/devcapsule/configuration/capability_selection.py#L351-L376).
 It has no entry for the new digest. The updated development launcher
 accepted both locks and [launched the proposed AMD64 checkout](https://github.com/mycodespace-ai/devcapsule/blob/3a4ee03d28de909c23a02abd591d51f8b9feb603/engineering-docs/wip/2026-08-30-component-catalog/2026-12-21-note-040-base-refresh.md#default-pins-and-dogfood).
-Ship support for both published bases first. Keep PR #127 in draft until
-the downloaded release passes both checks and a launch with the proposed lock.
+The owner held #127 until a compatible launcher was available.
 
-## Remaining release work
+## Release verification on December 22
 
-[Base ownership](../../../WORKFLOW-LOCAL.md#base-images) requires a separate catalog review of the registry digests.
-Repeat the new and existing lock checks with those digests. Repeat the
-[catalog checks](2026-12-21-note-040-catalog-validation.md) against the release inputs.
-Maintenance receives the verified digests and performs downloaded-candidate acceptance.
-No release candidate was built here.
+Maintenance published [0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+from the accepted RC2 source. The [release evidence](https://github.com/mycodespace-ai/devcapsule/blob/abc80bc6/engineering-docs/releases/v0.4.0/README.md#040-published-on-2026-12-22)
+covers both platforms in the upgrade catalog and both AMD64 project locks.
+
+The merge of main `5ca5e769` left the original generated lock unchanged.
+The following readers each passed `project config check --lock PATH` on
+the old lock from main and the lock proposed by #127.
+
+| Reader | Version | Source |
+|---|---|---|
+| `/usr/local/bin/devcapsule0` in the running capsule | `0.4.0rc2` | `8dc7adec735fea6cb12568e17f06f0274c4ef923` |
+| Downloaded `devcapsule.pex` | `0.4.0` | `8dc7adec735fea6cb12568e17f06f0274c4ef923` |
+
+The downloaded executable matched the published SHA-256
+`08f5407487ee2f1a461a7f2d04c9b0a18dbcaed940c102c9b4f37046f2abe753`.
+
+### Retest after merging main
+
+The final launcher ran `project init --regenerate` in a disposable copy
+of main's configuration. It reproduced #127's lock byte for byte and
+kept the manifest unchanged. The shared lock in the PR needed no rewrite.
+
+A separate checkout followed the project recommendation with no open
+trial. After applying the shared lock, `project versions` reported Codex
+0.179.0 instead of 0.178.0. The personal PyCharm selection remained at
+2026.3.2. No trial opened.
+
+We exported merge `083b016d` and used isolated checkout settings.
+The downloaded 0.4.0 launcher passed the full configuration check.
+We launched PyCharm with GitHub CLI, host networking, the Docker socket
+and development sudo. The six base layers and mounted PEX matched.
+The desktop and protected console answered. The console rejected access
+without a token. PyCharm 2026.3.2 reached the agreement screen.
+
+The four shared tools reported the regenerated versions above, including
+Codex 0.179.0. The child launcher validated the lock. Docker Engine
+29.9.3 responded and Python compiled 184 project modules. The lock stayed
+unchanged. The test container was removed. We did not accept a license,
+sign in to a provider or migrate a personal profile.

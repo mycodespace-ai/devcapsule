@@ -1,13 +1,13 @@
 "capabilities-digest" = "f837e9ecdf28d6f39e0732bf80fc247711684d72df19985271c19dbcf7a5ff61"
 "devcapsule-lock-format-version" = 1
 "platform" = "linux-amd64"
-"resolution-matrix-version" = "embedded-40"
+"resolution-matrix-version" = "embedded-42"
 
 ["base"]
-"build-mnemonic" = "v0.3.0-local-linux-x86_64"
+"build-mnemonic" = "v0.3.2.dev0-local-linux-x86_64"
 "contract" = "ubuntu-24.04@11"
 "recipe-source" = "devcapsule-src/devcapsule/images/base.py"
-"reference" = "docker.io/mycodespaceai/devcapsule-base@sha256:d7047ced8556cd35964fcc058a1101cf2b5b202f7a5daa2fdd434dcda5ed82c9"
+"reference" = "docker.io/mycodespaceai/devcapsule-base@sha256:be0337ebf88cad8be2bda1e5219547da8182c82067134c217c4d60f69a2799b1"
 
 ["capability-providers"]
 "antigravity-agent" = ["antigravity-cli"]
@@ -25,15 +25,15 @@
 "distribution" = "user-acquired-not-redistributed"
 "license" = "Proprietary"
 "terms-url" = "https://antigravity.google/terms/"
-"version" = "1.5.32"
+"version" = "1.6.1"
 
 ["components"."antigravity-cli"."artifacts"]
 
 ["components"."antigravity-cli"."artifacts"."linux-amd64"]
 "archive-member" = "antigravity"
-"sha256" = "e27ebe5049e0dd31d5d7340ac02375e15cacc892e879050343ad2446ffb35a5b"
-"upstream-sha512" = "f6ad9a71eaedf44327e9923336b5997566d2c42a960871b7dc900b38fd6a8087b37f5d2a69d155ef885292c76de655cd70d0c4c29c9e0f5592bb7f6895125545"
-"url" = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.32-6473668667244544/linux-x64/cli_linux_x64.tar.gz"
+"sha256" = "773d7e6bdcd48d5d522e09ffa100b56d3247a95d570f41ad72fe4ce4dd2f963b"
+"upstream-sha512" = "30b9f46b8d3574f6b264ea4599d98ef026e32b46e0bcb1605221d8e2796968adf7ab5e5fafefde73719bca5fc3cc481fdc2716061d0463c76961533e3ebcf2c0"
+"url" = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.1-5833254750781440/linux-x64/cli_linux_x64.tar.gz"
 
 ["components"."claude-code"]
 "acquisition-authorization" = "claude-code-download"
@@ -41,36 +41,36 @@
 "distribution" = "user-acquired-not-redistributed"
 "license" = "Proprietary"
 "terms-url" = "https://www.anthropic.com/legal/commercial-terms"
-"version" = "2.1.348"
+"version" = "2.1.353"
 
 ["components"."claude-code"."artifacts"]
 
 ["components"."claude-code"."artifacts"."linux-amd64"]
-"sha256" = "4b9d91c439fe61367d06c797a894a59838b82b8b381425660361cf04cfcc5257"
-"url" = "https://downloads.claude.ai/claude-code-releases/2.1.348/linux-x64/claude"
+"sha256" = "6c8bbf41f69362e84ab62bfc261cd6d191de8c8c004fe4c4a93774e4c08df399"
+"url" = "https://downloads.claude.ai/claude-code-releases/2.1.353/linux-x64/claude"
 
 ["components"."codex"]
 "delivery-policy" = "local-materialization"
 "license" = "Apache-2.0"
 "npm-package" = "@openai/codex"
-"sha256" = "a3952714d5b1f9319630c287956e07aff3d64060500f6468735b7d986dbacd31"
-"url" = "https://registry.npmjs.org/@openai/codex/-/codex-0.178.0.tgz"
-"version" = "0.178.0"
+"sha256" = "5d4c949982396e7cdab06646913bd7b45349021d533658bc35adb5c0ab638363"
+"url" = "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0.tgz"
+"version" = "0.179.0"
 
 ["components"."codex"."artifacts"]
 
 ["components"."codex"."artifacts"."linux-amd64"]
 "npm-package" = "@openai/codex-linux-x64"
-"sha256" = "8e5bdc15a331b143e1c35863af855f29c1d420d97d5548906aa412a0ba3058ef"
-"url" = "https://registry.npmjs.org/@openai/codex/-/codex-0.178.0-linux-x64.tgz"
+"sha256" = "d30846a4ec4cf6176887936b204af7cf2125c06869958194856a4cc5d08e4810"
+"url" = "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-linux-x64.tgz"
 
 ["components"."gh"]
 "build-recipe" = "gh-archive-v1"
 "delivery-policy" = "local-materialization"
 "license" = "MIT"
 "platform" = "linux-amd64"
-"sha256" = "3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270"
-"url" = "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_amd64.tar.gz"
-"version" = "2.107.0"
+"sha256" = "09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e"
+"url" = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz"
+"version" = "2.108.0"
 
 ["materialization"]
