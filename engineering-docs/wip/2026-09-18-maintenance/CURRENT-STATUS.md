@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active, releasing 0.4.0. RC1 published. RC2 preflight passed. Waiting for the owner to merge the third propagation.
+State: active, releasing 0.4.0. RC2 accepted. Awaiting owner merge of the acceptance record.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,22 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC2 accepted on 2026-12-22
+
+The owner returned in RC2 and approved 0.4.0. The installed PEX matched
+the published download. Keep [the accepted scope](../../releases/v0.4.0/README.md#rc2-accepted-on-2026-12-22).
+The [promotion record](../../releases/v0.4.0.json) points to `8dc7adec`.
+The preparation baseline is `45b19bcb`. Leave #127 in draft through final.
+
+## 0.4.0 RC2 published and tested on 2026-12-22
+
+The owner merged #133 into main at `e7d9c9f2`. Published `v0.4.0-rc2`
+from `8dc7adec`. The [release overview](../../releases/v0.4.0/README.md#rc2-published-on-2026-12-22)
+records checksum, hosted checks, seven automated cases and live trials.
+Closed the linked-cache, Ubuntu archive and nested user bugs. The build
+passed in a fresh RC2 capsule. Both development locks launched. Keep #127 in draft through final.
+The release branch carries evidence only after the tested revision.
 
 ## 0.4.0 RC2 ready for owner merge on 2026-12-22
 
@@ -5838,11 +5854,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After the owner merges `4PR-3-release-0.4.0` into main, verify ancestry,
-hosted checks, integration evidence and release gates for `8dc7adec`.
-Tag and verify RC2. Use the linked Codex cache to verify the fix on the
-download. Repeat the [acceptance checks](../../releases/v0.4.0/README.md#acceptance-checklist)
-and verify the final scope with the owner. Keep #127 in draft.
+After the owner merges `4PR-4-release-0.4.0`, verify the record and checks
+on remote main. Check documentation and tag `8dc7adec` as `v0.4.0`.
+Verify the final assets and catalog, website handoff and checkout upgrade
+checks in the [release checklist](../../releases/v0.4.0/README.md#acceptance-checklist).
+Return #127 to component-catalog for a fresh test on the final download.
 
 Historical plans below are superseded.
 
@@ -6711,6 +6727,15 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 22 after acceptance. The owner merges the promotion PR.
+The release policy requires the record on main before the final tag.
+Keep the accepted source and frozen inputs. Changing agent pins would
+require another candidate. Component-catalog owns the follow-up review.
+Keep the RC2 download for future digest tests. Discard local decision
+documents after recording the choices. No private profile data is needed.
+
+Earlier threads follow.
 
 December 22. Awaiting the owner's publication scope and CLI decisions
 before final acceptance. The working proposal keeps the Linux x86-64

@@ -1,9 +1,10 @@
 ---
-status: fixed
+status: closed
 severity: major
 target: 0.3.1
 owner: maintenance
 opened: 2026-12-14
+closed: 2026-12-22
 requirements: [R-PRODUCT-001]
 ---
 
@@ -49,3 +50,15 @@ terminal. Check that the attached session continues in that same log.
 Close after a downloaded release candidate acquires Eclipse from an empty
 cache with the original project lock. Snapshot retention is external.
 If all dates miss, report the attempted locations and fail the download.
+
+## Verified on 2026-12-22
+
+The [published RC2](../../releases/v0.4.0/README.md#rc2-published-on-2026-12-22)
+launched Eclipse 2026-09-R from an empty artifact cache on Linux AMD64.
+The RC9 project lock remained byte-identical. The launcher reported
+progress and retries, and diagnosis showed `preparing` during acquisition.
+The old GStreamer 1.24.2-1ubuntu0.5 package matched its pinned SHA-256
+(721,012 bytes). The desktop responded and the Eclipse window appeared.
+
+Reopen if the same locked package remains available on a configured
+snapshot and acquisition still fails or stores bytes with the wrong digest.

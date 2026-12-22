@@ -1,0 +1,17 @@
+{
+  "accepted-by": "Costin Cozianu",
+  "candidate-sha256": "ba22eeca2f4f7dcac5e61d68d061dba433fbfb9a802dc0859a71bc81bb365774",
+  "candidate-tag": "v0.4.0-rc2",
+  "evidence": [
+    "The owner accepted the published RC2 on 2026-12-22 from a capsule running the verified download. Its PEX checksum matched the manifest and the executable mounted in that capsule.",
+    "The downloaded launcher passed seven Linux AMD64 end-to-end cases. See engineering-docs/releases/v0.4.0/test-runs.json for the selected tests, scope, checksum and 766 passing Docker integration cases on the candidate source.",
+    "Five rootless sessions verified linked-cache trial, discard and commit without changing the shared lock. Cold Eclipse startup, both development locks, fresh defaults and a complete build inside RC2 passed. See engineering-docs/releases/v0.4.0/README.md for scope and limits."
+  ],
+  "integration": {
+    "baseline": "45b19bcb30627dbfeda5fe51b499386534dc046f",
+    "method": "ancestry"
+  },
+  "schema-version": 1,
+  "source-revision": "8dc7adec735fea6cb12568e17f06f0274c4ef923",
+  "tag": "v0.4.0"
+}

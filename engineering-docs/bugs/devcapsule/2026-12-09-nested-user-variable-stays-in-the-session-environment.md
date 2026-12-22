@@ -1,9 +1,10 @@
 ---
-status: fixed
+status: closed
 severity: untriaged
 target: 0.3.1
 owner: maintenance
 opened: 2026-12-09
+closed: 2026-12-22
 requirements: [R-PRODUCT-001]
 ---
 
@@ -81,3 +82,22 @@ exercise kernel namespace creation.
 Before closure, launch a fresh rootless capsule with the next candidate.
 Verify the expected UID and GID, the absence of the request in the IDE and
 a job, and an ordinary `nox -s build` without environment workarounds.
+
+## Downloaded 0.4.0 RC2 on 2026-12-22
+
+Six rootless terminal launches across both development locks mapped
+the terminal and shell to 1000:1000. Neither inherited the request.
+A test wrapper appended a Python job to the launcher's Docker command
+while its temporary mounts were live. The actual job log reported UID
+and GID 1000 and no request variable. The launcher returned zero.
+
+The same job ran `.venv/bin/python -m nox -s build` on release checkout
+`30fdc5d7` in a fresh RC2 capsule without the identity workaround.
+It passed 4,273 core tests and 511 web console tests. One expected failure
+and one unexpected pass matched the development capsule. The first run
+put pytest scratch below the project. Test projects detected the parent
+and some socket paths were too long. With a short scratch path outside
+the checkout, the 70 focused cases and then the full build passed.
+
+Reopen if the request leaks into a job or IDE again, or if a build with
+ordinary scratch space needs an identity workaround.
