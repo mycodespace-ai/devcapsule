@@ -4,22 +4,39 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active, releasing 0.4.0. RC2 accepted. Awaiting owner merge of the acceptance record.
+State: paused after verified 0.4.0 delivery. Owner review of the test website remains.
 
-Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
+Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Integration target: `main`
 
-Delivery method: release propagation by disposable copy. The owner merges into main.
+Delivery method: pull request for owner merge with the next deliverable.
 
 
 
-Branch association: `release-0.4.0` from main `45b19bcb`.
+Branch association: `ws-maintenance/0.4.0-delivery` from main `5ca5e769`.
+
+Retained release branch: `release-0.4.0` from main `45b19bcb`, closed at `a3e58672`.
 
 Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`ws-maintenance/launcher-base-contract` merged in #108, reviewed in #109. `4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 final tag on 2026-12-22
+
+Owner merge [#134](https://github.com/mycodespace-ai/devcapsule/pull/134)
+at `5ca5e769` delivered the [acceptance record](../../releases/v0.4.0.json).
+Main checks, ancestry, the record and documentation checks passed.
+Tagged `v0.4.0` at `8dc7adec735fea6cb12568e17f06f0274c4ef923`, the
+accepted RC2 commit. Retain all tags and the release branch.
+
+[Final publication](https://github.com/mycodespace-ai/devcapsule/actions/runs/51069527970)
+succeeded. The [download](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+and [delivery checks](../../releases/v0.4.0/README.md#040-published-on-2026-12-22)
+passed. The release workstream has returned to maintenance on the new
+branch above. Component-catalog and project-management received mail at
+`3cfbb045`. Main retains 0.4.1.dev0.
 
 ## 0.4.0 RC2 accepted on 2026-12-22
 
@@ -5854,11 +5871,10 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After the owner merges `4PR-4-release-0.4.0`, verify the record and checks
-on remote main. Check documentation and tag `8dc7adec` as `v0.4.0`.
-Verify the final assets and catalog, website handoff and checkout upgrade
-checks in the [release checklist](../../releases/v0.4.0/README.md#acceptance-checklist).
-Return #127 to component-catalog for a fresh test on the final download.
+After the owner promotes `website-candidate-51071556817-1`, verify the
+production site's revision and digest. After #127 lands, verify the actual
+merged development checkout for the remaining repository configuration bug.
+No new release branch is open.
 
 Historical plans below are superseded.
 
@@ -6728,12 +6744,12 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-December 22 after acceptance. The owner merges the promotion PR.
-The release policy requires the record on main before the final tag.
-Keep the accepted source and frozen inputs. Changing agent pins would
-require another candidate. Component-catalog owns the follow-up review.
-Keep the RC2 download for future digest tests. Discard local decision
-documents after recording the choices. No private profile data is needed.
+December 22 after 0.4.0. The owner reviews the test site and promotes
+the verified candidate. The release itself is public. The proposed #127
+lock passed the final download checks. Component-catalog owns the three
+record conflicts and the test after merging main into its branch.
+Keep the launchers for future digest and failure recovery checks. Discard
+temporary profiles and session logs. No personal settings were migrated.
 
 Earlier threads follow.
 
