@@ -338,10 +338,19 @@ def selected_version_lock(checkout: Mapping[str, Any]) -> dict[str, Any] | None:
     if "version-set" not in checkout:
         return None
     selection = table(checkout, "version-set")
+    if "trial" in selection:
+        trial = table(selection, "trial")
+        committed = table(trial, "committed")
+        if (not isinstance(trial.get("id"), str) or not trial["id"]
+                or not isinstance(trial.get("following"), bool) or "trial" in committed
+                or set(trial) - {"id", "committed", "following"} not in (set(), {"prior-base", "trial-base"})
+                or not all(isinstance(trial[k], dict) for k in ("prior-base", "trial-base") if k in trial)):
+            raise ProjectConfigurationError("Invalid version trial. Checkout left intact.")
+        selected_version_lock({"version-set": committed})
     if (type(selection.get("format")) is not int or selection["format"] != 1
             or not isinstance(selection.get("lock"), str)
             or not isinstance(selection.get("recommendation-digest"), str)
-            or set(selection) != {"format", "lock", "recommendation-digest"}):
+            or set(selection) - {"trial"} != {"format", "lock", "recommendation-digest"}):
         raise ProjectConfigurationError("Unsupported local version-set record; left intact.")
     try:
         lock = tomllib.loads(selection["lock"])

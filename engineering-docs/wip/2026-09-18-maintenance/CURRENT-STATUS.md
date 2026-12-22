@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active; releasing 0.4.0. RC0 preflight passed at e8403350. Awaiting mainline integration before tagging.
+State: active, releasing 0.4.0. RC1 trials and bulk preparation ready for owner merge. RC0 remains published.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,52 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC1 checkout trials on 2026-12-21
+
+After RC0 dogfood the owner chose to add subsequent upgrades to the
+same trial and reopened the release for this change on the maintenance
+branch. [D-0020](../../decisions/product/d-0020-checkout-upgrade-trials.md)
+records both decisions. Show committed versions and one optional trial.
+Use `commit-trial` and `discard-trial`. Remind on every trial launch to
+commit promptly because a later failure or discard undoes all upgrades.
+Do not prompt about the trial. Keep existing advanced inspection available.
+
+The release branch stays separate from main. The mainline reopening
+changes the version and must stay there. Keep #127 in draft.
+
+The owner requested `devcapsule project versions --upgrade --all` in
+[PR #132](https://github.com/mycodespace-ai/devcapsule/pull/132). Prepare
+the same upgrades as `run --upgrade all` without starting a session.
+The next ordinary run uses the trial. A live metadata check exposed
+a spurious Codex upgrade when the project and npm express checksums
+differently. Bulk upgrades now retain existing SHA-256 pins for the same
+npm package release and URLs.
+
+[RC1 preflight](../../releases/v0.4.0/README.md#rc1-preflight-with-bulk-preparation-on-2026-12-21)
+passed on `5da3003e10ffd5681117414ac3a55a48650612d3`, superseding `e530765f`.
+Integration recorded 765 passed, 19 skipped in 251.36s. The following evidence commit
+is for propagation. The candidate tag belongs on the tested source.
+A merge simulation preserved main's development version, workflow,
+documentation manifest and dogfood configuration.
+
+## 0.4.0 RC0 published on 2026-12-21
+
+After #130 and #131 merged, the release gate verified mainline ancestry
+at `9b6b6517`. The workflow definitions differ only by version. Keep the
+release branch separate. [v0.4.0-rc0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0-rc0)
+tags `e84033504c27600d8c87a2b119534ae5e71385f9`. Its downloaded PEX
+SHA-256 is `c9fe9a2fca385d8dfa094057ba738b72ae9eb028f7d0fe56a8054047efc3c1e7`.
+The [release overview](../../releases/v0.4.0/README.md#rc0-published-on-2026-12-21)
+records publication, the verified manifest and two live PyCharm launches
+to the agreement screen. Both locks survived. This completes the owner's
+brief dogfood request. Final acceptance remains open.
+
+The owner also reported a successful RC0 run of this project in a
+parallel checkout on December 21. The lock and profile were unspecified.
+The owner asked about updating a whole checkout in one command. RC0
+supports individual previews and following project pins. No change to
+release scope was requested.
 
 ## 0.4.0 RC0 preflight on 2026-12-21
 
@@ -5772,11 +5818,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Fetch main and confirm the owner merged #130 and 4PR-1-release-0.4.0.
-Verify the release tip, test record, CI and main at 0.4.1.dev0. Tag
-e8403350 as v0.4.0-rc0, monitor publication, download and verify all three
-assets. Check both locks and launch the proposed checkout here in isolation.
-Keep #127 in draft through release acceptance.
+After the owner merges #132 into main, fetch and verify ancestry,
+hosted checks and the release gate for `5da3003e` before tagging RC1.
+Verify the download and resume the
+[acceptance checklist](../../releases/v0.4.0/README.md#acceptance-checklist)
+with the next published candidate. Keep #127 in draft.
 
 Historical plans below are superseded.
 
@@ -6646,13 +6692,17 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-December 21. Wait for the owner merges before the RC0 tag. Keep the
-old test profile lock intact and use fresh disposable state.
-Carry the remaining checks forward to 0.4.0. RC0 requires
-fresh evidence. The owner requests a short local dogfood run. The old
-checkout has personal edits and stays untouched. Keep logs out of Git.
-Earlier plans to tag RC10 are cancelled.
+December 21, RC1. The trial UX and release exception are decided.
+The owner merges the second propagation into main. Candidate
+publication and acceptance remain open. No change to the
+development lock, the owner's checkout or earlier tags.
 
+December 21. RC0 published. No licence was accepted or account used.
+The owner’s original checkout and PyCharm session stay untouched. Keep
+the earlier disposable profile lock intact. The launch probes used
+fresh profiles. Keep tokens, launcher logs and personal state out of Git.
+The release checklist retains the remaining decisions and checks.
+Earlier plans to tag 0.3.1 RC10 are cancelled.
 
 December 17, RC10. Waiting for the owner's integration merge. The tag
 must point at the tested release source, one commit before the preflight

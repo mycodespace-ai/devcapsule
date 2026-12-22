@@ -21,7 +21,10 @@ the Eclipse terminal update, the December catalog and the
 Preserve the development lock until a compatible launcher is published.
 Keep [#127](https://github.com/mycodespace-ai/devcapsule/pull/127) separate.
 The broader channel work remains with component-upgrades for the next
-feature release. Freeze features during stabilization.
+feature release. On December 21 the owner reopened the freeze for
+[checkout upgrade trials](../../decisions/product/d-0020-checkout-upgrade-trials.md)
+only. Maintenance delivers that change for RC1 on this release branch.
+RC0 remains unchanged.
 
 ## Component and agent review
 
@@ -58,11 +61,96 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 
 ## Candidate history and acceptance
 
+### RC1 preflight with bulk preparation on 2026-12-21
+
+Use `5da3003e10ffd5681117414ac3a55a48650612d3` for RC1 after the owner
+merges [#132](https://github.com/mycodespace-ai/devcapsule/pull/132)
+and the release gate passes. This supersedes the earlier source below.
+
+- The full build, type checks, executable smoke checks and documentation
+  contract passed. Core tests recorded 4,273 passes, one expected failure
+  and one unexpected pass. All 511 console tests passed.
+- [Docker integration](test-runs.json) recorded 765 passed, 19 skipped in 251.36s.
+  The live all-components and base checks passed. All 20 forward upgrade
+  scenarios passed with controlled services. They include preparing
+  several changes without launching, trying them in the next session,
+  and restoring the original selection.
+- On an isolated copy of the proposed dogfood lock from `3a4ee03d`,
+  the local executable checked live channels with
+  `devcapsule project versions --upgrade --all`. It recognized the
+  existing PyCharm and Codex releases, preserved the project checksums,
+  reported unavailable channels and opened no trial. The checkout and
+  project lock stayed unchanged. Repeat with the downloaded candidate
+  and exercise a real upgrade.
+
+### Initial RC1 preflight on 2026-12-21
+
+Tested `e530765f696e6045687cd9d4165cbe4b81d1e0fe` on Linux AMD64.
+The release change implements [one upgrade trial per checkout](../../decisions/product/d-0020-checkout-upgrade-trials.md).
+This revision predates `project versions --upgrade --all`. Do not tag it.
+
+- The full build passed with 4,273 core tests passing, one expected
+  failure and one unexpected pass. All 511 console tests passed.
+  Type checks, documentation contract and executable smoke checks passed.
+- [Docker integration](test-runs.json) recorded 761 passed, 19 skipped in 251.46s.
+  The live all-components and base checks passed. All 16 forward upgrade
+  scenarios passed with controlled services, including a failed later run,
+  concurrent sessions, cumulative discard and committing offline.
+- The built executable reported the committed set on an isolated copy of
+  the tracked project and showed only two ordinary trial commands. Live
+  JetBrains metadata supplied a stable PyCharm archive and checksum.
+  With preparation disabled, `--upgrade all` found a Codex update, kept
+  PyCharm and skipped the base because the latest stable manifest has no
+  catalog. The checkout record and project lock were unchanged. This
+  verifies discovery only. Exercise a real trial with the RC1 download.
+
+### RC0 published on 2026-12-21
+
+[PR #130](https://github.com/mycodespace-ai/devcapsule/pull/130) reopened main
+at `0.4.1.dev0` in `92d24206`. [PR #131](https://github.com/mycodespace-ai/devcapsule/pull/131)
+merged the release evidence at `9b6b6517`. The mainline gate passed without
+exception. [v0.4.0-rc0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0-rc0)
+points to `e84033504c27600d8c87a2b119534ae5e71385f9`.
+[Publication run 50794762589](https://github.com/mycodespace-ai/devcapsule/actions/runs/50794762589)
+passed. Hosted core tests reported 4,273 passes, one expected failure and
+one unexpected pass. Packaging integration reported 750 passes, 19 skips
+and three deselections.
+
+The downloaded executable reported `0.4.0rc0` at that revision. SHA-256
+`c9fe9a2fca385d8dfa094057ba738b72ae9eb028f7d0fe56a8054047efc3c1e7` matched the
+checksum file and manifest. The manifest verifier checked the frozen inputs
+and the exact format 1 upgrade catalog, including both base digests and six
+IDE entries per platform. The three help commands and offline
+`project config check --lock` passed on both locks.
+
+We launched a disposable export of the tagged project twice on Linux AMD64
+with rootless Docker 29.9.3. We used the proposed lock from `3a4ee03d`
+first and restored the tracked lock for the second launch. We used fresh
+profiles and independent checkout settings. A launch-only base grant was
+refused. We used `project config authorize` for the base and vendor downloads
+in the disposable checkouts. We did not grant home-wide trust.
+
+| Lock | Codex | Claude Code | Antigravity | GitHub CLI | Java | Node | PostgreSQL client |
+|---|---|---|---|---|---|---|---|
+| Proposed embedded-42 | 0.179.0 | 2.1.353 | 1.6.1 | 2.108.0 | 25.0.5.1 | 22.24.0 | 16.16 |
+| Tracked embedded-40 | 0.178.0 | 2.1.348 | 1.5.32 | 2.107.0 | 25.0.4 | 22.23.1 | 16.15 |
+
+Both launches reached the PyCharm User Agreement. We accepted no licence.
+The desktop and authorized console returned HTTP 200 and the console
+without its token returned 403. All six expected base layers, the nested
+launcher checksum and the mounted lock matched in each session. The nested
+CLI checked the lock, Docker answered and Python compiled 183 modules.
+Both containers were removed and both locks remained byte-identical.
+This verifies two fresh launches. Profile migration, same-profile rollback
+and a later unknown digest still need their own evidence.
+
+On 2026-12-21 the owner independently verified that 0.4.0 RC0 works
+with this project in a parallel checkout. The report did not specify
+which lock or profile the checkout used.
+
 ### RC0 preflight on 2026-12-21
 
-Tested release source `e84033504c27600d8c87a2b119534ae5e71385f9`. Tag that exact
-revision only after the owner merges the release evidence into main and
-the hosted checks pass. The evidence commit follows the tested source.
+The integration record at `14db41b7` follows the tested source `e8403350`.
 
 - `nox -r -s build` passed. Core tests recorded 4,273 passes, one expected
   failure and one unexpected pass. All 511 console tests passed. Type
@@ -83,11 +171,18 @@ the hosted checks pass. The evidence commit follows the tested source.
 
 ### Acceptance checklist
 
+- [x] Run build and Docker integration on the RC1 source.
+- [ ] Verify RC1 propagation to main, then tag the tested source and verify
+  the downloaded artifacts. Prepare upgrades without launching with
+  `project versions --upgrade --all`. In an isolated checkout try a component, rerun
+  it, discard and verify the original pins. Try again, commit and check
+  that the reminder clears and the shared lock stays unchanged.
+
 - [x] Pass build and Docker integration on the candidate source and record it.
-- [ ] Propagate the record to main and verify ancestry and hosted checks.
-- [ ] Tag the tested commit `v0.4.0-rc0`. Verify the downloaded PEX checksum,
+- [x] Propagate the record to main and verify ancestry and hosted checks.
+- [x] Tag the tested commit `v0.4.0-rc0`. Verify the downloaded PEX checksum,
   version, revision and manifest, including both platforms in upgrade-catalog format 1.
-- [ ] Test the original lock and the proposed one from `3a4ee03d` in isolation.
+- [x] Test the original lock and the proposed one from `3a4ee03d` in isolation.
   Launch on AMD64, check tools and Docker, then verify recovery on the earlier
   pin. Keep normal authorization prompts and leave existing sessions alone.
 - [ ] Check cold Eclipse acquisition, rootless nested jobs and IDE, clean-machine

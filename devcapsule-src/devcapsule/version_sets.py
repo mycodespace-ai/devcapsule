@@ -6,7 +6,7 @@ checks, prepared images and successful-use records are evidence/resources.
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import difflib
 import hashlib
@@ -18,7 +18,7 @@ import tomllib
 from typing import Any, Callable, Mapping, Sequence
 
 from devcapsule.compat import CliError
-from devcapsule import upgrade_catalog
+from devcapsule import trials, upgrade_catalog
 from devcapsule.components.channels import ChannelSelection
 from devcapsule.components.discovery import read_json, read_metadata
 from devcapsule.components.catalog import COMPONENTS, selected_component_definitions
@@ -233,6 +233,33 @@ def inspection_json(start: Path) -> str:
     return json.dumps(inspection(start), indent=2, sort_keys=True)
 
 
+def summary(start: Path) -> str:
+    """Show the committed pins and only the differences introduced by the trial."""
+    context = runtime_configuration.for_project(start)
+    if context is not None:
+        running = _render_runtime_inspection(_runtime_inspection(context))
+        try:
+            _, lock, checkout = context.current()
+        except CliError:
+            return running
+        if "trial" in checkout.get("version-set", {}):
+            return running + "\nOn the host for the next launch:\n" + trials.warning(checkout, lock)
+        return running
+    workspace = Workspace.load(start)
+    opened = "trial" in workspace.checkout.get("version-set", {})
+    committed = trials.baseline(workspace.checkout) if opened else workspace.lock
+    base = workspace.checkout.get("authorization", {}).get("base-image", {}).get("image-id")
+    lines = ["Committed versions", f"  base  {base or committed['base']['reference']}"]
+    for name, metadata in sorted(committed["components"].items()):
+        if isinstance(metadata, dict):
+            lines.append(f"  {name}  {metadata.get('version', 'base supplied')}")
+    if opened:
+        lines.extend(["", trials.warning(workspace.checkout, workspace.composition)])
+    else:
+        lines.append("No open trial.")
+    return "\n".join(lines)
+
+
 def inspect(start: Path) -> str:
     """Render ``versions show`` from the same facts ``inspection`` reports."""
     document = inspection(start)
@@ -408,8 +435,8 @@ def reminder(start: Path, *, action: str | None = None) -> str:
             + ". Metadata may be stale; run 'project versions check'. Use 'versions preview COMPONENT VERSION', 'versions dismiss', or 'versions defer'.")
 
 
-def preview(start: Path, component: str, version: str, *, report: Callable[[str], None] = print) -> str:
-    workspace = Workspace.load(start)
+def _offer(workspace: Workspace, component: str, version: str,
+           *, catalog: Any = None) -> ChannelSelection:
     matrix = matrix_for(workspace.lock)
     platform = str(matrix.platform)
     is_base = component == "base"
@@ -421,11 +448,13 @@ def preview(start: Path, component: str, version: str, *, report: Callable[[str]
         source = upgrade_catalog.preview_source(component, workspace.lock["components"]["interactive-surface"], local_override)
         try:
             if component in upgrade_catalog.JETBRAINS:
+                if version != "latest":
+                    source = source.replace("latest=true", "latest=false")
                 exact, url = upgrade_catalog.jetbrains_archive(read_json(source), component, platform, version)
                 pin = upgrade_catalog.jetbrains_pin(matrix.component_pins()[component], exact, url,
                                                     read_metadata(url + ".sha256", limit=1024))
             else:
-                pin = upgrade_catalog.release_pin(read_json(source), matrix, component, version)
+                pin = upgrade_catalog.release_pin(read_json(source) if catalog is None else catalog, matrix, component, version)
         except (OSError, ValueError, RecursionError) as exc:
             raise CliError(f"Cannot read upgrade metadata for {component}: {exc}. Current selection unchanged.") from exc
         selection = ChannelSelection(pin, (platform,), detail=source)
@@ -446,6 +475,13 @@ def preview(start: Path, component: str, version: str, *, report: Callable[[str]
         actual = workspace.lock["components"].get(dependency, {}).get("version")
         if actual != required:
             raise CliError(f"Candidate requires {dependency} {required}; current version is {actual}. Preview/select that dependency explicitly first.")
+    return selection
+
+
+def preview(start: Path, component: str, version: str, *, report: Callable[[str], None] = print) -> str:
+    workspace = Workspace.load(start)
+    selection = _offer(workspace, component, version)
+    is_base = component == "base"
     # The candidate is the whole persistent selection, so pins that a local
     # omission merely hides survive; checks run on what would actually execute.
     candidate, change = upgrade_catalog.replace_pin(workspace.composition, component, selection.metadata)
@@ -480,7 +516,7 @@ def preview(start: Path, component: str, version: str, *, report: Callable[[str]
     for url in _download_urls(selection.metadata):
         report("Required artifact (unless cached): " + url)
     report("Preparation downloads and builds before selecting for the next ordinary launch; current sessions continue unchanged.")
-    report("Recovery: " + ("known-good sets available via 'versions rollback'." if _known(workspace) else "no known-good predecessor yet; successfully run the current set first."))
+    report("Selection starts or extends one trial. Use 'devcapsule project versions discard-trial' to undo the whole trial.")
     consent = is_base and not home_trust().covers(base_channel())
     report(f"Choose explicitly: devcapsule project versions select {identity}" + (" --unvalidated" if missing else "")
            + (" --authorize base-image default" if consent else ""))
@@ -600,12 +636,17 @@ def _selection(workspace: Workspace, lock: dict[str, Any], *, follow: bool = Fal
                            workspace.input_path, checkout, workspace.output_path, resolution)
 
 
-def _prepare_activate(workspace: Workspace, selected: ResolvedProject, report: Callable[[str], None]) -> None:
+def _prepare_activate(workspace: Workspace, selected: ResolvedProject, report: Callable[[str], None],
+                      *, trial: bool = False) -> str | None:
     report("Preparing exact version set; the current choice remains active until preparation succeeds.")
     realize_environment(selected, report=report)
     _retain(selected.lock, workspace.state, acquire=False)
-    activate_configuration(selected.checkout_path, selected.checkout, selected.resolution)
+    identity = trials.activate(selected, workspace.checkout, workspace.composition, trial=trial)
+    if trial:
+        report("Trial prepared for this checkout. Existing sessions are unchanged.")
+        return identity
     report(f"Selected {effective_set_id(selected.lock, selected.checkout)} for the next ordinary 'project run'. Existing sessions are unchanged.")
+    return None
 
 
 def select(start: Path, preview_id: str, *, unvalidated: bool = False, acquisitions: Sequence[tuple[str, str]] = (),
@@ -619,13 +660,18 @@ def select(start: Path, preview_id: str, *, unvalidated: bool = False, acquisiti
         raise CliError("Selection changed since preview; preview again against the current set.")
     if proposal["unvalidated"] and not unvalidated:
         raise CliError("This set has not been validated by DevCapsule. Select with --unvalidated to try it deliberately.")
-    lock = tomllib.loads(proposal["lock"])
+    _start_trial(workspace, tomllib.loads(proposal["lock"]), [proposal["component"]], acquisitions, authorize, report)
+
+
+def _start_trial(workspace: Workspace, lock: dict[str, Any], changes: Sequence[str],
+                 acquisitions: Sequence[tuple[str, str]], authorize: Callable[[AuthorizationReview], bool] | None,
+                 report: Callable[[str], None]) -> str:
     # Consent, downloads and pinning concern only what would execute. Entries an
     # omission hides, or that this reader cannot interpret, are carried unchanged.
     structural = _projection(workspace, lock)
     _placeholder_hashes(structural)
     base = None
-    if proposal["component"] == "base":
+    if "base" in changes:
         base = lock["base"]
         acquisitions = upgrade_catalog.base_approval(base["reference"], home_trust(), acquisitions)
     prepared = _selection(workspace, structural, base=base, acquisitions=acquisitions, authorize=authorize)
@@ -634,12 +680,96 @@ def select(start: Path, preview_id: str, *, unvalidated: bool = False, acquisiti
                 for name, declaration in declarations.items() if declaration.kind == "acquisition" and name in prepared.checkout["authorization"]]
     # npm supplies SHA-512. Computing the supplemental SHA-256 can fetch
     # bytes before materialization, so verify a provisional base first.
-    if pending_base_contract(prepared.lock) and proposal["component"] not in upgrade_catalog.IDES | {"base"}:
+    if pending_base_contract(prepared.lock) and set(changes) - upgrade_catalog.IDES - {"base"}:
         from devcapsule.environment_realization import verify_base_before_pinning
         verify_base_before_pinning(prepared, home_trust())
     _pin_active_artifacts(workspace, lock)
     selected = _selection(workspace, lock, base=base, acquisitions=accepted)
-    _prepare_activate(workspace, selected, report)
+    identity = _prepare_activate(workspace, selected, report, trial=True)
+    assert identity is not None
+    return identity
+
+
+def _keep_project_npm_pin(current: Mapping[str, Any], offered: Mapping[str, Any], platform: str) -> bool:
+    """Bulk upgrades keep the project's SHA-256 pins for an already selected npm release.
+
+    npm supplies SRI instead. Preserve the existing checksums without claiming
+    the registry bytes match them or switching to the registry's hashes.
+    """
+    if not current.get("npm-package") or current.get("version") != offered.get("version"):
+        return False
+
+    def same_package(pin: Mapping[str, Any], candidate: Mapping[str, Any]) -> bool:
+        return bool(pin.get("sha256") and not pin.get("integrity") and candidate.get("integrity")
+                    and pin.get("npm-package") == candidate.get("npm-package")
+                    and pin.get("url") == candidate.get("url"))
+
+    return same_package(current, offered) and same_package(
+        current.get("artifacts", {}).get(platform, {}), offered.get("artifacts", {}).get(platform, {}))
+
+
+def upgrade(start: Path, requests: Sequence[str], *, acquisitions: Sequence[tuple[str, str]] = (),
+            report: Callable[[str], None] = print) -> str | None:
+    """Resolve the requested changes together and prepare one trial, or leave the active set intact."""
+    workspace = Workspace.load(start)
+    catalog = None
+    if "all" in requests:
+        if len(requests) != 1:
+            raise CliError("Use --upgrade all by itself.")
+        surface, tools = selected_component_definitions(workspace.lock)
+        targets = ["base"]
+        for item in (surface, *tools):
+            if item.id in upgrade_catalog.IDES or item.distribution_channel() is not None:
+                targets.append(item.id)
+            else:
+                report(f"Keeping {item.id}. No installable upgrade channel.")
+        # Read once so a publication during this command cannot mix two releases.
+        try:
+            catalog = read_json(upgrade_catalog.RELEASE_MANIFEST)
+        except (OSError, ValueError, RecursionError) as exc:
+            raise CliError(f"Cannot read the latest release catalog: {exc}") from exc
+        if isinstance(catalog, dict) and "upgrade-catalog" not in catalog:
+            report("The latest stable release predates upgrade catalogs. Keeping catalog-only pins.")
+            targets = [name for name in targets if name != "base" and
+                       (name not in upgrade_catalog.IDES or name in upgrade_catalog.JETBRAINS)]
+    else:
+        targets = list(requests)
+    candidate = workspace.composition
+    changes = []
+    seen: set[str] = set()
+    for target in targets:
+        name, sep, version = target.partition("@")
+        if not name or name in seen or (sep and not version):
+            raise CliError("Use --upgrade COMPONENT or COMPONENT@VERSION once per component.")
+        seen.add(name)
+        view = replace(workspace, composition=candidate, lock=_projection(workspace, candidate))
+        offer = _offer(view, name, version or "latest", catalog=catalog)
+        if offer.status != "available":
+            raise CliError(f"{name} is {offer.status}. {offer.detail}")
+        if "all" in requests and _keep_project_npm_pin(
+                view.lock["components"].get(name, {}), offer.metadata, view.lock["platform"]):
+            report(f"{name} is already at {offer.metadata['version']}. Keeping the existing checksums.")
+            continue
+        try:
+            candidate, change = upgrade_catalog.replace_pin(candidate, name, offer.metadata)
+        except upgrade_catalog.AlreadySelected:
+            report(f"{name} is already selected.")
+            continue
+        changes.append(name)
+        report(f"{name}: {change}")
+    if not changes:
+        return None
+    structural = _projection(workspace, candidate)
+    _placeholder_hashes(structural)
+    parse_locked_environment(structural)
+    _, missing = _validation(structural, workspace.checkout)
+    if missing:
+        candidate["unverified-combinations"] = "; ".join(missing)
+        for gap in missing:
+            report(f"Not yet validated: {gap}")
+    else:
+        candidate.pop("unverified-combinations", None)
+    return _start_trial(workspace, candidate, changes, acquisitions, None, report)
 
 
 def _safe_id(identity: str) -> None:
@@ -714,6 +844,9 @@ def rollback(start: Path, identity: str | None = None, *, reacquire: bool = Fals
     chosen = next((entry for entry in _known(workspace) if entry[0] == identity), None) if identity else next(
         (entry for entry in _known(workspace) if entry[0] != workspace.identity), None)
     if chosen is None:
+        if identity is None and _known(workspace):
+            report("Already using the only known-good version set for this checkout.")
+            return
         raise CliError("No known-good predecessor matches. Successfully launch a set first; failed or prepared sets are not recovery choices.")
     _, lock, record = chosen
     selected = _selection(workspace, lock, base=record["base"], acquisitions=acquisitions)
