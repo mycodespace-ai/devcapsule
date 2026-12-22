@@ -42,18 +42,16 @@ archives and Noble package respectively matched those versions.
 | 2026-12-21 | [Claude Code](https://downloads.claude.ai/claude-code-releases/2.1.353/manifest.json) | 2.1.348 | 2.1.353 | Updated from latest. Verified checksum and MCP listing. |
 | 2026-12-21 | [Antigravity CLI](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | 1.5.32 | 1.6.1 | Updated. Verified checksum, help and default mode. |
 
-The three agents retained state on relaunch. Recheck feeds before acceptance,
-including any adopt-or-hold decisions. ARM64 retains its existing tool pins
-pending native combination validation. Account for remaining platform gaps
-and any deferred component with an assigned follow-up before acceptance.
+The three agents retained state on relaunch. ARM64 retains its existing tool
+pins pending native validation of new combinations.
 
 The December 22 recheck used the stable Linux AMD64 feeds.
 
 | Agent and vendor source | RC2 pin | Available | Disposition |
 |---|---|---|---|
 | [Codex](https://registry.npmjs.org/@openai%2Fcodex/latest) | 0.179.0 | 0.179.0 | Current. Passed checkout trials. |
-| [Claude Code](https://downloads.claude.ai/claude-code-releases/latest) | 2.1.353 | 2.1.355 | Owner decision pending. |
-| [Antigravity CLI](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | 1.6.1 | 1.6.2 | Owner decision pending. |
+| [Claude Code](https://downloads.claude.ai/claude-code-releases/latest) | 2.1.353 | 2.1.355 | Keep 2.1.353. Review the new release with component-catalog. |
+| [Antigravity CLI](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | 1.6.1 | 1.6.2 | Keep 1.6.1. Review the new release with component-catalog. |
 
 Component-catalog owns bases under [the local policy](../../../WORKFLOW-LOCAL.md#base-images).
 Use its [native report and Docker Hub verification](../../wip/2026-08-30-component-catalog/2026-12-21-note-040-base-refresh.md).
@@ -68,6 +66,29 @@ Ubuntu 24.04 recipe 11 manifests under `docker.io/mycodespaceai/devcapsule-base`
 | linux-arm64 | `97fa04e301db0213d08937cc4c293e824355e0293907e5c8473c0fb372308142` |
 
 ## Candidate history and acceptance
+
+### RC2 accepted on 2026-12-22
+
+Costin Cozianu approved 0.4.0 after returning in RC2. The mounted
+executable matched the published SHA-256 below. The [acceptance record](../v0.4.0.json)
+identifies the exact source and preparation baseline. Merge the record
+into main before tagging `8dc7adec` as `v0.4.0`.
+
+Acceptance covers the tested candidate unchanged.
+
+- Publish the Linux x86-64 download. Apple Silicon remains experimental
+  with a source build. Keep the existing ARM64 tool pins.
+- Keep the tested `project config` grammar and expanded advanced help.
+  Reject duplicate single-value options, contradictory authorization
+  flags and the unused `--unverified` flag on environment operations.
+- Keep the disclosed fallback for an unavailable compatibility feed.
+  The recorded checks do not establish profile migration, licensed IDE
+  use or authenticated vendor actions.
+- The stable feeds still showed the December 22 versions above at acceptance.
+  The newer Claude Code and Antigravity versions arrived after the freeze.
+  Neither passed through the candidate's tool and state persistence checks.
+  Keep the tested pins. Component-catalog owns the follow-up review.
+  A change to either pin would require a new candidate.
 
 ### RC2 published on 2026-12-22
 
@@ -103,9 +124,8 @@ The test names and selection rationale match the [notes](notes.md#end-to-end-tes
   Eclipse 2026-09-R opened from an empty component cache with the
   unchanged 0.3.1 RC9 lock after Ubuntu archive retries.
 - The December 22 review found Codex 0.179.0 still current. Claude Code
-  2.1.355 and Antigravity 1.6.2 have appeared since the freeze. Confirm
-  whether to retain 2.1.353 and 1.6.1 for this candidate. Leave platform
-  scope, CLI compatibility and candidate acceptance with the owner.
+  2.1.355 and Antigravity 1.6.2 have appeared since the freeze. See the
+  [acceptance decision](#rc2-accepted-on-2026-12-22) above.
   These runs did not exercise personal profile migration, licensed IDE
   use or authenticated vendor actions.
 
@@ -289,14 +309,13 @@ The integration record at `14db41b7` follows the tested source `e8403350`.
   pin. Keep normal authorization prompts and leave existing sessions alone.
 - [x] Check cold Eclipse acquisition, rootless nested jobs and IDE, clean-machine
   use, cache reuse, fresh defaults and the remaining [bug checks](bugs.md).
-- [ ] Resolve the [earlier outstanding rulings](../v0.3.1/README.md#remaining-before-final-031--2026-12-17)
+- [x] Resolve the [earlier outstanding rulings](../v0.3.1/README.md#remaining-before-final-031--2026-12-17)
   including ARM64 scope, CLI behavior and compatibility feed disclosure.
-  Confirm real profile migration, licensed IDE use and authenticated actions
-  with the owner. Run a named end-to-end suite on the accepted download and
-  record checksum and selection rationale.
+  Record the limits on personal and licensed use.
 - [x] Verify the documentation branch against RC2, repeat the named
   end-to-end cases on its download and confirm the test section.
-- [ ] Record owner acceptance and verify the final catalog against the candidate.
+- [x] Record owner acceptance and the selected tests with their rationale.
+- [ ] Verify the final catalog against the candidate after publication.
 - [ ] Once latest, preview, select, launch and roll back a personal base and
   IDE on an authorized disposable checkout. Check unchanged project pins
   and an identical preview. Retain the launcher for a later digest change

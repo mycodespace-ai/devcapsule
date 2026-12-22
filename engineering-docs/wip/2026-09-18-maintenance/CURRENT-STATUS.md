@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active, releasing 0.4.0. RC2 published and tested. Owner decisions and candidate acceptance pending.
+State: active, releasing 0.4.0. RC2 accepted. Awaiting owner merge of the acceptance record.
 
 Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,6 +20,13 @@ Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstrea
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC2 accepted on 2026-12-22
+
+The owner returned in RC2 and approved 0.4.0. The installed PEX matched
+the published download. Keep [the accepted scope](../../releases/v0.4.0/README.md#rc2-accepted-on-2026-12-22).
+The [promotion record](../../releases/v0.4.0.json) points to `8dc7adec`.
+The preparation baseline is `45b19bcb`. Leave #127 in draft through final.
 
 ## 0.4.0 RC2 published and tested on 2026-12-22
 
@@ -5847,11 +5854,11 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-Resolve scope, CLI behavior and agent pins with the owner and confirm
-acceptance of the exact RC2 download. If accepted, prepare the promotion
-record, validate and propagate it through `4PR-4-release-0.4.0` for the
-owner to merge. Verify main before tagging the accepted source. A source
-change needs another candidate. Leave #127 with component-catalog.
+After the owner merges `4PR-4-release-0.4.0`, verify the record and checks
+on remote main. Check documentation and tag `8dc7adec` as `v0.4.0`.
+Verify the final assets and catalog, website handoff and checkout upgrade
+checks in the [release checklist](../../releases/v0.4.0/README.md#acceptance-checklist).
+Return #127 to component-catalog for a fresh test on the final download.
 
 Historical plans below are superseded.
 
@@ -6721,14 +6728,12 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-December 22 after RC2. The linked-cache verification is complete.
-Awaiting scope, CLI, post-freeze agent versions and RC2 acceptance.
-The new vendor versions are Claude Code 2.1.355 and Antigravity 1.6.2.
-Review personal profile, licensed IDE and signed-in checks with the owner.
-Keeping the tested pins preserves RC2 evidence. Adopting either new agent
-requires a new candidate. The notes disclose the feed limitation.
-No final tag or acceptance record. Discard disposable test profiles.
-Retain the verified RC2 download for the next digest change.
+December 22 after acceptance. The owner merges the promotion PR.
+The release policy requires the record on main before the final tag.
+Keep the accepted source and frozen inputs. Changing agent pins would
+require another candidate. Component-catalog owns the follow-up review.
+Keep the RC2 download for future digest tests. Discard local decision
+documents after recording the choices. No private profile data is needed.
 
 Earlier threads follow.
 
