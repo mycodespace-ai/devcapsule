@@ -3,28 +3,80 @@ description: Try a newer component version for one checkout, inspect the result,
 aliases:
   - /docs/guides/component-upgrades/
 weight: 4
-updated: 2026-12-14
+updated: 2026-12-21
 ---
 # Try a component upgrade and recover
 
-`devcapsule project versions` lets you test a newer component version on one
-checkout, keep a history of combinations that actually launched cleanly, roll
-back if something breaks, or export a lock patch for the rest of the team.
+Run these commands in a host terminal in your checkout. To try the latest
+stable PyCharm, leave the running IDE alone and start a new session.
 
-Run mutating `versions` commands from your checkout in a host terminal (or pass
-`devcapsule project --path /path/to/checkout versions ...`). Update discovery
-covers all catalog components: PyCharm, IntelliJ IDEA, Rider, Eclipse,
-VSCodium, Visual Studio Code, Codex, Claude Code, Antigravity CLI, PostgreSQL
-client, .NET SDK, and Playwright. In {{tag}}, **Codex** supports local preview,
-selection, and rollback through these commands; the other adapters report
-upstream freshness and delivery limits. See
-[How DevCapsule checks component freshness](component-freshness.md) for what
-each check measures.
+```sh
+devcapsule project run --upgrade pycharm
+```
 
-A **version set** is the exact platform, base image, component versions, and
-recipe that form one capsule environment. The repository's platform lock
-records the shared version set; a local selection belongs only to your checkout
-record and stays intact until you roll back or follow the project lock again.
+> **Warning — commit as soon as you're happy with the upgrade.**
+>
+> Run `devcapsule project versions commit-trial` to keep what you tested.
+> Otherwise, **every upgrade in this trial can be rolled back together**.
+> Suppose you use the new PyCharm for weeks and then try a Codex update.
+> If that session fails or you run `devcapsule project versions discard-trial`,
+> you lose both upgrades and go back to the PyCharm you used weeks ago.
+> Commit PyCharm first if you want to try Codex separately.
+
+A checkout has one **committed set** of software versions and at most one
+**trial**. Each upgrade adds to the same trial. Every ordinary
+`devcapsule project run` uses the trial while it's open and prints a reminder.
+A clean exit leaves the trial open. A nonzero container exit discards it.
+The launcher never waits for a decision about keeping a trial. A failed
+download or build leaves the previous selection in place.
+
+```sh
+devcapsule project versions
+devcapsule project versions commit-trial
+```
+
+The first command compares the committed set with the trial. The second keeps
+the exact versions for this checkout, without changing the team's lock or
+creating a Git commit. To undo the entire trial instead, run
+`devcapsule project versions discard-trial`. Neither choice changes running
+sessions, edits your files, or reverses IDE settings migrations.
+
+To try a particular stable release, substitute the version you want.
+
+```sh
+devcapsule project run --upgrade pycharm@2026.2.4
+```
+
+To keep a new upgrade automatically after a successful session, use
+`devcapsule project run --upgrade pycharm --save`. This commits the **whole**
+trial. Asking for an already selected version alone leaves any trial open.
+
+## Prepare all upgrades before launching
+
+To download and prepare every supported upgrade without starting a session,
+run this from your checkout on the host.
+
+```sh
+devcapsule project versions --upgrade --all
+```
+
+Run `devcapsule project versions` to review the changes. When ready, use
+`devcapsule project run` to try them. Any new upgrades join the open trial.
+If nothing changes, the command leaves your current selection alone.
+If the launcher requests approval for a new base, check the digest before
+repeating the command with `--authorize base-image default`.
+
+To prepare and launch in one step, use `devcapsule project run --upgrade all`.
+For a subset, repeat `--upgrade COMPONENT` on `project run`.
+
+DevCapsule can install the base, your
+current IDE and Codex. If the latest stable DevCapsule release predates
+upgrade catalogs, `all` keeps catalog-only versions and reports that choice.
+[Component freshness checks](component-freshness.md) cover additional tools.
+Trust, permission and checksum checks still apply.
+
+For detailed inspection, previews and recovery from history, use
+`devcapsule project versions --help --advanced`.
 
 ## Inspect from the host or inside the capsule
 
@@ -60,7 +112,7 @@ Choose upgrade (review first), later (seven days), keep (silence this notice), o
 ```
 
 - `upgrade` previews the candidate's version changes, downloads, validation
-  status, and rollback path, then selects it for this and subsequent launches if
+  status, and rollback path, then starts or extends the trial if
   you confirm. Vendor trust or acquisition consent is still checked separately,
   and nothing widens host access.
 - `later` (or pressing Enter) launches your current version and asks again in
@@ -71,7 +123,7 @@ Choose upgrade (review first), later (seven days), keep (silence this notice), o
 
 Network failures never block an ordinary launch. Passing `--no-update-check` to
 `project run` skips the live refresh while preserving cached notices.
-Non-interactive launches never refresh or prompt; they print any unsilenced
+Ordinary non-interactive launches skip refresh and print any unsilenced
 critical notice and continue with the selected version set.
 
 ## Check upstream channels explicitly
@@ -86,6 +138,46 @@ and saves observations without changing your software selection. When a vendor
 endpoint fails, DevCapsule checks its maintained
 [component status feed](component-freshness.md#maintained-status-fallback-when-a-vendor-check-fails)
 for known adapter issues or workarounds.
+
+## Follow a team update
+
+Pull the project and run `devcapsule project run` as
+usual. The launcher describes changes since your last successful run.
+It uses compatible pins from channels you already trust. A new source,
+changed terms or a new host permission still needs a decision. A
+checkout that approved one base digest needs approval for a different
+digest. An explicit local version set stays selected until you choose
+`versions follow-project --apply`.
+
+## Try a new base or IDE on this checkout
+
+When PyCharm offers an update, leave the current session alone. In a
+host terminal, preview one change at a time. For example, with PyCharm
+selected, choose one of these commands.
+
+```sh
+devcapsule project versions preview pycharm latest
+devcapsule project versions preview base latest
+```
+
+For `pycharm`, `intellij` and `rider`, supply `latest` or an exact stable
+version listed by JetBrains with an archive and checksum for your platform. For `base`, `eclipse`,
+`vscode` and `codium`, it reads the latest final DevCapsule release's
+`release-manifest.json`. These pins can lag upstream announcements. For these
+catalog entries, an exact version or full base reference must match the one
+currently offered.
+A release without a compatible catalog cannot supply a preview. An
+ordinary launch needs no catalog download.
+
+Read the diff and use the exact selection command the preview prints.
+When the offered pin is already selected, the command says so and
+prints no selection command.
+For a new base without channel trust, `--authorize base-image default`
+approves the previewed digest on this checkout. A local image override
+must be removed explicitly first. An unknown base cannot prove a numeric
+SDK minimum. The launcher never substitutes another image to satisfy it.
+Selection starts or extends the checkout trial. Run it with
+`devcapsule project run`. To undo it, use `devcapsule project versions discard-trial`.
 
 ## Preview, then choose
 
@@ -105,7 +197,8 @@ to `select`:
 devcapsule project versions select PREVIEW_ID --unvalidated
 ```
 
-`--unvalidated` acknowledges that the combination has not been verified by
+Only the advanced `select` command needs `--unvalidated` for an unverified
+combination. A direct `run --upgrade` already requests a trial. The flag acknowledges that the combination has not been verified by
 DevCapsule's embedded matrix; it never skips platform, dependency, trust, or
 checksum verification. Only Codex changes—the base image and other components
 stay pinned as they are.
@@ -124,6 +217,10 @@ DevCapsule records that exact version set in local history as known-good for
 this checkout.
 
 ## Roll back to a known-good set
+
+Use `discard-trial` to return to the committed set. Advanced rollback
+searches the history of successful launches, which can include earlier
+trials. Applying a historical selection replaces any open trial.
 
 ```sh
 devcapsule project versions history

@@ -14,6 +14,7 @@ from pathlib import Path
 from devcapsule.build_info import read_pex_build_info
 from devcapsule.resolution_matrix import MATRICES
 from devcapsule.platforms import Platform
+from devcapsule.upgrade_catalog import publication
 
 
 def manifest(pex: Path, tag: str, revision: str) -> dict[str, object]:
@@ -31,6 +32,7 @@ def manifest(pex: Path, tag: str, revision: str) -> dict[str, object]:
         "source-revision": revision,
         "version": info.version,
         "base-references": bases,
+        "upgrade-catalog": publication(),
         "artifacts": {pex.name: hashlib.sha256(pex.read_bytes()).hexdigest()},
     }
 
@@ -57,6 +59,8 @@ def check_candidate(final: dict, candidate: dict, record: dict) -> None:
             or candidate["source-revision"] != final["source-revision"]
             or candidate["artifacts"]["devcapsule.pex"] != record["candidate-sha256"]):
         raise ValueError("Candidate manifest disagrees with acceptance")
+    if candidate.get("upgrade-catalog") != final.get("upgrade-catalog"):
+        raise ValueError("Final upgrade catalog differs from the accepted candidate")
     for key in ("frozen-inputs", "base-references"):
         if candidate[key] != final[key]:
             raise ValueError(f"Final {key} differ from the accepted candidate")

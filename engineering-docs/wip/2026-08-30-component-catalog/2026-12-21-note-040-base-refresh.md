@@ -250,10 +250,36 @@ project's full policy on ARM64 still reports unvalidated Antigravity,
 Claude Code, Codex and GitHub CLI combinations. We retained the single
 AMD64 project lock and made no new ARM64 component validation claims.
 
-## Remaining release work
+## Launcher compatibility and rollout
 
-[Base ownership](../../../WORKFLOW-LOCAL.md#base-images) requires a separate catalog review of the registry digests.
-Repeat the lock journeys with the downloaded candidate. Repeat the
-[catalog checks](2026-12-21-note-040-catalog-validation.md) against the release inputs.
-Maintenance receives the verified digests and performs downloaded-candidate acceptance.
-No release candidate was built here.
+On December 21, `devcapsule0` 0.3.1rc9 at `7093544f` checked five offline
+fixtures with `project config check --lock`. The main lock at `4a17988c`
+passed. Changing only `embedded-40` to `embedded-42` also passed. Changing
+only the AMD64 image reference to the new digest failed with missing
+`docker-cli`. The [proposed lock](https://github.com/mycodespace-ai/devcapsule/blob/3a4ee03d28de909c23a02abd591d51f8b9feb603/.devcapsule/devcapsule.linux-amd64.lock)
+failed the same way. Restoring only the old image reference in that fixture
+passed with the upgraded tools. Both images declare `ubuntu-24.04@11`.
+
+RC9 [looks up the exact image reference](https://github.com/mycodespace-ai/devcapsule/blob/7093544f8715db090d741b8a59c298eac953a21b/devcapsule-src/devcapsule/resolution_matrix.py#L254-L257)
+before it [credits required capabilities](https://github.com/mycodespace-ai/devcapsule/blob/7093544f8715db090d741b8a59c298eac953a21b/devcapsule-src/devcapsule/configuration/capability_selection.py#L351-L376).
+It has no entry for the new digest. The updated development launcher
+accepted both locks and [launched the proposed AMD64 checkout](https://github.com/mycodespace-ai/devcapsule/blob/3a4ee03d28de909c23a02abd591d51f8b9feb603/engineering-docs/wip/2026-08-30-component-catalog/2026-12-21-note-040-base-refresh.md#default-pins-and-dogfood).
+The owner held #127 until a compatible launcher was available.
+
+## Release verification on December 22
+
+Maintenance published [0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+from the accepted RC2 source. The [release evidence](https://github.com/mycodespace-ai/devcapsule/blob/abc80bc6/engineering-docs/releases/v0.4.0/README.md#040-published-on-2026-12-22)
+covers both platforms in the upgrade catalog and both AMD64 project locks.
+
+The merge of main `5ca5e769` left the original generated lock unchanged.
+The following readers each passed `project config check --lock PATH` on
+the old lock from main and the lock proposed by #127.
+
+| Reader | Version | Source |
+|---|---|---|
+| `/usr/local/bin/devcapsule0` in the running capsule | `0.4.0rc2` | `8dc7adec735fea6cb12568e17f06f0274c4ef923` |
+| Downloaded `devcapsule.pex` | `0.4.0` | `8dc7adec735fea6cb12568e17f06f0274c4ef923` |
+
+The downloaded executable matched the published SHA-256
+`08f5407487ee2f1a461a7f2d04c9b0a18dbcaed940c102c9b4f37046f2abe753`.

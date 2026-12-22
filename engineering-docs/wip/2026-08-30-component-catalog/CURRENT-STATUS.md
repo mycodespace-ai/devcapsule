@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused 2026-12-21. Both default pins and the dogfood lock await owner review.
+State: active, verifying PR #127 with the published 0.4.0 launcher.
 
 Definition read: WORKFLOW.md@020ab336359b, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/040-defaults` synchronized with main `4a17988c`.
+Branch association: `ws-component-catalog/040-defaults` synchronized with main `5ca5e769`.
 
 Integration target: `main`
 
@@ -37,6 +37,17 @@ No release or website publishing.
 
 ## Current State
 
+### December 22. Resume the shared lock after 0.4.0
+
+The owner selected component-catalog to finish [#127](https://github.com/mycodespace-ai/devcapsule/pull/127).
+[#128](https://github.com/mycodespace-ai/devcapsule/pull/128) merged at
+`45b19bcb`. Maintenance published [0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+from `8dc7adec` after [#134](https://github.com/mycodespace-ai/devcapsule/pull/134)
+landed at `5ca5e769`. The held branch was 22 commits behind main.
+The workflow version and release records had changed. Merging main
+preserved the launcher history and the original generated lock from
+`320cae26`. Only three workstream records needed reconciliation.
+
 ### December 21. Adopt the published bases and test dogfood
 
 The owner selected both new defaults and requested a live dogfood test.
@@ -48,6 +59,34 @@ Moved the new commits onto a follow-up branch in this workstream and merged main
 include the RC9 incompatibility and the tested development launcher.
 Keep the [restart instructions](../../../engineering-docs/development/developer-environment.md#starting-the-refreshed-dogfood-project)
 with this change. An RC9 checkout must keep its earlier lock or use a newer launcher.
+
+### December 21. Compatible upgrades from 0.4.0 onward
+
+[PR #128](https://github.com/mycodespace-ai/devcapsule/pull/128) implements
+[D-0019](../../decisions/product/d-0019-forward-compatible-software-updates.md).
+Main remains at `4a17988c` with no synchronization needed. The team can
+adopt compatible shared pins. Individuals can preview a published base or
+their IDE without changing project files. Approval and inspection remain
+independent. The owner selected automatic reporting of authorized changes.
+
+GPT-6 Codex accepted the first Claude Fable 5.2 review at `7f91a539`.
+[PR #129](https://github.com/mycodespace-ai/devcapsule/pull/129) merged to
+#128 at `a952b27b` with no further round. `f24485a4` addresses the three
+proposals on Codex preview, local image reporting and catalog promotion.
+267 focused integration cases passed with one Docker case deselected.
+The pinned website build passed after removing literal versions from two
+guides. See #128 for the combined gate results and limits.
+
+### December 21. Ship launcher support before adopting the new lock
+
+The owner directed us to hold [PR #127](https://github.com/mycodespace-ai/devcapsule/pull/127)
+until users can download a compatible release. This supersedes the earlier
+pre-cut request sent at `27509cdfc87a`. PR #126 landed at `4a17988c`.
+Start the launcher branch there and include the shared catalog and test
+commits through `6067c0c5`. Main needs no further synchronization at this point.
+Both new defaults belong in 0.4.0. Keep the existing self-hosted lock for the cut.
+The [compatibility checks](2026-12-21-note-040-base-refresh.md#launcher-compatibility-and-rollout)
+explain RC9's rejection and link to the successful AMD64 launch.
 
 ### December 21. Refresh the Ubuntu bases
 
@@ -61,7 +100,7 @@ records the immutable digests and verification of the loaded images.
 Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
 
 The owner requested both defaults and a dogfood update and launch test on 2026-12-21.
-Rechecked both registry digests. At resumption main was still at `51e1fe3a`.
+Rechecked both registry digests before preparing the separate catalog change.
 Sent the verified publication evidence to maintenance at `6c0af26410e0`.
 
 PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
@@ -397,10 +436,8 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Verify the owner’s merge of the defaults branch on remote main before release preparation.
-Use the new launcher for this project. Preserve the earlier checkout for RC9 recovery.
-Repeat the remaining component checks and send final evidence to maintenance.
-Keep downloaded-candidate testing and the cut with the release driver.
+Verify the synchronized project with the published 0.4.0 launcher.
+Return #127 for owner review after a successful live launch and local gate.
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -581,6 +618,16 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
+- 2026-12-21. The published release predates the new catalog. Verify a live
+  base preview after publication. JetBrains metadata and checksum lookups
+  worked for three products on both platforms. No live upgrade was installed.
+  Temporary fixtures and the review environment are disposable. The release
+  order at `8128c3db6676` still applies.
+- 2026-12-21. PR #127 is a draft. The local development executable proved the
+  proposed AMD64 checkout works. Downloaded release acceptance remains open.
+  Temporary comparison locks are diagnostic fixtures only. Recreate them from
+  main at `4a17988c` and #127 at `3a4ee03d` if needed.
+
 - 2026-12-21. The owner controls the merge and any workstream switch.
   Both published images are available by digest. No candidate has been cut.
   The AMD64 development launcher is retained in the persistent home. RC9 rejects the new lock.
@@ -662,6 +709,8 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
   `.git/recovery/` files and the website gitlink remain untouched.
 
 ## Workstream Document Index
+
+- [Claude Fable 5.2 review brief for PR #128](evidence/2026-12-21-forward-upgrades/review-brief.md)
 
 - [Ubuntu 24.04 base refresh and platform checks](2026-12-21-note-040-base-refresh.md)
 
