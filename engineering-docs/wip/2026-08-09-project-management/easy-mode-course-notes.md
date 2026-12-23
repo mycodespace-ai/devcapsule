@@ -6,7 +6,7 @@ to do for them that `devcapsule --easy` could handle next time?
 These are classroom observations and proposed changes. Add each new
 example below, starting with what the learner wanted to do.
 
-## 1. Use the Gemini key already on the computer
+## 1. Connect Antigravity to Gemini with the key already on the computer
 
 **What happened in class** · December 23, 2026, reported by the instructor
 
@@ -17,15 +17,30 @@ on the workstation, but still had to teach DevCapsule where to find it.
 devcapsule project config env set GEMINI_API_KEY --from-host
 ```
 
-A first-time programmer would have to know what a host environment
-variable is and remember this command before asking Gemini for help.
+Gemini still did not work. The instructor had to open
+`~/.gemini/antigravity-cli/settings.json` in Vim and add the top-level
+property `"modelProvider": "gemini"` to the existing settings object.
 
-**Proposed Easy mode behavior**
+**Owner direction for both modes**
 
-When the learner uses Gemini and the launching shell already exports
-`GEMINI_API_KEY`, pick it up automatically for that session. Read the
-current value each time. Respect an explicit choice to use a different
-key or disable sharing. Leave ordinary launches unchanged.
+When Antigravity CLI will receive a nonempty `GEMINI_API_KEY`, automatically
+check its effective settings before use. Verify that `modelProvider` is
+exactly `"gemini"`. Check even when the file already exists and whether
+the key came through an agent binding or `env set`. Seeing a key in the
+host shell alone does not grant advanced mode permission to pass it on.
+
+**Proposed behavior**
+
+- **Easy mode** picks up the exported key for a Gemini session and fills
+  in a missing provider in DevCapsule-managed settings. Read the current
+  key on each launch. Never write the key into the settings file.
+- **Advanced mode** keeps explicit key sharing. If the provider is missing,
+  report the file and offer to set `"modelProvider": "gemini"`.
+- **Both modes** leave a correct file alone. If another provider is
+  selected, explain the mismatch and offer a switch. Preserve unrelated
+  settings and explicit denials. Leave malformed, linked and externally
+  managed files untouched and explain what needs attention without
+  printing their contents.
 
 **What the learner should see before sharing**
 
@@ -35,11 +50,20 @@ key or disable sharing. Leave ordinary launches unchanged.
 
 **Try it in the next class**
 
-- With the key present, start Easy mode and ask Gemini to change a heading.
-  The instructor should never have to type a configuration command.
+- Start Easy mode with the host key and ask Gemini to change a heading.
+  Verify the result in the preview without a configuration command or
+  manual JSON edit. Repeat with an existing profile missing the property.
+- In advanced mode, supply the key explicitly. Try a missing provider,
+  a different provider and the correct provider. Check the guidance and
+  verify that existing choices survive a restart.
 - With the key missing, explain how to connect Gemini in ordinary language.
 - Reopen the project after removing the host key. Check that DevCapsule
   has kept no copy in the project, settings or logs.
+
+**Why check both?** The [Antigravity component](../../../devcapsule-src/devcapsule/components/antigravity_cli.py)
+declares the key and seeds tool permissions. Its defaults omit `modelProvider`.
+The [launcher](../../../devcapsule-src/devcapsule/commands/project.py)
+already fills missing JSON keys in managed settings.
 
 **Design question.** The current [Gemini connection](../../../docs/working-with-ai/sign-in-and-defaults.md#binding-api-keys-explicitly)
 is an optional input to Antigravity CLI. Environment delivery makes the

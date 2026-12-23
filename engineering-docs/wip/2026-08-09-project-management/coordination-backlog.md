@@ -25,6 +25,11 @@ Collect instructor examples in [Easy mode course notes](easy-mode-course-notes.m
 Start with the existing Gemini key, automatic GitHub SSH access where
 applicable and the proposed GitHub CLI authentication experiment.
 
+The owner requires a Gemini provider check in **both Easy and advanced
+modes** when Antigravity CLI receives `GEMINI_API_KEY`. The course notes
+separate checking `modelProvider` from sharing a host key and propose how
+to handle missing or conflicting settings.
+
 The owner also wants an Easy mode home page in the web console with
 timely suggestions and a way to talk to the CLI about the active project.
 The course notes illustrate that interaction and a possible project
