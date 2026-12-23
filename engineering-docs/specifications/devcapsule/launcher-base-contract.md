@@ -13,6 +13,24 @@ that built the base is provenance. It never sets a launch requirement.
 | Project and checkout | The effective lock identifies required and locally selected providers, after applying departures. | [Capability selection](../../../devcapsule-src/devcapsule/configuration/capability_selection.py) resolves them. Base services have an empty provider list. |
 | Formation | Installs the launcher runtime, component files and console source. Owns the entrypoint and command. | [Materialization](../../../devcapsule-src/devcapsule/materialization.py) checks cached images against the descriptor and boot configuration. |
 
+## Reading a future project lock
+
+[D-0019](../../decisions/product/d-0019-forward-compatible-software-updates.md)
+allows a digest absent from the reader's catalog to defer proof of direct
+services until launch. Require an immutable digest on the DevCapsule base
+channel and a canonical family and recipe supported on the lock platform.
+Reject a digest known only on another platform. Never infer numeric service
+versions, component validation or new permissions from this declaration.
+An offline check identifies the pending inspection. When using the pin,
+require the actual image's contract identity to match and check the actual
+services before materialization, even on cache hits. An explicitly chosen
+local override is independently checked under its own authorization.
+
+The release manifest carries `upgrade-catalog` format 1 by platform.
+The installed launcher interprets data with its own installers. A
+release cannot supply code for a new installer or change approval terms.
+Candidate and final catalogs must agree.
+
 ## Mandatory checks in order
 
 1. Resolve authorization and choose the actual reference. Inspect the base

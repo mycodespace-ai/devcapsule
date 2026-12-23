@@ -3,7 +3,7 @@ description: What an update check can and cannot establish, which vendor feeds D
 aliases:
   - /docs/guides/component-freshness/
 weight: 3
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 # How DevCapsule checks component freshness
 
@@ -60,9 +60,10 @@ version. Because the lock cannot tell which Ubuntu package revision or security
 backport is inside the base, the check reports major-version support dates
 without inventing minor-version upgrade prompts.
 
-Today, **Codex** supports end-to-end preview, preparation, and local selection
-through `devcapsule project versions`. The remaining adapters report upstream
-availability and notices; there is no `"upgrade everything"` command.
+You can [preview and select](component-upgrades.md) the base, the current
+IDE or Codex on one checkout. Discovery can report a vendor release before
+there is an installable catalog pin. Each preview identifies its source.
+The remaining adapters report availability and notices.
 
 ## Running a check
 
@@ -104,9 +105,10 @@ fetches DevCapsule's versioned fallback feed and links to the
 - If no current diagnosis matches, status stays `unknown` with the timestamp of
   the last good check. Transient network errors never block an offline launch.
 
-The feed is read from the DevCapsule website,
-`https://devcapsule.mycodespace.ai/status/compatibility-v1.json`. Three sources
-answer in turn, and the report says which one did:
+The launcher tries `https://devcapsule.mycodespace.ai/status/compatibility-v1.json`.
+At release review the site returned HTTP 404. If the site is unavailable,
+check the source and date of any diagnosis before relying on it. The launcher
+tries three sources in order and identifies the one it used.
 
 1. The published feed, fetched once per check with an eight-second timeout
    and a one-megabyte bound. A successful fetch is kept in your cache home,

@@ -102,6 +102,15 @@ def test_the_build_exports_only_the_installation() -> None:
     assert recipe.exports == ("/opt/graphviz",)
 
 
+def test_build_inputs_preserve_merged_usr_without_configuring_exact_revision_packages() -> None:
+    """Offline headers can be unpacked across Ubuntu patch levels without replacing the base's /lib link."""
+    recipe = GraphvizComponent().build_recipe("1.2.3", "linux-amd64")
+    script = " ".join(arg for command in recipe.commands for arg in command)
+    assert 'dpkg-deb --fsys-tarfile "$deb"' in script
+    assert "--keep-directory-symlink" in script
+    assert "dpkg --install" not in script
+
+
 def test_the_runtime_is_additive_and_needs_no_credentials_or_state() -> None:
     """Graphviz is an ancillary component without secret inputs or component state slots."""
     definition = GraphvizComponent()

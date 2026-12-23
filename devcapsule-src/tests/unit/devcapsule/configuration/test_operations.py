@@ -60,7 +60,7 @@ def test_init_platform_adds_that_lock_beside_the_projects_other(amd64_project_on
                                          interactive=False))
     assert locks_of(amd64_project_on_apple_silicon) == ["devcapsule.linux-amd64.lock", "devcapsule.linux-arm64.lock"]
     arm64_lock = load_toml(amd64_project_on_apple_silicon / ".devcapsule" / "devcapsule.linux-arm64.lock")
-    (arm64_base,) = MATRICES[Platform.LINUX_ARM64].base_images()
+    arm64_base = MATRICES[Platform.LINUX_ARM64].base_images()[-1]
     assert arm64_lock["base"]["reference"] == arm64_base.reference
 
 

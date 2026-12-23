@@ -49,6 +49,7 @@ def main() -> None:
     parser.add_argument("--cache", required=True, type=Path)
     parser.add_argument("--report", required=True, type=Path)
     parser.add_argument("--image", default="devcapsule-graphviz:component-smoke")
+    parser.add_argument("--base-image", help="Exercise a newly built base before publishing its digest.")
     args = parser.parse_args()
     platform = Platform.parse(args.platform)
     # This check produces the evidence a verified edge is recorded from, so it
@@ -64,7 +65,8 @@ def main() -> None:
     # The image gets the stage and the environment that a project's
     # materialization derives from the same declarations. Nothing is added by
     # hand, so a contribution the component stops declaring fails below.
-    spec = ImageBuildSpec(args.image, lock["base"]["reference"], (
+    base = args.base_image or lock["base"]["reference"]
+    spec = ImageBuildSpec(args.image, base, (
         *_ancillary_contributions(files, (), platform=platform.value),
         EnvComponent(_ancillary_environment(declarations)),
     ))
@@ -92,7 +94,7 @@ def main() -> None:
             checks.append({"engine": engine, "format": fmt, "bytes": len(payload)})
     report = {
         "checked-at": datetime.now(timezone.utc).isoformat(),
-        "platform": platform.value, "base": lock["base"]["reference"],
+        "platform": platform.value, "base": base,
         "graphviz": metadata["version"], "identity": identity.stderr.strip(),
         "source-sha256": metadata["artifacts"]["source"]["sha256"],
         "offline-build": BUILD_NETWORK == "none", "runtime-user": "1000:1000",

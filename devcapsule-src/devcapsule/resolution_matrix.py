@@ -53,14 +53,27 @@ from devcapsule.images.contract import (
     BaseImage,
     Provenance,
 )
-from devcapsule.images.tooling import NODE_VERSION, TEMURIN_VERSION, MAVEN_VERSION
 from devcapsule.configuration.capabilities import meets_minimum, requirement
 from devcapsule.platforms import Platform
 from devcapsule.components.catalog import COMPONENTS
-from devcapsule.components.playwright_pin import PIN as PLAYWRIGHT_PIN, PIN_1_65_2 as PLAYWRIGHT_PIN_1_65_2
-from devcapsule.components.gcloud_pin import PINS as GCLOUD_PINS
-from devcapsule.components.gh_pin import PINS as GH_PINS
-from devcapsule.components.graphviz_pin import AMD64_16_1_1 as GRAPHVIZ_AMD64_16_1_1, PINS as GRAPHVIZ_PINS
+from devcapsule.components.playwright_pin import (
+    PIN as PLAYWRIGHT_PIN,
+    PIN_1_65_2 as PLAYWRIGHT_PIN_1_65_2,
+    PIN_1_66_1 as PLAYWRIGHT_PIN_1_66_1,
+)
+from devcapsule.components.gcloud_pin import (
+    AMD64_595_0_0 as GCLOUD_AMD64_595_0_0,
+    PINS as GCLOUD_PINS,
+)
+from devcapsule.components.gh_pin import (
+    AMD64_2_107_0 as GH_AMD64_2_107_0,
+    PINS as GH_PINS,
+)
+from devcapsule.components.graphviz_pin import (
+    AMD64_16_1_1 as GRAPHVIZ_AMD64_16_1_1,
+    AMD64_16_1_2 as GRAPHVIZ_AMD64_16_1_2,
+    PINS as GRAPHVIZ_PINS,
+)
 from devcapsule.components.xfce_terminal_pin import AMD64 as XFCE_TERMINAL_AMD64
 from devcapsule.components.eclipse_native_pin import PACKAGES as ECLIPSE_NATIVE_PACKAGES
 from devcapsule.components.linux_arm64_pins import COMPONENT_LOCK_TABLES as LINUX_ARM64_LOCK_TABLES
@@ -86,7 +99,7 @@ class ResolutionError(ProjectConfigurationError):
     """
 
 
-_MATRIX_VERSION = "embedded-40"
+_MATRIX_VERSION = "embedded-42"
 
 
 # --------------------------------------------------------------------------
@@ -699,6 +712,12 @@ class ResolutionMatrix:
 # more; D-0007 makes retirement an explicit act, recorded here.
 _BASE_FAMILY_UBUNTU_24_04 = "ubuntu-24.04"
 
+# Published digests keep their original capabilities when the build recipe
+# advances. New digests must declare their own versions after validation.
+_PRE_REFRESH_NODE = "v22.23.1"
+_PRE_REFRESH_TEMURIN = "25.0.4+7"
+_PUBLISHED_MAVEN = "3.9.16"
+
 # The v0.2.8 base (recipe version 5) ships CPython, the Docker CLI suite,
 # Node.js, the Temurin JDK plus Maven, and the PostgreSQL client; these
 # capabilities are satisfied by the base and never a lock entry. Its
@@ -706,7 +725,7 @@ _BASE_FAMILY_UBUNTU_24_04 = "ubuntu-24.04"
 _V0_2_8_BASE = _BasePin(
     mnemonic="v0.2.8",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": NODE_VERSION, "java": TEMURIN_VERSION, "maven": MAVEN_VERSION},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE, "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=5,
     display=HOST_X11_ONLY_DISPLAY,
     runtime=EMBEDDED_RUNTIME,
@@ -744,7 +763,7 @@ _V0_2_8_BASE = _BasePin(
 _V0_2_10_BASE = _BasePin(
     mnemonic="v0.2.10",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": NODE_VERSION, "java": TEMURIN_VERSION, "maven": MAVEN_VERSION},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE, "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=6,
     display=HOST_X11_ONLY_DISPLAY,
     runtime=LAUNCHER_SUPPLIED_RUNTIME,
@@ -781,7 +800,7 @@ _V0_2_12_BASE = _BasePin(
     # the mnemonic records the builder, the contract names the base.
     mnemonic="v0.2.12-rc5",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
-    satisfies={"python": "3.12", "docker-cli": None, "node": NODE_VERSION, "java": TEMURIN_VERSION, "maven": MAVEN_VERSION},
+    satisfies={"python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE, "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN},
     recipe=9,
     display=CONTAINED_DISPLAY,
     runtime=LAUNCHER_SUPPLIED_RUNTIME,
@@ -812,8 +831,8 @@ _V0_3_0_RC6_BASE = _BasePin(
     mnemonic="v0.3.0-rc6",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": NODE_VERSION,
-        "java": TEMURIN_VERSION, "maven": MAVEN_VERSION, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE,
+        "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,
@@ -834,14 +853,14 @@ _V0_3_0_RC6_BASE = _BasePin(
 # console layer contains #330's browser-port cookie isolation; the other five
 # filesystem layers match the rc6 base. The launcher still supplies the runtime.
 # The mnemonic is the builder's real identity, not an invented candidate tag.
-# Keep the rc6 pin for existing locks; new resolutions select this last pin.
+# Keep both the rc6 and cookie-fix pins for existing locks.
 _V0_3_0_COOKIE_FIX_BASE = _BasePin(
     mnemonic="v0.3.0-local-linux-x86_64",
     source_revision="12a30fa60322de585810048881ee166fcdb26854",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": NODE_VERSION,
-        "java": TEMURIN_VERSION, "maven": MAVEN_VERSION, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE,
+        "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,
@@ -855,6 +874,46 @@ _V0_3_0_COOKIE_FIX_BASE = _BasePin(
         "contract": "ubuntu-24.04@11",
         "recipe-source": RECIPE_SOURCE_PATH,
     },
+)
+
+# Both images were published and pulled by digest on 2026-12-21. The builder
+# identifies the development launcher. Neither image embeds that launcher.
+# See the component-catalog base refresh report for native checks and IDs.
+def _december_2026_base(*, mnemonic: str, reference: str) -> _BasePin:
+    return _BasePin(
+        mnemonic=mnemonic,
+        source_revision="849088248daa6cc9a24a30d623f3c359fc54a874",
+        base_family=_BASE_FAMILY_UBUNTU_24_04,
+        satisfies={
+            "python": "3.12", "docker-cli": None, "node": "v22.24.0",
+            "java": "25.0.5.1+2", "maven": "3.9.16", "postgresql-client": None,
+        },
+        recipe=11,
+        display=CONTAINED_DISPLAY,
+        runtime=LAUNCHER_SUPPLIED_RUNTIME,
+        lock_table={
+            "reference": reference,
+            "build-mnemonic": mnemonic,
+            "contract": "ubuntu-24.04@11",
+            "recipe-source": RECIPE_SOURCE_PATH,
+        },
+    )
+
+
+_DECEMBER_2026_AMD64_BASE = _december_2026_base(
+    mnemonic="v0.3.2.dev0-local-linux-x86_64",
+    reference=(
+        "docker.io/mycodespaceai/devcapsule-base"
+        "@sha256:be0337ebf88cad8be2bda1e5219547da8182c82067134c217c4d60f69a2799b1"
+    ),
+)
+
+_DECEMBER_2026_ARM64_BASE = _december_2026_base(
+    mnemonic="v0.3.2.dev0-local-linux-aarch64",
+    reference=(
+        "docker.io/mycodespaceai/devcapsule-base"
+        "@sha256:97fa04e301db0213d08937cc4c293e824355e0293907e5c8473c0fb372308142"
+    ),
 )
 
 # Vendor release metadata and complete archive checksums verified 2026-10-04.
@@ -1687,38 +1746,188 @@ _ANTIGRAVITY_CLI_1_5_32 = _ComponentPin(
     },
 )
 
+# 2026-12-21. Keep earlier versions available to existing project locks.
+_ECLIPSE_2026_12 = _ComponentPin(
+    component_id="eclipse", version="2026-12-R",
+    lock_table={
+        "version": "2026-12-R", "variant": "java",
+        "native-packages": ECLIPSE_NATIVE_PACKAGES,
+        "delivery-policy": "local-materialization",
+        "terms-url": "https://www.eclipse.org/legal/epl-2.0/",
+        "url": "https://download.eclipse.org/technology/epp/downloads/release/2026-12/R/eclipse-java-2026-12-R-linux-gtk-x86_64.tar.gz",
+        "sha256": "95c649d86a316f35ff365ee8694daa6a172fc7ac33cbbfcda16b146588168615",
+        "upstream-sha512": "833558f92cf222b6adcffa3bc521fcad9478db840cbb4e08583a50995c90bef5f99105243b2e416798f6198f7345b1238e93f1d68329995c9c53ca072fb43241",
+    },
+)
+
+_PYCHARM_2026_3_2 = _ComponentPin(
+    component_id="pycharm",
+    version="2026.3.2",
+    lock_table={
+        "version": "2026.3.2",
+        "variant": "professional",
+        "delivery-policy": "local-materialization",
+        "url": "https://download.jetbrains.com/python/pycharm-2026.3.2.tar.gz",
+        "sha256": "966ab369e6426ec9e25c05586b3e85e306ee0281bf9e3b842fecd1a261594ffb",
+    },
+)
+
+_CODEX_0_179_0 = _ComponentPin(
+    component_id="codex",
+    version="0.179.0",
+    lock_table={
+        "version": "0.179.0",
+        "delivery-policy": "local-materialization",
+        "license": "Apache-2.0",
+        "npm-package": "@openai/codex",
+        "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0.tgz",
+        "sha256": "5d4c949982396e7cdab06646913bd7b45349021d533658bc35adb5c0ab638363",
+        "artifacts": {
+            "linux-amd64": {
+                "npm-package": "@openai/codex-linux-x64",
+                "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-linux-x64.tgz",
+                "sha256": "d30846a4ec4cf6176887936b204af7cf2125c06869958194856a4cc5d08e4810",
+            }
+        }
+    },
+)
+
+_CLAUDE_CODE_2_1_353 = _ComponentPin(
+    component_id="claude-code",
+    version="2.1.353",
+    lock_table={
+        "version": "2.1.353",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": "claude-code-download",
+        "license": "Proprietary",
+        "terms-url": "https://www.anthropic.com/legal/commercial-terms",
+        "distribution": "user-acquired-not-redistributed",
+        "artifacts": {
+            "linux-amd64": {
+                "url": "https://downloads.claude.ai/claude-code-releases/2.1.353/linux-x64/claude",
+                "sha256": "6c8bbf41f69362e84ab62bfc261cd6d191de8c8c004fe4c4a93774e4c08df399",
+            }
+        }
+    },
+)
+
+_ANTIGRAVITY_CLI_1_6_1 = _ComponentPin(
+    component_id="antigravity-cli",
+    version="1.6.1",
+    lock_table={
+        "version": "1.6.1",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": "antigravity-download",
+        "license": "Proprietary",
+        "terms-url": "https://antigravity.google/terms/",
+        "distribution": "user-acquired-not-redistributed",
+        "artifacts": {
+            "linux-amd64": {
+                "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.1-5833254750781440/linux-x64/cli_linux_x64.tar.gz",
+                "sha256": "773d7e6bdcd48d5d522e09ffa100b56d3247a95d570f41ad72fe4ce4dd2f963b",
+                "archive-member": "antigravity",
+                "upstream-sha512": "30b9f46b8d3574f6b264ea4599d98ef026e32b46e0bcb1605221d8e2796968adf7ab5e5fafefde73719bca5fc3cc481fdc2716061d0463c76961533e3ebcf2c0",
+            }
+        }
+    },
+)
+
+_INTELLIJ_2026_3_2 = _ComponentPin(
+    component_id="intellij", version="2026.3.2",
+    lock_table={
+        "version": "2026.3.2", "variant": "unified",
+        "delivery-policy": "local-materialization",
+        "url": "https://download.jetbrains.com/idea/idea-2026.3.2.tar.gz",
+        "sha256": "c19461659dc07ec581cb4e43b8ad1849a4242bd90b574395187748cc1e879070",
+    },
+)
+
+_RIDER_2026_3_2 = _ComponentPin(
+    component_id="rider", version="2026.3.2",
+    lock_table={
+        "version": "2026.3.2", "delivery-policy": "local-materialization",
+        "license": "Proprietary", "terms-url": "https://www.jetbrains.com/legal/docs/toolbox/license/",
+        "url": "https://download.jetbrains.com/rider/JetBrains.Rider-2026.3.2.tar.gz",
+        "sha256": "d90118f561454c6d3a581940b63c0a1df38bccc3b4f8918317f30873fda2e361",
+    },
+)
+
+_VSCODE_1_151_1 = _ComponentPin(
+    component_id="vscode",
+    version="1.151.1",
+    lock_table={
+        "version": "1.151.1",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": "vscode-download",
+        "license": "Proprietary",
+        "terms-url": "https://code.visualstudio.com/license",
+        "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/code-stable-x64-1797643138.tar.gz",
+        "sha256": "c1deb877948ed2fc6245ed022871e965c75111387ca7a379006008d5386e8255",
+    },
+)
+
+_DOTNET_SDK_10_0_405 = _ComponentPin(
+    component_id="dotnet-sdk", version="10.0.405",
+    lock_table={
+        "version": "10.0.405", "platform": "linux-amd64",
+        "delivery-policy": "local-materialization", "license": "MIT",
+        "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-x64.tar.gz",
+        "sha256": "503f51433c556f1e9c7dacfd2f30d0c77fa4a4d0d9fb0d80859255a15f7fd56f",
+        "upstream-sha512": "04194d97c08e371b9a91fa0617ad23dc6b228d3f7c776201c01af1433d569f95f3f30c88c6617c3bbc70f54eb8b4c4333a8b02bdb3ec80fb684dce54e2a37da5",
+    },
+)
+
+_DOTNET_SDK_11_0_101 = _ComponentPin(
+    component_id="dotnet-sdk", version="11.0.101",
+    lock_table={
+        "version": "11.0.101", "platform": "linux-amd64",
+        "delivery-policy": "local-materialization", "license": "MIT",
+        "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.101/dotnet-sdk-11.0.101-linux-x64.tar.gz",
+        "sha256": "1cd08a89c9ec94222d3f2fdcc20afa744e1350c3d1f05f491eb294b3a6ccaef4",
+        "upstream-sha512": "295c0ef8402bc44557afca3ec502aae5cff0fd3b0311e3aa617b15b04d5346bec039012c109fc27f116ab4db2b96f3af0846d72b38dfc5fd7d1aa2c0fc2d6c06",
+    },
+)
+
 _LINUX_AMD64_MATRIX = ResolutionMatrix(
     platform=Platform.LINUX_AMD64,
     matrix_version=_MATRIX_VERSION,
-    bases=(_V0_2_8_BASE, _V0_2_10_BASE, _V0_2_12_BASE, _V0_3_0_RC6_BASE, _V0_3_0_COOKIE_FIX_BASE),
+    bases=(
+        _V0_2_8_BASE, _V0_2_10_BASE, _V0_2_12_BASE, _V0_3_0_RC6_BASE, _V0_3_0_COOKIE_FIX_BASE,
+        _DECEMBER_2026_AMD64_BASE,
+    ),
     components={
         "pycharm": (
             _PYCHARM_2026_2_0_1,
             _PYCHARM_2026_2_4,
             _PYCHARM_2026_3_0_2,
             _PYCHARM_2026_3_1,
+            _PYCHARM_2026_3_2,
         ),
-        "intellij": (_INTELLIJ_2026_2_3, _INTELLIJ_2026_2_4, _INTELLIJ_2026_3_0_1),
+        "intellij": (_INTELLIJ_2026_2_3, _INTELLIJ_2026_2_4, _INTELLIJ_2026_3_0_1, _INTELLIJ_2026_3_2),
         "xfce4-terminal": (_ComponentPin("xfce4-terminal", "1.1.3", XFCE_TERMINAL_AMD64),),
-        "eclipse": (_ECLIPSE_2026_09,),
-        "rider": (_RIDER_2026_2_3_1, _RIDER_2026_2_4, _RIDER_2026_3_0_2),
-        "dotnet-sdk": (_DOTNET_SDK_10_0_401, _DOTNET_SDK_11_0_100),
+        "eclipse": (_ECLIPSE_2026_09, _ECLIPSE_2026_12),
+        "rider": (_RIDER_2026_2_3_1, _RIDER_2026_2_4, _RIDER_2026_3_0_2, _RIDER_2026_3_2),
+        "dotnet-sdk": (_DOTNET_SDK_10_0_401, _DOTNET_SDK_10_0_405, _DOTNET_SDK_11_0_100, _DOTNET_SDK_11_0_101),
         "gcloud": (
+            _ComponentPin("gcloud", str(GCLOUD_AMD64_595_0_0["version"]), GCLOUD_AMD64_595_0_0),
             _ComponentPin("gcloud", str(GCLOUD_PINS["linux-amd64"]["version"]), GCLOUD_PINS["linux-amd64"]),
         ),
         "gh": (
+            _ComponentPin("gh", str(GH_AMD64_2_107_0["version"]), GH_AMD64_2_107_0),
             _ComponentPin("gh", str(GH_PINS["linux-amd64"]["version"]), GH_PINS["linux-amd64"]),
         ),
         "graphviz": (
             _ComponentPin("graphviz", str(GRAPHVIZ_AMD64_16_1_1["version"]), GRAPHVIZ_AMD64_16_1_1),
+            _ComponentPin("graphviz", str(GRAPHVIZ_AMD64_16_1_2["version"]), GRAPHVIZ_AMD64_16_1_2),
             _ComponentPin("graphviz", str(GRAPHVIZ_PINS["linux-amd64"]["version"]), GRAPHVIZ_PINS["linux-amd64"]),
         ),
         "playwright": (
             _ComponentPin("playwright", str(PLAYWRIGHT_PIN["version"]), PLAYWRIGHT_PIN),
             _ComponentPin("playwright", str(PLAYWRIGHT_PIN_1_65_2["version"]), PLAYWRIGHT_PIN_1_65_2),
+            _ComponentPin("playwright", str(PLAYWRIGHT_PIN_1_66_1["version"]), PLAYWRIGHT_PIN_1_66_1),
         ),
         "codium": (_CODIUM_1_126_04524, _CODIUM_1_143_17232),
-        "vscode": (_VSCODE_1_143_1, _VSCODE_1_144_0, _VSCODE_1_148_0),
+        "vscode": (_VSCODE_1_143_1, _VSCODE_1_144_0, _VSCODE_1_148_0, _VSCODE_1_151_1),
         "codex": (
             _CODEX_0_145_0,
             _CODEX_0_153_0,
@@ -1729,6 +1938,7 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _CODEX_0_167_0,
             _CODEX_0_172_0,
             _CODEX_0_178_0,
+            _CODEX_0_179_0,
         ),
         "claude-code": (
             _CLAUDE_CODE_2_1_227,
@@ -1740,6 +1950,7 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _CLAUDE_CODE_2_1_321,
             _CLAUDE_CODE_2_1_332,
             _CLAUDE_CODE_2_1_348,
+            _CLAUDE_CODE_2_1_353,
         ),
         "antigravity-cli": (
             _ANTIGRAVITY_CLI_1_1_24,
@@ -1749,10 +1960,81 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _ANTIGRAVITY_CLI_1_5_17,
             _ANTIGRAVITY_CLI_1_5_20,
             _ANTIGRAVITY_CLI_1_5_32,
+            _ANTIGRAVITY_CLI_1_6_1,
         ),
         "postgresql-client": (_POSTGRESQL_CLIENT_16,),
     },
     edges=(
+        _VerifiedEdge(
+            "eclipse", "2026-12-R", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "JDT built HelloTime, stopped at a breakpoint, stepped and printed the greeting.",
+        ),
+        _VerifiedEdge(
+            "pycharm", "2026.3.2", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "PyCharm agreement window, pixels and console access verified over noVNC.",
+        ),
+        _VerifiedEdge(
+            "codex", "0.179.0", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Verified version, configuration, state after recreation and offline app-server command execution.",
+        ),
+        _VerifiedEdge(
+            "claude-code", "2.1.353", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Verified version, MCP listing, default settings and persistence after recreation.",
+        ),
+        _VerifiedEdge(
+            "antigravity-cli", "1.6.1", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Verified version, help, default settings and persistence after recreation.",
+        ),
+        _VerifiedEdge(
+            "intellij", "2026.3.2", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Verified IntelliJ window, pixels, console access and in-capsule Chromium.",
+        ),
+        _VerifiedEdge(
+            "rider", "2026.3.2", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Verified Rider window, pixels, console, Chromium and .NET 11.0.101 build and run.",
+        ),
+        _VerifiedEdge(
+            "vscode", "1.151.1", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Verified VS Code window, pixels and token-protected console over noVNC.",
+        ),
+        _VerifiedEdge(
+            "dotnet-sdk", "10.0.405", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Offline non-root net10.0 build and run with no package sources.",
+        ),
+        _VerifiedEdge(
+            "dotnet-sdk", "11.0.101", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Offline non-root net11.0 build and run. Also built and ran inside the Rider capsule.",
+        ),
+        _VerifiedEdge(
+            "gh", "2.108.0", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Offline non-root archive installation and version check in the combined capsule.",
+        ),
+        _VerifiedEdge(
+            "gcloud", "596.0.1", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Offline non-root archive installation and version check in the combined capsule.",
+        ),
+        _VerifiedEdge(
+            "graphviz", "16.1.3", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Offline non-root dot SVG, PNG and PDF, neato and sfdp SVG renders.",
+        ),
+        _VerifiedEdge(
+            "playwright", "1.66.1", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
+            "Headless Chromium opened a page and read its heading inside the Eclipse capsule.",
+        ),
         _VerifiedEdge(
             "codex", "0.178.0", _BASE_FAMILY_UBUNTU_24_04,
             "linux-amd64, 2026-12-16. Verified npm integrity for the wrapper and Linux tarballs. "
@@ -2153,8 +2435,8 @@ _LINUX_ARM64_RECIPE_11_BASE = _BasePin(
     source_revision="b3f10b7d95aec659f268afecc03d0912a2e89d2f",
     base_family=_BASE_FAMILY_UBUNTU_24_04,
     satisfies={
-        "python": "3.12", "docker-cli": None, "node": NODE_VERSION,
-        "java": TEMURIN_VERSION, "maven": MAVEN_VERSION, "postgresql-client": None,
+        "python": "3.12", "docker-cli": None, "node": _PRE_REFRESH_NODE,
+        "java": _PRE_REFRESH_TEMURIN, "maven": _PUBLISHED_MAVEN, "postgresql-client": None,
     },
     recipe=11,
     display=CONTAINED_DISPLAY,
@@ -2207,7 +2489,7 @@ def _on_linux_arm64(pin: _ComponentPin) -> _ComponentPin | None:
 _LINUX_ARM64_MATRIX = ResolutionMatrix(
     platform=Platform.LINUX_ARM64,
     matrix_version=_MATRIX_VERSION,
-    bases=(_LINUX_ARM64_RECIPE_11_BASE,),
+    bases=(_LINUX_ARM64_RECIPE_11_BASE, _DECEMBER_2026_ARM64_BASE),
     components={
         component: tuple(
             arm64_pin

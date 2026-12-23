@@ -6,7 +6,7 @@ import pytest
 
 from devcapsule.materialization import ArtifactSpec, formation_descriptor, formation_identity
 from devcapsule.runtime_command import RuntimeCommand
-from tests.test_base_image import pex_fixture
+from tests.pex_fixture import pex_fixture
 
 pytestmark = pytest.mark.legacy
 

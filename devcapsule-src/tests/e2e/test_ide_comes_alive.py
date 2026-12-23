@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import hashlib
 import os
+import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -37,6 +38,22 @@ def evidence_run() -> Path:
     run = EVIDENCE_ROOT / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:6]}"
     run.mkdir(parents=True)
     return run
+
+
+def session_command(session: SessionFacts, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run a probe as the desktop user, including Docker's rootless UID mapping."""
+    uid, gid = os.getuid(), os.getgid()
+    nested = command("docker", "exec", session.container, "printenv", "DEVCAPSULE_NESTED_USER", check=False)
+    assert session.project_path is not None
+    options = ["--workdir", session.project_path]
+    prefix: list[str] = []
+    if nested.stdout.strip():
+        # docker exec does not inherit the supervisor's nested user namespace.
+        assert nested.stdout.strip() == f"{uid}:{gid}"
+        prefix = ["unshare", f"--map-user={uid}", f"--map-group={gid}"]
+    else:
+        options.extend(["--user", f"{uid}:{gid}"])
+    return command("docker", "exec", *options, session.container, *prefix, *args)
 
 
 @pytest.mark.ide_smoke
@@ -86,8 +103,7 @@ def test_ide_comes_alive(surface: IdeSurface, built_pex: Path, tmp_path: Path, e
         assert child_digest == hashlib.sha256(delivered_runtime(built_pex, session.workspace).read_bytes()).hexdigest(), \
             "Child runtime differs from the runtime the selected executable delivers"
         if surface.name == "eclipse":
-            package = command("docker", "exec", "--user", f"{os.getuid()}:{os.getgid()}",
-                              session.container, "python3", "-c",
+            package = session_command(session, "python3", "-c",
                               "import json, os; from pathlib import Path; "
                               "root=Path('/opt/eclipse'); "
                               "print(json.dumps({'ini':(root/'eclipse.ini').read_text(), "
@@ -101,15 +117,13 @@ def test_ide_comes_alive(surface: IdeSurface, built_pex: Path, tmp_path: Path, e
             assert not payload["installation_writable"]
             assert payload["user_configurations"], "Eclipse did not create its configuration in persistent home"
         if surface.name == "rider":
-            sdk = command("docker", "exec", "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", str(session.project_path),
-                          session.container, "dotnet", "--info")
+            sdk = session_command(session, "dotnet", "--info")
             (evidence / "dotnet-info.txt").write_text(sdk.stdout, encoding="utf-8")
-            assert "11.0.100" in sdk.stdout or "10.0.401" in sdk.stdout
-            build = command("docker", "exec", "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", str(session.project_path),
-                            session.container, "dotnet", "build", "Smoke.csproj", "--nologo")
+            target = (evidence / "selected-sdk.txt").read_text(encoding="utf-8")
+            assert target in sdk.stdout
+            build = session_command(session, "dotnet", "build", "Smoke.csproj", "--nologo")
             (evidence / "dotnet-build.txt").write_text(build.stdout + build.stderr, encoding="utf-8")
-            run = command("docker", "exec", "--user", f"{os.getuid()}:{os.getgid()}", "--workdir", str(session.project_path),
-                          session.container, "dotnet", "run", "--project", "Smoke.csproj", "--no-build")
+            run = session_command(session, "dotnet", "run", "--project", "Smoke.csproj", "--no-build")
             (evidence / "dotnet-run.txt").write_text(run.stdout + run.stderr, encoding="utf-8")
             assert run.stdout.strip() == "DevCapsule .NET smoke passed"
         if "browser-automation" in surface.needs:
@@ -128,6 +142,11 @@ def test_ide_comes_alive(surface: IdeSurface, built_pex: Path, tmp_path: Path, e
             spec = load_scenario(scenario_name)
             assert spec.surface == surface.name, f"Scenario {spec.id} targets {spec.surface}, not {surface.name}"
             run_scenario_replay(session, EVIDENCE_DIR / spec.id, spec)
+            if spec.id == "eclipse-hello-time-debug":
+                # A recorded sequence can finish while a dialog still has focus.
+                assert (session.workspace / "bin" / "HelloTime.class").is_file(), "Eclipse did not build HelloTime"
+                command("docker", "exec", session.container, "test", "-s",
+                        "/ide-workspace/.metadata/.plugins/org.eclipse.debug.core/.launches/HelloTime.launch")
         if os.environ.get("DEVCAPSULE_SMOKE_AGENT") == "1":
             from tests.e2e.visual_smoke import run_visual_smoke
 

@@ -1,4 +1,8 @@
-"""Redistributable DevCapsule development-base image planning."""
+"""Redistributable DevCapsule development-base image planning.
+
+Use build_base_image_spec to plan a recipe, verify_public_github_revision
+to check its source, and build_base_image to verify and execute the build.
+"""
 
 from __future__ import annotations
 
@@ -39,6 +43,7 @@ from devcapsule.images.tooling import (
     MAVEN_CURRENT_BIN,
     MAVEN_VERSION,
     NODE_CURRENT_BIN,
+    NODE_VERSION,
     TEMURIN_CURRENT,
     TEMURIN_CURRENT_BIN,
     TEMURIN_VERSION,
@@ -56,7 +61,10 @@ from devcapsule.images.metadata import (
 )
 
 
-DEFAULT_ROOT_IMAGE = "ubuntu:24.04"
+# Pin the multi-platform index so native builds start from the same Noble release.
+DEFAULT_ROOT_IMAGE = (
+    "docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09"
+)
 NVIDIA_CUDA_ROOT_IMAGE = "nvidia/cuda:12.8.1-devel-ubuntu24.04"
 DEFAULT_OUTPUT_IMAGE = "devcapsule-base:latest"
 PEX_DESTINATION = "/opt/devcapsule/bin/devcapsule.pex"
@@ -293,6 +301,7 @@ def build_base_image_spec(options: BaseImageBuildOptions) -> ImageBuildSpec:
                 )
                 + recipe.labels
                 + (
+                    ("devcapsule.component.node.version", NODE_VERSION),
                     ("devcapsule.component.temurin.version", TEMURIN_VERSION),
                     ("devcapsule.component.temurin.home", TEMURIN_CURRENT),
                     ("devcapsule.component.temurin.license", "GPL-2.0-with-classpath-exception"),

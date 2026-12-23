@@ -122,6 +122,23 @@ full suite takes hours and some of it, the IDE smoke under an agent for
 instance, proves things a given release did not touch; the argument is
 what makes that judgement visible instead of silent.
 
+## Base Images
+
+**Rule.** The `component-catalog` workstream owns base recipes, dependencies,
+builds and native checks on every supported platform. It publishes each new
+base under an immutable name with the product owner's approval. It reviews
+digest pins as catalog changes and preserves old locks. It sends verified
+digests and evidence to the release driver, who tests the downloaded
+candidate and owns release acceptance.
+
+**Intended effect.** The same workstream can update a base and verify the
+components that use it. A CLI release can reuse a validated base.
+
+**Motivation.** During 0.4.0 preparation, the catalog team checked the
+installed tools but had to hand the refresh to maintenance. Keeping that
+work together removes the handoff. The release driver still checks the
+artifacts that users download.
+
 ## Blog Entries
 
 **Rule.** On request, write a dated entry under `engineering-docs/blog/` with
@@ -138,6 +155,11 @@ deleted. There is no proposal, schedule, or approval procedure because the blog
 is the owner's voice, released by the owner.
 
 ## Validation Commands
+
+**Native base checks.** Use the manual base workflow or request it with
+`[check-bases]` on a catalog branch push. Inspect both platform reports.
+This checks both native images without a registry push. A developer
+with one architecture can verify the other before asking for publication.
 
 The 0.3.0 CI order adds advisory changed-line coverage to the existing serial
 unit suite. Use the PR's actual target when comparing; low coverage informs

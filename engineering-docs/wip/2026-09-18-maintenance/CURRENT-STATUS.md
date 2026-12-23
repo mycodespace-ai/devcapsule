@@ -4,20 +4,133 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-17 on `release-0.3.1`. RC10 preflight passed at `c73bc3bd`. Awaiting owner merge of `4PR-14-release-0.3.1` into main before tagging.
+State: active, releasing 0.4.0. RC2 accepted. Awaiting owner merge of the acceptance record.
 
-Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
+Definition read: WORKFLOW.md@6107d59aff46, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Integration target: `main`
 
-Delivery method: ordinary maintenance PRs to `main` (and release-targeted bugfix PRs to `release-0.3.1` during the `0.3.1` candidate cycle); owner merges. No records-only PR. The 0.3.0 release is published; website production promotion remains owner-operated.
+Delivery method: release propagation by disposable copy. The owner merges into main.
 
 
 
-Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`ws-maintenance/launcher-base-contract` merged in #108, reviewed in #109. `4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
+Branch association: `release-0.4.0` from main `45b19bcb`.
+
+Previous cycle (ended at RC9): `release-0.3.1` from main 31e8fec7, the workstream's selection from the cut to the final tag (`ws-maintenance/launcher-base-contract` merged in #108, reviewed in #109. `4PR-12-release-0.3.1` merged in #107; `4PR-11-release-0.3.1` merged in #99; `ws-maintenance/blog-config-grammar` merged to `main` in #101; `ws-maintenance/compatibility-feed-note` merged to `main` in #100; `ws-maintenance/config-grammar-advanced` merged in #96 and #98; `ws-maintenance/config-grammar` merged in #92; `4PR-10-release-0.3.1` merged in #91; `4PR-9-release-0.3.1` merged in #87; `ws-maintenance/rootless-nested-user` merged through PR #89 (`702dc6a2`, reviewed in #90); `4PR-8-release-0.3.1` merged in #83); `ws-maintenance/config-cli` merged through PR #84 (`12ed099c`, reviewed in #85 and #86); `ws-maintenance/ubuntu-archive-403` merged through PR #82 (`b0eeb374`); `ws-maintenance/graphviz-031`, Graphviz PR56 synchronized with release `5fcd1684`;  `ws-maintenance/recursive-test-fixture`, from release `5fcd1684`; `ws-maintenance/cli-docs`, documentation follow-up from release `3a5aea22`; `ws-maintenance/cli-syntax`, created from presentations handoff db9721dd, carrying final CLI decisions af0d3616; `ws-maintenance/0.3.1-rc3-preflight`, merged through PR #48; `4PR-6-release-0.3.1`, merged through PR #49; `ws-maintenance/website-gitlink-actions` from release-0.3.1 2a3d6f61, recursive fetch of the `website` raw gitlink in GitHub Actions, awaiting owner pull request and merge; `ws-maintenance/0.3.1-blocking-bugs` from release-0.3.1 82b9c07e, records of the two blocking bugs, the owner merges; `ws-maintenance/launch-phases` merged through #29 and closed; `ws-maintenance/host-inputs-at-source` merged through #26 and closed; `ws-maintenance/python-route-guard` merged through #25 and closed; `ws-maintenance/pile-of-ideas` merged through #23 and closed; `ws-maintenance/0.3.1-agent-freshness` merged through #21 and closed; `ws-maintenance/codex-npm-metadata` merged through #20 and closed; `ws-maintenance/webconsole-legacy-tests` merged through #18 and closed; `ws-maintenance/webconsole-delivery` merged through #16 and closed; `ws-maintenance/move-to-organization` merged through #1 and closed; `ws-maintenance/base-consent-test` from main 445469f1; `ws-maintenance/coverage-in-pr` merged through #336 and closed; `ws-maintenance/test-conventions` merged through #335 and closed; `ws-maintenance/0.3.1-preparation` from main 31d44fa4; `release-0.3.0` closed after final publication and retained with its tags; `ws-maintenance/0.3.0-acceptance` merged through #332 and closed; earlier slice branches are historical
 
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
+
+## 0.4.0 RC2 accepted on 2026-12-22
+
+The owner returned in RC2 and approved 0.4.0. The installed PEX matched
+the published download. Keep [the accepted scope](../../releases/v0.4.0/README.md#rc2-accepted-on-2026-12-22).
+The [promotion record](../../releases/v0.4.0.json) points to `8dc7adec`.
+The preparation baseline is `45b19bcb`. Leave #127 in draft through final.
+
+## 0.4.0 RC2 published and tested on 2026-12-22
+
+The owner merged #133 into main at `e7d9c9f2`. Published `v0.4.0-rc2`
+from `8dc7adec`. The [release overview](../../releases/v0.4.0/README.md#rc2-published-on-2026-12-22)
+records checksum, hosted checks, seven automated cases and live trials.
+Closed the linked-cache, Ubuntu archive and nested user bugs. The build
+passed in a fresh RC2 capsule. Both development locks launched. Keep #127 in draft through final.
+The release branch carries evidence only after the tested revision.
+
+## 0.4.0 RC2 ready for owner merge on 2026-12-22
+
+[RC2 preflight](../../releases/v0.4.0/README.md#rc2-preflight-on-2026-12-22)
+passed on `8dc7adec735fea6cb12568e17f06f0274c4ef923`. The website preview passed
+on the promoted manifest. [Integration](../../releases/v0.4.0/test-runs.json)
+recorded 766 passed, 19 skipped in 286.89s. The following evidence commit is for
+propagation. Use the tested source for the candidate tag.
+Release docs match `docs-0.4.0`. No synchronization from main.
+
+## 0.4.0 RC1 published and RC2 in preparation on 2026-12-22
+
+The owner merged #132 at `a289d592`. The [release record](../../releases/v0.4.0/README.md#rc1-published-on-2026-12-22)
+covers publication, checksums and the linked cache failure. Keep RC1
+immutable and exclude it from final promotion. The regression and five
+local sessions passed on the fix. Prepare RC2 with the adopter notes and
+promoted documentation. The website preview on the original manifest
+passed 265 pages and 21,285 links, assets and anchors. Check the promoted
+manifest after creating `docs-0.4.0`. Do not synchronize the release
+branch. Main keeps its development version. Keep #127 in draft.
+
+## 0.4.0 RC1 checkout trials on 2026-12-21
+
+After RC0 dogfood the owner chose to add subsequent upgrades to the
+same trial and reopened the release for this change on the maintenance
+branch. [D-0020](../../decisions/product/d-0020-checkout-upgrade-trials.md)
+records both decisions. Show committed versions and one optional trial.
+Use `commit-trial` and `discard-trial`. Remind on every trial launch to
+commit promptly because a later failure or discard undoes all upgrades.
+Do not prompt about the trial. Keep existing advanced inspection available.
+
+The release branch stays separate from main. The mainline reopening
+changes the version and must stay there. Keep #127 in draft.
+
+The owner requested `devcapsule project versions --upgrade --all` in
+[PR #132](https://github.com/mycodespace-ai/devcapsule/pull/132). Prepare
+the same upgrades as `run --upgrade all` without starting a session.
+The next ordinary run uses the trial. A live metadata check exposed
+a spurious Codex upgrade when the project and npm express checksums
+differently. Bulk upgrades now retain existing SHA-256 pins for the same
+npm package release and URLs.
+
+[RC1 preflight](../../releases/v0.4.0/README.md#rc1-preflight-with-bulk-preparation-on-2026-12-21)
+passed on `5da3003e10ffd5681117414ac3a55a48650612d3`, superseding `e530765f`.
+Integration recorded 765 passed, 19 skipped in 251.36s. The following evidence commit
+is for propagation. The candidate tag belongs on the tested source.
+A merge simulation preserved main's development version, workflow,
+documentation manifest and dogfood configuration.
+
+## 0.4.0 RC0 published on 2026-12-21
+
+After #130 and #131 merged, the release gate verified mainline ancestry
+at `9b6b6517`. The workflow definitions differ only by version. Keep the
+release branch separate. [v0.4.0-rc0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0-rc0)
+tags `e84033504c27600d8c87a2b119534ae5e71385f9`. Its downloaded PEX
+SHA-256 is `c9fe9a2fca385d8dfa094057ba738b72ae9eb028f7d0fe56a8054047efc3c1e7`.
+The [release overview](../../releases/v0.4.0/README.md#rc0-published-on-2026-12-21)
+records publication, the verified manifest and two live PyCharm launches
+to the agreement screen. Both locks survived. This completes the owner's
+brief dogfood request. Final acceptance remains open.
+
+The owner also reported a successful RC0 run of this project in a
+parallel checkout on December 21. The lock and profile were unspecified.
+The owner asked about updating a whole checkout in one command. RC0
+supports individual previews and following project pins. No change to
+release scope was requested.
+
+## 0.4.0 RC0 preflight on 2026-12-21
+
+Build, console and [integration](../../releases/v0.4.0/test-runs.json)
+passed on `e84033504c27600d8c87a2b119534ae5e71385f9`. The [release overview](../../releases/v0.4.0/README.md)
+records the local PyCharm check with the held lock. The downloaded
+candidate still needs its own checks. The main reopening is
+[#130](https://github.com/mycodespace-ai/devcapsule/pull/130) and
+the first propagation uses `4PR-1-release-0.4.0`.
+
+## 0.4.0 cut on 2026-12-21
+
+The owner directed maintenance to cut 0.4.0 from the merge of #128 at
+`45b19bcb30627dbfeda5fe51b499386534dc046f`. It includes #121 and the
+previous preflight record. The project-management decision ends 0.3.1
+at RC9. Retain the old branch and tags. Cancel RC10 and the 0.3.1 final.
+The new cut includes the changed base ownership rule. Never synchronize
+either release branch with main. Keep #127 in draft.
+
+Maintenance acknowledged all twelve December 21 handoffs in the
+[release checklist](../../releases/v0.4.0/README.md) and
+[bug review](../../releases/v0.4.0/bugs.md). The published digests replace
+the provisional image IDs. #125 assigns preparation and publication to
+component-catalog. Maintenance owns downloaded acceptance including
+the upgrade catalog, both locks, recovery and the pending live checks.
+The cut commit is `c4e68992`. The main reopening descends from it so
+the first disposable copy can stay unmodified and the development
+version can survive integration. The live maintenance record and main
+agreed on the previous handoff. Preserve the extra integrated history on main.
 
 ## RC10 preflight — 2026-12-17
 
@@ -4040,6 +4153,8 @@ begin the rewrite until project-management assigns it.
 
 ## Current State
 
+The December 21 cut above supersedes the earlier candidate cycle.
+
 Current as of 2026-11-17: rc3 published and download verified; see *RC3 publication*
 above and the release overview. The dated entries below are historical.
 
@@ -5739,6 +5854,15 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
+After the owner merges `4PR-4-release-0.4.0`, verify the record and checks
+on remote main. Check documentation and tag `8dc7adec` as `v0.4.0`.
+Verify the final assets and catalog, website handoff and checkout upgrade
+checks in the [release checklist](../../releases/v0.4.0/README.md#acceptance-checklist).
+Return #127 to component-catalog for a fresh test on the final download.
+
+Historical plans below are superseded.
+
+
 After the owner merges `4PR-14-release-0.3.1`, fetch main and verify both
 `c73bc3bd` and the evidence commit are ancestors. Confirm the hosted checks
 and main's development version. Tag `v0.3.1-rc10` on `c73bc3bd`, monitor
@@ -6603,6 +6727,34 @@ asset downloads verify publication; no credentialed Actions-run inspection is
 claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
+
+December 22 after acceptance. The owner merges the promotion PR.
+The release policy requires the record on main before the final tag.
+Keep the accepted source and frozen inputs. Changing agent pins would
+require another candidate. Component-catalog owns the follow-up review.
+Keep the RC2 download for future digest tests. Discard local decision
+documents after recording the choices. No private profile data is needed.
+
+Earlier threads follow.
+
+December 22. Awaiting the owner's publication scope and CLI decisions
+before final acceptance. The working proposal keeps the Linux x86-64
+download, experimental source-built Mac support, existing ARM tool pins
+and current CLI syntax. The live feed is unavailable. The notes disclose
+it. Verify the linked-cache fix with the next download. A local build is
+insufficient. Ignore the minor unknown-command listing for this cycle.
+
+December 21, RC1. The trial UX and release exception are decided.
+The owner merges the second propagation into main. Candidate
+publication and acceptance remain open. No change to the
+development lock, the owner's checkout or earlier tags.
+
+December 21. RC0 published. No licence was accepted or account used.
+The owner’s original checkout and PyCharm session stay untouched. Keep
+the earlier disposable profile lock intact. The launch probes used
+fresh profiles. Keep tokens, launcher logs and personal state out of Git.
+The release checklist retains the remaining decisions and checks.
+Earlier plans to tag 0.3.1 RC10 are cancelled.
 
 December 17, RC10. Waiting for the owner's integration merge. The tag
 must point at the tested release source, one commit before the preflight

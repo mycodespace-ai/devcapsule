@@ -1,0 +1,116 @@
+name: Native base checks
+
+# Explicit requests only. No registry login or image publication.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ws-component-catalog/**']
+
+permissions:
+  contents: read
+
+jobs:
+  base:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, '[check-bases]') ||
+      contains(github.event.head_commit.message, '[stage-bases]')
+    name: Base ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-amd64
+            scie: linux-x86_64
+            runner: ubuntu-24.04
+          - platform: linux-arm64
+            scie: linux-aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: devcapsule-src
+    env:
+      DEVCAPSULE_SCIE_PLATFORM: ${{ matrix.scie }}
+      DEVCAPSULE_EXPECTED_BASE_SOURCE: ${{ github.sha }}
+      DEVCAPSULE_E2E_BASE_IMAGE: devcapsule-base:check-${{ github.sha }}
+      DEVCAPSULE_PEX_UNDER_TEST: ${{ github.workspace }}/devcapsule-src/dist/devcapsule.pex
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ contains(github.event.head_commit.message, '[stage-bases]') && '0' || '1' }}
+      - name: Select the approved public source and image name
+        if: contains(github.event.head_commit.message, '[stage-bases]')
+        shell: bash
+        run: |
+          source_sha=$(git log -1 --format='%(trailers:key=Base-source,valueonly)')
+          suffix=$(git log -1 --format='%(trailers:key=Base-tag,valueonly)')
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$suffix" =~ ^recipe-[0-9]+-[0-9]{8}$ ]]
+          git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
+          git diff --exit-code "$source_sha" "$GITHUB_SHA" -- . ../devcapsule-webconsole
+          git switch --detach "$source_sha"
+          echo "DEVCAPSULE_EXPECTED_BASE_SOURCE=$source_sha" >> "$GITHUB_ENV"
+          echo "DEVCAPSULE_E2E_BASE_IMAGE=docker.io/mycodespaceai/devcapsule-base:${{ matrix.platform }}-$suffix" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the native launcher from the public revision
+        run: |
+          python -m pip install -r dev-requirements.txt
+          python -m pip install -e . --no-deps
+          args=(--source-revision "$DEVCAPSULE_EXPECTED_BASE_SOURCE")
+          if [ "$GITHUB_SHA" != "$DEVCAPSULE_EXPECTED_BASE_SOURCE" ]; then
+            # A public ancestor need no longer be an advertised ref tip.
+            # Verify its exact public URL here and again in the base builder.
+            curl -fsSI "https://github.com/$GITHUB_REPOSITORY/commit/$DEVCAPSULE_EXPECTED_BASE_SOURCE" >/dev/null
+            args+=(--allow-unpublished-revision)
+          fi
+          scripts/build-pex.sh "${args[@]}"
+          mkdir -p dist/base-check
+          "$DEVCAPSULE_PEX_UNDER_TEST" version --json > dist/base-check/builder.json
+          sha256sum "$DEVCAPSULE_PEX_UNDER_TEST" > dist/base-check/builder.sha256
+          echo "DEVCAPSULE_EXPECTED_BUILD_MNEMONIC=$(jq -r .build_mnemonic dist/base-check/builder.json)" >> "$GITHUB_ENV"
+      - name: Build and inspect the base
+        run: |
+          "$DEVCAPSULE_PEX_UNDER_TEST" images build --type base --platform "${{ matrix.platform }}" \
+            --tag "$DEVCAPSULE_E2E_BASE_IMAGE" --source-revision "$DEVCAPSULE_EXPECTED_BASE_SOURCE"
+          docker image inspect "$DEVCAPSULE_E2E_BASE_IMAGE" > dist/base-check/image.json
+          id=$(jq -r '.[0].Id' dist/base-check/image.json)
+          test "$(jq -r '.[0].Architecture' dist/base-check/image.json)" = "$(dpkg --print-architecture)"
+          echo "DEVCAPSULE_E2E_BUILT_BASE=$id" >> "$GITHUB_ENV"
+          docker run --rm --network none "$id" dpkg-query -W > dist/base-check/packages.tsv
+      - name: Verify the tools, runtime and contained desktop
+        run: |
+          python -m pytest --no-cov -m e2e -s tests/e2e/test_built_base.py tests/e2e/test_runtime_image.py \
+            --junitxml=dist/base-check/results.xml
+      - name: Build Graphviz offline and render on both bases
+        run: |
+          python scripts/graphviz-component-smoke.py --platform "${{ matrix.platform }}" \
+            --cache "$RUNNER_TEMP/graphviz" --base-image "$DEVCAPSULE_E2E_BASE_IMAGE" \
+            --report dist/base-check/graphviz-refreshed.json
+          python scripts/graphviz-component-smoke.py --platform "${{ matrix.platform }}" \
+            --cache "$RUNNER_TEMP/graphviz" --report dist/base-check/graphviz-published.json
+      - name: Save the exact tested image for the publishing host
+        if: contains(github.event.head_commit.message, '[stage-bases]')
+        shell: bash
+        run: |
+          test "$(docker image inspect --format '{{.Id}}' "$DEVCAPSULE_E2E_BASE_IMAGE")" = "$DEVCAPSULE_E2E_BUILT_BASE"
+          docker image save "$DEVCAPSULE_E2E_BASE_IMAGE" | gzip -1 > dist/base.tar.gz
+          sha256sum dist/base.tar.gz > dist/base-check/archive.sha256
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[stage-bases]')
+        with:
+          name: staged-base-${{ matrix.platform }}
+          path: devcapsule-src/dist/base.tar.gz
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: base-check-${{ matrix.platform }}
+          path: devcapsule-src/dist/base-check/
+          if-no-files-found: warn

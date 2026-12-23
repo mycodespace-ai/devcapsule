@@ -7,17 +7,19 @@ import shlex
 from devcapsule.images.build import ExecComponent
 from devcapsule.images.contract import WEBCONSOLE_ROOT as WEBCONSOLE_ROOT
 
-NODE_VERSION = "v22.23.1"
+NODE_VERSION = "v22.24.0"
+NODE_LINUX_X64_SHA256 = "d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2"
+NODE_LINUX_ARM64_SHA256 = "2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152"
 NODE_CURRENT_BIN = "/opt/node/current/bin"
-TEMURIN_VERSION = "25.0.4+7"
-TEMURIN_RELEASE = "jdk-25.0.4%2B7"
+TEMURIN_VERSION = "25.0.5.1+2"
+TEMURIN_RELEASE = "jdk-" + TEMURIN_VERSION.replace("+", "%2B")
 TEMURIN_CURRENT = "/opt/java/current"
 TEMURIN_CURRENT_BIN = f"{TEMURIN_CURRENT}/bin"
 TEMURIN_LINUX_X64_SHA256 = (
-    "e58fcdcd637b25c03ca84cbbcefc70d11efb8f4b4cbd05decc9f661769d77f94"
+    "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0"
 )
 TEMURIN_LINUX_AARCH64_SHA256 = (
-    "621f7196f0b682fb557da58bec89bd7dfe5419811fe1c0ba75c9cc8432f084c7"
+    "c37879e0d08eeb1baa69fcbb7758cd455b7b1c0ceab1e2a136ccb1713c530984"
 )
 MAVEN_VERSION = "3.9.16"
 MAVEN_CURRENT = "/opt/maven/current"
@@ -31,14 +33,18 @@ MAVEN_SHA512 = (
 def node_tooling_component() -> ExecComponent:
     commands = [
         'arch="$(dpkg --print-architecture)"',
-        'case "$arch" in amd64) node_arch="x64" ;; arm64) node_arch="arm64" ;; *) echo "Unsupported Node.js architecture: $arch" >&2; exit 1 ;; esac',
+        (
+            'case "$arch" in '
+            f'amd64) node_arch="x64"; node_sha256="{NODE_LINUX_X64_SHA256}" ;; '
+            f'arm64) node_arch="arm64"; node_sha256="{NODE_LINUX_ARM64_SHA256}" ;; '
+            '*) echo "Unsupported Node.js architecture: $arch" >&2; exit 1 ;; esac'
+        ),
         f'node_version="{NODE_VERSION}"',
         'node_dist="node-${node_version}-linux-${node_arch}"',
         'node_archive="${node_dist}.tar.xz"',
         'node_base_url="https://nodejs.org/dist/${node_version}"',
         'curl -fsSLO "${node_base_url}/${node_archive}"',
-        'curl -fsSLO "${node_base_url}/SHASUMS256.txt"',
-        'grep " ${node_archive}$" SHASUMS256.txt | sha256sum -c -',
+        'printf \'%s  %s\\n\' "$node_sha256" "$node_archive" | sha256sum -c -',
         'mkdir -p /opt/node',
         'tar -xJf "${node_archive}" -C /opt/node',
         'ln -sfn "/opt/node/${node_dist}" /opt/node/current',
@@ -46,7 +52,7 @@ def node_tooling_component() -> ExecComponent:
         'node --version',
         'npm --version',
         'npm cache clean --force',
-        'rm -f "${node_archive}" SHASUMS256.txt',
+        'rm -f "${node_archive}"',
     ]
     return ExecComponent(
         args=(
@@ -70,7 +76,7 @@ def temurin_tooling_component() -> ExecComponent:
             '*) echo "Unsupported Eclipse Temurin architecture: $arch" >&2; exit 1 ;; esac'
         ),
         f'temurin_version="{TEMURIN_VERSION}"',
-        'temurin_archive="OpenJDK25U-jdk_${temurin_arch}_linux_hotspot_25.0.4_7.tar.gz"',
+        'temurin_archive="OpenJDK25U-jdk_${temurin_arch}_linux_hotspot_${temurin_version/+/_}.tar.gz"',
         f'temurin_url="https://github.com/adoptium/temurin25-binaries/releases/download/{TEMURIN_RELEASE}/${{temurin_archive}}"',
         'curl -fsSL "$temurin_url" -o "$temurin_archive"',
         'printf \'%s  %s\\n\' "$temurin_sha256" "$temurin_archive" | sha256sum -c -',

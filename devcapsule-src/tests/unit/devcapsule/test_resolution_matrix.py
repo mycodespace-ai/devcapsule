@@ -21,12 +21,16 @@ def test_the_arm64_matrix_serves_each_arm64_pin_at_its_version() -> None:
     assert all(ARM64.component_pin(component, version) == table
                for (component, version), table in COMPONENT_LOCK_TABLES.items())
 
-def test_the_arm64_base_is_its_own_recipe_11_pin() -> None:
-    """The arm64 matrix pins one recipe-11 base of DevCapsule's repository, not an amd64 one."""
-    (base,) = ARM64.base_images()
-    assert base.contract.recipe == 11
-    assert base.reference.startswith("docker.io/mycodespaceai/devcapsule-base@sha256:")
-    assert base.reference not in {image.reference for image in AMD64.base_images()}
+def test_arm64_retains_distinct_recipe_11_bases_for_existing_and_new_locks() -> None:
+    """The ARM64 catalog keeps its earlier base alongside a distinct replacement for new locks."""
+    bases = ARM64.base_images()
+    references = {base.reference for base in bases}
+    assert len(references) == len(bases) >= 2
+    assert references.isdisjoint(image.reference for image in AMD64.base_images())
+    for base in bases:
+        assert base.contract.recipe == 11
+        assert base.reference.startswith("docker.io/mycodespaceai/devcapsule-base@sha256:")
+
 
 @pytest.mark.parametrize("ide", ["frontend-ide", "vscode-ide", "eclipse-ide", "python-ide", "java-ide"])
 def test_each_ide_smoked_natively_on_arm64_resolves_verified(ide: str) -> None:

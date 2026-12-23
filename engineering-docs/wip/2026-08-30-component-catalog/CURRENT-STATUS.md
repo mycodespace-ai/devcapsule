@@ -4,21 +4,23 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: awaiting owner dogfood of the proposed Linux amd64 development checkout before merge into `release-0.3.1`.
+State: paused for owner review and merge of PR #127 after the 0.4.0 launch check.
 
-Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
+Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/rc10-freshness` from `origin/release-0.3.1` (`71e249d1`), carrying the pause and intake records from `ws-component-catalog/post-0-3-1`. Previous `ws-component-catalog/gh` integrated through PR #115 (`6b2a8ffa`), `ws-component-catalog/gcloud` through PR #110 (`bfdcee12`), `ws-component-catalog/version-upgrades` through PR #79 (`c226c47d`), `ws-component-catalog/rc4-sdk-links` through PR #78, and earlier `ws-component-catalog/version-upgrades` through PR #74.
+Branch association: `ws-component-catalog/040-defaults` synchronized with main `5ca5e769`.
 
-Integration target: `release-0.3.1`
+Integration target: `main`
 
-Delivery method: pull request, merge commit; owner operates the GitHub UI
+Delivery method: Pull request for owner review and merge.
 
 Requirements: `R-PRODUCT-001`, `R-PRODUCT-002`, `R-SCOPE-001`, `R-DOCKER-001`, `R-DOCS-002`
 
 ## Goal And Scope
 
-Maintain the optional IDE/tool component catalog and shared noVNC smoke harness.
+Own DevCapsule base images on all supported platforms under
+[Base Images](../../../WORKFLOW-LOCAL.md#base-images). Maintain the optional
+IDE/tool component catalog and shared noVNC smoke harness.
 The owner requested Eclipse IDE for Java Developers on 2026-10-04, following
 IntelliJ/Rider, with a recorded Playwright smoke. The owner then requested an
 update to today’s blog with the latest accomplishments and screenshots/movies.
@@ -34,6 +36,123 @@ workstream-specific capability profiles. New/changed code coverage must exceed
 No release or website publishing.
 
 ## Current State
+
+### December 22. Resume the shared lock after 0.4.0
+
+The owner selected component-catalog to finish [#127](https://github.com/mycodespace-ai/devcapsule/pull/127).
+[#128](https://github.com/mycodespace-ai/devcapsule/pull/128) merged at
+`45b19bcb`. Maintenance published [0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+from `8dc7adec` after [#134](https://github.com/mycodespace-ai/devcapsule/pull/134)
+landed at `5ca5e769`. The held branch was 22 commits behind main.
+The workflow version and release records had changed. Merging main
+preserved the launcher history and the original generated lock from
+`320cae26`. Only three workstream records needed reconciliation.
+
+Maintenance supplied the RC0 and final download checks at receipt
+`b8b84f16`. The hold ended when [0.4.0 shipped](../../releases/v0.4.0.json).
+The [retest on the merged project](2026-12-21-note-040-base-refresh.md#retest-after-merging-main)
+verified the regenerated lock and Codex 0.179.0 with the final executable.
+Both the shipped RC2 and final readers validated the old and new locks.
+
+The next agent review follows #127. Maintenance reported Claude Code
+2.1.355 and Antigravity 1.6.2 after the freeze. Recheck the stable feeds,
+artifact integrity, platform support, defaults, ordinary use and state
+on relaunch. Record both decisions separately from this lock update.
+
+### December 21. Adopt the published bases and test dogfood
+
+The owner selected both new defaults and requested a live dogfood test.
+PR #126 merged during the test at `4a17988c`. Its tree matches `ba58714c`.
+Moved the new commits onto a follow-up branch in this workstream and merged main.
+`cae7b8ab` advances the matrix to embedded-42. `6067c0c5` checks ARM64 pin retention.
+`320cae26` updates only the tracked AMD64 lock. The
+[dogfood results](2026-12-21-note-040-base-refresh.md#default-pins-and-dogfood)
+include the RC9 incompatibility and the tested development launcher.
+Keep the [restart instructions](../../../engineering-docs/development/developer-environment.md#starting-the-refreshed-dogfood-project)
+with this change. An RC9 checkout must keep its earlier lock or use a newer launcher.
+
+### December 21. Compatible upgrades from 0.4.0 onward
+
+[PR #128](https://github.com/mycodespace-ai/devcapsule/pull/128) implements
+[D-0019](../../decisions/product/d-0019-forward-compatible-software-updates.md).
+Main remains at `4a17988c` with no synchronization needed. The team can
+adopt compatible shared pins. Individuals can preview a published base or
+their IDE without changing project files. Approval and inspection remain
+independent. The owner selected automatic reporting of authorized changes.
+
+GPT-6 Codex accepted the first Claude Fable 5.2 review at `7f91a539`.
+[PR #129](https://github.com/mycodespace-ai/devcapsule/pull/129) merged to
+#128 at `a952b27b` with no further round. `f24485a4` addresses the three
+proposals on Codex preview, local image reporting and catalog promotion.
+267 focused integration cases passed with one Docker case deselected.
+The pinned website build passed after removing literal versions from two
+guides. See #128 for the combined gate results and limits.
+
+### December 21. Ship launcher support before adopting the new lock
+
+The owner directed us to hold [PR #127](https://github.com/mycodespace-ai/devcapsule/pull/127)
+until users can download a compatible release. This supersedes the earlier
+pre-cut request sent at `27509cdfc87a`. PR #126 landed at `4a17988c`.
+Start the launcher branch there and include the shared catalog and test
+commits through `6067c0c5`. Main needs no further synchronization at this point.
+Both new defaults belong in 0.4.0. Keep the existing self-hosted lock for the cut.
+The [compatibility checks](2026-12-21-note-040-base-refresh.md#launcher-compatibility-and-rollout)
+explain RC9's rejection and link to the successful AMD64 launch.
+
+### December 21. Refresh the Ubuntu bases
+
+The owner approved publishing source `849088248daa6cc9a24a30d623f3c359fc54a874`
+on 2026-12-21 after native revalidation. Use `mycodespaceai/devcapsule-base`
+with `linux-amd64-recipe-11-20261221` and `linux-arm64-recipe-11-20261221`.
+We rechecked both tags before publishing. Both pushes and registry pulls
+passed. The [publication report](2026-12-21-note-040-base-refresh.md#docker-hub-publication)
+records the immutable digests and verification of the loaded images.
+[PR #126](https://github.com/mycodespace-ai/devcapsule/pull/126) carries the work.
+Sent pre-publication evidence to maintenance at `9da4f2f1b895`.
+
+The owner requested both defaults and a dogfood update and launch test on 2026-12-21.
+Rechecked both registry digests before preparing the separate catalog change.
+Sent the verified publication evidence to maintenance at `6c0af26410e0`.
+
+PR #125 landed at `51e1fe3a`. The branch starts there. No newer mainline
+commits required synchronization before review. The [base report](2026-12-21-note-040-base-refresh.md)
+records the previous digests, pinned inputs, native evidence and remaining work.
+Source `84908824` updates Temurin 25 and Node 22. Ubuntu supplies updated
+Python and PostgreSQL packages. Graphviz now unpacks verified development
+files in its build stage so newer Ubuntu libraries can coexist with older locks.
+The publication PR preserved prior pins, project files and compatibility claims.
+
+### December 21. Refresh the catalog for 0.4.0
+
+Accepted both project-management items at receipt `dee9be1d`.
+The [owner's work order](https://github.com/mycodespace-ai/devcapsule/blob/9835b1fe2ef2ae670ff2ecc592ac34fcf347d865/engineering-docs/work-orders/2026-12-21-040-catalog-and-base-refresh.md)
+covers all 13 candidates. Existing locks and developer choices must survive.
+The owner's December 21 change supersedes the work order's base assignment
+for 0.4.0 and establishes ongoing ownership. Component-catalog owns the
+refresh. Maintenance retains release acceptance. The owner controls
+publication, merges and the cut. Keep the 0.3.1 branch and tags unchanged.
+PR #119 reached main through #121.
+The new branch starts at main. The old branch differed in workflow version
+only. No further synchronization needed. One owned Playwright launcher bug
+is fixed pending host confirmation.
+
+The [AMD64 validation report](2026-12-21-note-040-catalog-validation.md)
+covers the pins in `e77a0e02` and the harness in `e2675b83`. All 13
+updates ran on recipe 11. The earlier 87 pins and 12 compatibility reports
+matched main. The development PEX kept a personal PyCharm 2026.2.4 selection.
+These first checks preceded the base refresh. See the base report above.
+[PR #124](https://github.com/mycodespace-ai/devcapsule/pull/124) merged the catalog into main at `1024148b`.
+Its queue entry protected the branch from updates. We kept that entry
+and used a separate branch in the same workstream for base ownership.
+The [native Graphviz run](https://github.com/mycodespace-ai/devcapsule/actions/runs/50709248972)
+passed on both existing digests at `46b81407`. ARM64 used its existing 16.1.1.
+Merged main `b327983e` at this boundary. It added two unrelated idea notes.
+Local rule `e08d8fe1` assigns the full base lifecycle to component-catalog.
+Sent the owner amendment to project-management and maintenance at
+`2a145d8b8c3b`. This replaces the earlier base handoff and preserves
+release acceptance. No image, digest or release ref changed in this step.
+
+### Earlier release work
 
 - 2026-12-16. Owner requested a draft PR to test the latest development
   setup locally before merging. See the [release review](../../releases/v0.3.1/README.md)
@@ -328,10 +447,12 @@ No release or website publishing.
 
 ## Planned Next Step
 
-Keep the PR in draft. Have the owner try the candidate in the development
-checkout and verify the actual Codex runtime, authenticated agent use,
-PyCharm editor and GitHub CLI. Only the owner decides when to merge.
-Review other catalog candidates separately before release acceptance.
+After the owner merges #127, verify the tracked lock on remote main and
+send the result to maintenance for its repository configuration bug.
+Then review the two post-freeze agent releases. Retain the launcher for
+the [later digest and recovery check](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md).
+
+Earlier backlog, pending rescheduling by project-management:
 
 1. First release after `0.3.1`: localize selectable IDE additions (`2026-12-13-project-management-localize-ide-additions.md`, using Xfce Terminal PR #62 to remove duplicated lists and wiring).
 2. Optional follow-up slice: port the `gh_release.py` strict URL parser and Python offline archive-installer hardening to sibling components (`gcloud`, `graphviz`), and collect native `linux-arm64` smoke evidence when an arm64 host is available.
@@ -510,7 +631,21 @@ Review other catalog candidates separately before release acceptance.
 
 ## Open Threads
 
-- 2026-12-16. Awaiting owner's local acceptance. An existing version set
+December 22. The owner merges #127. The previous hold for publication
+is satisfied. Keep the 0.4.0 pins until the separate agent review.
+Maintenance verified a live upgrade and rollback on 0.4.0. A digest
+unknown to this launcher and recovery on failure remain to verify.
+The Linux ARM64 base has native evidence. The four project tools still
+lack native combination checks there. The PyCharm test stopped at the
+agreement. Licensed use and authenticated actions remain with the owner.
+Keep the verified launchers. Discard disposable checkout state.
+
+Earlier threads follow.
+
+- The Java recording stays in ignored local evidence. No credentials,
+  personal files or checkout decisions belong in the PR.
+
+- 2026-12-16. PR #119 subsequently merged. An existing version set
   takes precedence. Preview `project versions follow-project` before
   `--apply`. A personal IDE lock survives. Do not overwrite it silently.
   Keep Java and IDE localization on their existing tracks.
@@ -577,6 +712,12 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
   `.git/recovery/` files and the website gitlink remain untouched.
 
 ## Workstream Document Index
+
+- [Claude Fable 5.2 review brief for PR #128](evidence/2026-12-21-forward-upgrades/review-brief.md)
+
+- [Ubuntu 24.04 base refresh and platform checks](2026-12-21-note-040-base-refresh.md)
+
+- [0.4.0 catalog validation and limits](2026-12-21-note-040-catalog-validation.md)
 
 - [GitHub CLI (`gh`) component design and validation note](../../implementation-notes/devcapsule/2026-12-14-gh-component.md) — `gh` `2.107.0` slice (`ws-component-catalog/gh`)
 - [GitHub CLI (`gh`) Pair Review brief](evidence/2026-12-14-gh-component/review-brief.md) and [assessment](evidence/2026-12-14-gh-component/assessment.md) — Codex GPT-6.2 Astra Pair Review (`ws-component-catalog/gh-review`, `8d1dab11`)

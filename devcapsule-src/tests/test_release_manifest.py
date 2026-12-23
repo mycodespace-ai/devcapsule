@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_base_image import pex_fixture
+from tests.pex_fixture import pex_fixture
 
 pytestmark = pytest.mark.legacy
 

@@ -557,8 +557,8 @@ def test_wrong_lock_platform_is_refused() -> None:
 def test_supplied_versions_are_explicit() -> None:
     """Supplied versions are explicit."""
     lock = tomllib.loads(MATRIX.resolve(["dotnet-ide"]).render_lock())
-    assert MATRIX.supplied_version("dotnet", lock) == "11.0.100"
-    assert MATRIX.supplied_version("java", lock) == "25.0.4+7"
+    assert MATRIX.supplied_version("dotnet", lock) == "11.0.101"
+    assert MATRIX.supplied_version("java", lock) == "25.0.5.1+2"
     assert MATRIX.supplied_version("docker-cli", lock) is None
 
 

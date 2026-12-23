@@ -408,9 +408,11 @@ class BurstFrameRecorder:
 
         log_path = output_webm.with_name(output_webm.name + ".ffmpeg.log")
         with log_path.open("wb") as log:
+            # Let the WebM muxer choose the available encoder. Playwright
+            # ships VP8-only and VP9-only FFmpeg builds.
             proc = subprocess.Popen(
                 [*ffmpeg_cmd, "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-r", str(fps),
-                 "-i", "pipe:0", "-c:v", "libvpx", "-b:v", "3M", "-crf", "10", "-f", "webm", "pipe:1"],
+                 "-i", "pipe:0", "-b:v", "3M", "-crf", "10", "-f", "webm", "pipe:1"],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=log,

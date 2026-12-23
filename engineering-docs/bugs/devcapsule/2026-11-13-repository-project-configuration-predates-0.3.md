@@ -222,6 +222,23 @@ In the development capsule, `nox -s tests` on `c73bc3bd` reported
 4194 passed, 783 deselected, 1 xfailed, 1 xpassed in 115.54s. Verify the hosted propagation run and repeat
 the checkout checks with the downloaded RC10 bytes before closure.
 
+## 0.4.0 RC0 check on 2026-12-21
+
+The [downloaded RC0 checks](../../releases/v0.4.0/README.md#rc0-published-on-2026-12-21)
+include a clean export of the tagged project. The downloaded executable
+passed `project config check --lock .devcapsule/devcapsule.linux-amd64.lock`
+and `project run` with that lock. Local and hosted core tests passed.
+Keep the record open. The owner deliberately retained embedded-40 until
+a compatible release ships. The embedded-42 lock is still in draft #127.
+
+## 0.4.0 RC2 check on 2026-12-22
+
+The [downloaded RC2](../../releases/v0.4.0/README.md#rc2-published-on-2026-12-22)
+passed `project config check` and a live terminal launch with the tracked
+lock and, separately, the proposed draft #127 lock at `3a4ee03d`. The
+tracked lock remains at embedded-40 by owner direction. Check the actual
+merged checkout again after component-catalog delivers the refreshed lock.
+
 ## Verification target and close criteria
 
 1. The committed manifest is schema 2 and the committed lock names the

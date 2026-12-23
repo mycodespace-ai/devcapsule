@@ -82,6 +82,17 @@ source of the packaged one, not an installed copy. See *Exceptions*.
    argument for a subset, or when the notes' section differs from the
    rendering. Owner direction, 2026-11-06.
 
+## Base Images
+
+1. Assign DevCapsule base images for every supported platform to `component-catalog`.
+2. Keep the base recipes, dependency updates, builds and native validation with `component-catalog`.
+3. Obtain the product owner's approval before publishing a new base.
+4. Have `component-catalog` publish each approved base under a fresh immutable name.
+5. Review the digest pin as a catalog change.
+6. Preserve existing locks.
+7. Send the verified digests and platform evidence to the workstream driving the release.
+8. Keep downloaded-candidate testing and release acceptance with the release driver.
+
 ## Documentation Refs
 
 Owner grant of 2026-09-28, exercised by `project-management`.
@@ -175,6 +186,10 @@ in [`INFORMATION-MODEL.md`](devcapsule-src/devcapsule/assets/project_workflow/de
   Eclipse: `nox -s ide-smoke -- --agent --surface eclipse --component-browser`
   requires a noVNC editor save, checks the saved file independently, and keeps
   the Playwright movie. Use `--display` instead of `--agent` for startup only.
+- **Native base checks (opt-in)**. Dispatch `.github/workflows/base-images.yml`
+  on a public branch tip for native AMD64 and ARM64 checks. Use
+  `[check-bases]` in the tip commit message to request the same checks
+  on a `ws-component-catalog/` push. Inspect both `base-check-*` reports.
 - **Graphviz component smoke (opt-in)**: with Docker available, run
   `.venv/bin/python scripts/graphviz-component-smoke.py --platform linux-amd64 --cache /opt/devcapsule-gate/graphviz-cache --report /opt/devcapsule-gate/graphviz-amd64.json`.
   Use `linux-arm64` and distinct cache/report paths on a native arm64 host.

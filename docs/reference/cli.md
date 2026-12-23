@@ -129,9 +129,19 @@ See [Someone else's repository](../your-project/someone-elses-repository.md).
 
 ```text
 devcapsule project run [--ide IDE] [--with CAPABILITY]... [--use CAPABILITY=COMPONENT]... [--memory SIZE] [--cpus N] [--env NAME[=VALUE]]...
-                       [--trust CHANNEL]... [--authorize NAME VALUE]... [--set NAME VALUE]... [--save]
+                       [--upgrade COMPONENT[@VERSION]]... [--trust CHANNEL]... [--authorize NAME VALUE]... [--set NAME VALUE]... [--save]
                        [--name NAME] [--no-update-check] [--no-recursive-e2e] [--print-command] [--force] [-- DOCKER-RUN-OPTIONS...]
 ```
+
+Use `--upgrade pycharm` for the latest stable release, `--upgrade pycharm@2026.2.4`
+for an exact release, or `--upgrade all` for supported channels. Repeated
+upgrades share one trial. Ordinary runs use it and print a reminder without
+asking for a decision. A successful session leaves it open unless you used
+`--save` with a new upgrade. In that case the launcher keeps the whole trial
+after success. A nonzero container exit discards the whole trial.
+
+> **Commit as soon as you're happy.** Run `devcapsule project versions commit-trial`.
+> Otherwise, a failed session or `discard-trial` can undo weeks of upgrades.
 
 Flags for IDE, capabilities, providers, memory, CPUs, environment variables,
 and host access apply to one launch unless you add `--save`. `--save` persists
@@ -294,11 +304,15 @@ Each command below follows `devcapsule project`:
 | `checkout notifications list\|post\|read\|dismiss` | Read, post, mark read, or dismiss checkout notifications used by the capsule web console. |
 | `checkout decisions from-table\|check\|hand-off` | Build a web-console decision file from a Markdown table, validate it, or print chat handoff text and the console link. |
 | `state adopt --from SOURCE SLOT` | Use an existing host directory directly for a declared checkout state slot; no files are copied. |
+| `versions` | Compare committed versions and any open trial. Use `versions --help --advanced` for inspection and recovery tools. |
+| `versions --upgrade --all [--authorize NAME VALUE]...` | Prepare all supported upgrades in one checkout trial without launching a session. Try them with `devcapsule project run`. |
+| `versions commit-trial` | Keep every upgrade in this trial for the checkout. |
+| `versions discard-trial` | Undo every upgrade in this trial and restore the committed versions. |
 | `versions show [--json]` | Show the effective version set, its origin, validation evidence, and local launch history. |
 | `versions history` | List exact version sets that have completed an ordinary launch on this checkout. |
 | `versions check` | Query upstream distribution channels for newer releases or notices without changing selections. |
-| `versions preview COMPONENT VERSION` | Resolve a candidate version and checksums without downloading executables or activating it. |
-| `versions select PREVIEW [--unvalidated] [--authorize NAME VALUE]` | Materialize a previewed version set and select it for the next launch. |
+| `versions preview COMPONENT VERSION` | Preview `base latest`, the selected IDE or a supported tool with exact pins and no binary downloads. |
+| `versions select PREVIEW [--unvalidated] [--authorize NAME VALUE]` | Prepare a previewed version set and start or extend the checkout trial. |
 | `versions follow-project [--apply] [--authorize NAME VALUE]` | Diff against the shared project lock, or return this checkout to the project lock with `--apply`. |
 | `versions rollback [IDENTITY] [--reacquire] [--authorize NAME VALUE]` | Restore the previous known-good version set (or a named `history` identity). |
 | `versions propose OUTPUT` | Write a reviewable Git patch updating the shared lock from a proven local version set. |

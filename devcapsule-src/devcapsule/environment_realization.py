@@ -68,6 +68,7 @@ class MissingInstaller(CliError):
 def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, base: ImageDetails) -> tuple[str, ...]:
     """Refuse a base that lacks a mandatory need; return warnings for absent optional services."""
     from devcapsule.configuration.file_formats import legacy_lock
+    from devcapsule.configuration.capability_selection import pending_base_contract
     providers = dict(selected.lock.get("capability-providers") or {})
     optional: tuple[str, ...] = ()
     omitted: tuple[str, ...] = ()
@@ -94,7 +95,10 @@ def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, b
     artifacts = locked.ancillary_artifacts
     needs = LauncherRequirements.for_formation(providers, frozenset(a.artifact_format for a in artifacts))
     try:
-        contract = check_base(base.labels, needs)
+        # A local override has its own identity and contract. Only the exact
+        # published pin must substantiate the claim used by the offline reader.
+        expected = pending_base_contract(selected.lock) if base.reference == locked.base_reference else None
+        contract = check_base(base.labels, needs, expected_contract=expected)
     except IncompatibleBase as exc:
         message = (
             f"Cannot use base {base.reference!r}: {exc}. "
@@ -112,6 +116,17 @@ def _check_launcher_base(selected: ResolvedProject, locked: LockedEnvironment, b
         "select a base that declares this service to use it."
         for name in absent_optional_services(contract, optional, alternatives, omitted)
     )
+
+
+def verify_base_before_pinning(selected: ResolvedProject, trust: HomeTrust) -> None:
+    """Check a provisional project base before downloading artifacts to compute extra hashes."""
+    locked = parse_locked_environment(selected.lock)
+    selection = authorized_base_selection(selected.lock, selected.checkout, trust=trust)
+    if selection is None or selection.is_local:
+        raise CliError("Restore the published base before preparing a channel update on an unfamiliar image.")
+    base = ensure_local_image(selection.reference, Platform.parse(locked.platform))
+    validate_base_image(base, platform=locked.platform, expected_identity=locked.base_identity)
+    _check_launcher_base(selected, locked, base)
 
 
 def realize_environment(

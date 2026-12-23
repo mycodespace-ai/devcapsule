@@ -86,8 +86,16 @@ class GraphvizComponent(ComponentDefinition):
         if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) is None or platform not in {"linux-amd64", "linux-arm64"}:
             raise CliError("Unsupported Graphviz source-build recipe.")
         command = " && ".join([
-            "export DEBIAN_FRONTEND=noninteractive",
-            "dpkg --install /opt/graphviz/.build/*.deb",
+            # Ubuntu -dev packages require the exact runtime revision at install
+            # time. Unpack the pinned build inputs in this disposable stage
+            # without reconfiguring the base or running package maintainer scripts.
+            'arch=$(dpkg --print-architecture)',
+            'for deb in /opt/graphviz/.build/*.deb; do '
+            'case "$(dpkg-deb -f "$deb" Architecture)" in "$arch"|all) ;; *) exit 1 ;; esac; '
+            # Older archives contain /lib. Preserve Ubuntu's /lib -> usr/lib link.
+            'dpkg-deb --fsys-tarfile "$deb" > /opt/graphviz/.build/pkg.tar || exit 1; '
+            'tar --keep-directory-symlink -xf /opt/graphviz/.build/pkg.tar -C / || exit 1; done',
+            "ldconfig",
             "mkdir /opt/graphviz/.build/src",
             "tar -xzf /opt/graphviz/.build/source.tar.gz --strip-components=1 -C /opt/graphviz/.build/src",
             "cd /opt/graphviz/.build/src",

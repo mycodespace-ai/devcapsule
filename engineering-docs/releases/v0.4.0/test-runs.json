@@ -1,0 +1,94 @@
+{
+  "schema-version": 1,
+  "release": "0.4.0",
+  "runs": [
+    {
+      "kind": "integration",
+      "source-revision": "e84033504c27600d8c87a2b119534ae5e71385f9",
+      "tests": "From devcapsule-src, .venv/bin/python -m nox -r -s integration, including the Docker tests in tests/integration.",
+      "environment": "Linux AMD64 development capsule, Python 3.12.3, pytest 9.1.1, rootless Docker 29.9.3. Clean release-0.4.0, local PEX built by Nox, dedicated pytest directory.",
+      "operator": "GPT-6 Codex for maintenance",
+      "date": "2026-12-21",
+      "result": "passed: 753 passed, 19 skipped in 236.42s",
+      "evidence": "RC0 preflight. The all-components live capsule and base image metadata checks passed. The release overview records a separate isolated AMD64 launch on the proposed project lock. These runs precede the tagged build."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "e530765f696e6045687cd9d4165cbe4b81d1e0fe",
+      "tests": "From devcapsule-src, .venv/bin/python -m nox -r -s integration, including the Docker tests in tests/integration.",
+      "environment": "Linux AMD64 development capsule, Python 3.12.3, pytest 9.1.1, rootless Docker 29.9.3. Clean release-0.4.0, local PEX built by Nox, dedicated pytest directory.",
+      "operator": "GPT-6 Codex for maintenance",
+      "date": "2026-12-21",
+      "result": "passed: 761 passed, 19 skipped in 251.46s",
+      "evidence": "RC1 preflight. The live all-components capsule and base metadata checks passed. The CLI upgrade scenarios used controlled vendor, image and desktop services to test persistence, cumulative discard, exit status, consent, preparation failure and stale sessions. This run precedes the tagged build."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "5da3003e10ffd5681117414ac3a55a48650612d3",
+      "tests": "From devcapsule-src, .venv/bin/python -m nox -r -s integration, including the Docker tests in tests/integration.",
+      "environment": "Linux AMD64 development capsule, Python 3.12.3, pytest 9.1.1, rootless Docker 29.9.3. Clean release-0.4.0, local PEX built by Nox, dedicated pytest directory.",
+      "operator": "GPT-6 Codex for maintenance",
+      "date": "2026-12-21",
+      "result": "passed: 765 passed, 19 skipped in 251.36s",
+      "evidence": "RC1 preflight after adding project versions --upgrade --all. Live all-components and base image checks passed. The CLI scenarios include prepare without launch, repeated requests, base authorization, in-capsule refusal, trial recovery and keeping project npm pins. Trial upgrades used controlled services."
+    },
+    {
+      "kind": "e2e",
+      "source-revision": "5da3003e10ffd5681117414ac3a55a48650612d3",
+      "candidate-tag": "v0.4.0-rc1",
+      "candidate-sha256": "47a51c06b39f6b61c05556e243cc4565a4f2181cc35680b8c9a6a3ac309cbb1e",
+      "environment": "Linux AMD64, rootless Docker 29.9.3, Python 3.12.3, downloaded executable selected with DEVCAPSULE_PEX_UNDER_TEST.",
+      "operator": "GPT-6 Codex for maintenance",
+      "date": "2026-12-22",
+      "tests": [
+        "tests/e2e/test_self_contained_pex.py::test_self_contained_pex_runs_without_python_or_network",
+        "tests/e2e/test_component_cache.py::test_installation_is_reused_across_images_and_invalidated_by_recipe",
+        "tests/e2e/test_component_cache.py::test_formation_receives_exact_launcher_on_runtime_free_base",
+        "tests/e2e/test_runtime_image.py::test_pex_runtime_help_inside_disposable_image"
+      ],
+      "selection-rationale": "These tests cover a clean machine without Python or network access, component cache reuse and invalidation, delivery of the exact launcher into both IDE images and the runtime session on the default Linux AMD64 base. The separate checkout trial tests exercise upgrades on real project pins. This subset does not establish licensed IDE use, authenticated vendor actions or native ARM64 behavior.",
+      "result": "passed: 7 passed",
+      "evidence": "pex_clean_machine passed on Ubuntu 24.04 in 3.28s. The component cache and runtime image suites passed all six cases in 98.26s with the AMD64 base from the RC1 catalog. The launcher delivery test covers pycharm and codium with devcapsule and devcapsule0."
+    },
+    {
+      "kind": "manual",
+      "source-revision": "5da3003e10ffd5681117414ac3a55a48650612d3",
+      "candidate-tag": "v0.4.0-rc1",
+      "candidate-sha256": "47a51c06b39f6b61c05556e243cc4565a4f2181cc35680b8c9a6a3ac309cbb1e",
+      "environment": "Linux AMD64, rootless Docker 29.9.3, Python 3.12.3, downloaded executable selected with DEVCAPSULE_PEX_UNDER_TEST.",
+      "operator": "GPT-6 Codex for maintenance",
+      "date": "2026-12-22",
+      "tests": "project versions --upgrade --all on an isolated copy of the development checkout using the original linked artifact cache",
+      "result": "failed: exit 2 before trial activation",
+      "evidence": "The Codex 0.179.0 wrapper digest paths were hard links to the same file. The checkout retained Codex 0.178.0. See the 2026-12-22 cache bug. Reject RC1 for final promotion."
+    },
+    {
+      "kind": "integration",
+      "source-revision": "8dc7adec735fea6cb12568e17f06f0274c4ef923",
+      "tests": "From devcapsule-src, .venv/bin/python -m nox -r -s integration, including the Docker tests in tests/integration.",
+      "environment": "Linux AMD64 development capsule, Python 3.12.3, pytest 9.1.1, rootless Docker 29.9.3. Clean release-0.4.0, local PEX built by Nox, dedicated pytest directory.",
+      "operator": "GPT-6 Codex for maintenance",
+      "date": "2026-12-22",
+      "result": "passed: 766 passed, 19 skipped in 286.89s",
+      "evidence": "RC2 preflight. The linked-cache regression, all-components capsule, base checks and all forward-upgrade scenarios passed. The linked cache also passed five live desktop sessions with a local build before commit. Repeat against downloaded RC2 for acceptance."
+    },
+    {
+      "kind": "e2e",
+      "source-revision": "8dc7adec735fea6cb12568e17f06f0274c4ef923",
+      "candidate-tag": "v0.4.0-rc2",
+      "candidate-sha256": "ba22eeca2f4f7dcac5e61d68d061dba433fbfb9a802dc0859a71bc81bb365774",
+      "environment": "Linux AMD64, rootless Docker 29.9.3, Python 3.12.3, downloaded executable selected with DEVCAPSULE_PEX_UNDER_TEST.",
+      "operator": "GPT-6 Codex for maintenance",
+      "date": "2026-12-22",
+      "tests": [
+        "tests/e2e/test_self_contained_pex.py::test_self_contained_pex_runs_without_python_or_network",
+        "tests/e2e/test_component_cache.py::test_installation_is_reused_across_images_and_invalidated_by_recipe",
+        "tests/e2e/test_component_cache.py::test_formation_receives_exact_launcher_on_runtime_free_base",
+        "tests/e2e/test_runtime_image.py::test_pex_runtime_help_inside_disposable_image"
+      ],
+      "selection-rationale": "These tests cover a clean machine without Python or network access, component cache reuse and invalidation, delivery of the exact launcher into both IDE images and the runtime session on the default Linux AMD64 base. The separate checkout trial tests exercise upgrades on real project pins. This subset does not establish licensed IDE use, authenticated vendor actions or native ARM64 behavior.",
+      "result": "passed: 7 passed",
+      "evidence": "Downloaded RC2. Ubuntu 24.04 clean-machine case passed in 3.70s. All six component cache and runtime image cases passed in 102.87s with the AMD64 base from the RC2 catalog. The launcher delivery test covers pycharm and codium with devcapsule and devcapsule0."
+    }
+  ]
+}
