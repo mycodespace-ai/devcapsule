@@ -23,6 +23,13 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
 
+### December 23. Beginner experience
+
+The owner prioritized [`devcapsule --easy` for adult learners](coordination-backlog.md#beginner-mode-for-adult-learners)
+building websites with AI. This spans setup, everyday behavior and recovery.
+The classroom test is a proposal. No implementation or permission changes
+were made. Main is already included at `a18e2f2a` and the workflow is current.
+
 ### December 23. Release handoff
 
 The [0.3.1 branch notice](https://github.com/mycodespace-ai/devcapsule/commit/cee90c7fa0a1207362ecc29638d77ddbc66e6e1c)
@@ -435,9 +442,10 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Resolve the pending Java 17 provider request with the owner. Then review
-the remaining intake and compare the shipped trial workflow with the
-November upgrade acceptance criteria before setting the next feature scope.
+Capture where the class got stuck and the owner's second priority. Use the
+lesson to specify what `devcapsule --easy` does on first launch, on return
+and after a failed update. Keep the Java 17 request, remaining intake and
+upgrade acceptance review on the planning queue.
 
 ## Validation And Checkout State
 
@@ -551,6 +559,9 @@ The owner's saved edits remain outside project-management commits:
   and its gitlink is excluded from this checkpoint.
 
 ## Open Threads
+
+- The second feature, classroom failure details, defaults, warnings and
+  release scope for beginner mode remain open.
 
 - The owner retains production website promotion. The Java 17 order
   still needs disposition after the catalog stop. Eclipse and the base JDK

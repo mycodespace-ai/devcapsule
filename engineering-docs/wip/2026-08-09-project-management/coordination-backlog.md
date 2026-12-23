@@ -7,6 +7,44 @@ its own release commitment. Older undecided entries gain no V1 commitment
 merely by appearing here. An assigned item is carried by its owning workstream;
 this list retains only the coordination obligation.
 
+## Beginner mode for adult learners
+
+On December 23 the owner made `devcapsule --easy` a planning priority.
+Adult learners building websites with AI struggled with the current
+experience. The owner wants beginner-friendly defaults for both options
+and behavior, including a clear warning where convenience reduces
+protection. Continue simplifying the regular CLI in parallel.
+
+The [static website profile](../../requirements/product/r-profile-001-project-initialization-profiles.md)
+prepares a project. Its job ends at initialization. A learner still needs
+to open the site, see an AI edit in the browser and come back tomorrow.
+The [checkout trial rules](../../decisions/product/d-0020-checkout-upgrade-trials.md)
+also expect a developer to decide when to keep a tool update.
+
+### Proposed classroom test
+
+Give a learner a machine with DevCapsule installed and a working AI account.
+Ask them to make a site, change the heading with AI, preview it, close the
+session and reopen their own work the next day. Try a failed tool update
+between sessions. Observe where they need the instructor, another command
+or an explanation of Git, flags or trial versions. The target is to finish
+with `devcapsule --easy` as the only DevCapsule command they need to know.
+
+### Questions for design
+
+- Walk through an actual stalled lesson before choosing which defaults to
+  change. Include first launch, sign-in, preview, reopening and recovery.
+- Decide how to identify a new or existing site and remember the learner's
+  choice without changing how collaborators launch the same project.
+- Decide how to keep working tool updates and recover a previous setup
+  without making the learner manage a trial. Keep site edits separate from
+  tool recovery.
+- For each wider permission, name the concrete convenience and what becomes
+  accessible. Show the warning before granting access and explain how to
+  return to normal settings. No specific permission change has been approved.
+
+Implementation ownership and release timing remain open.
+
 ## December 21 release decision
 
 [D-0019](../../decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md) replaces the planned 0.3.1 final with 0.4.0.
