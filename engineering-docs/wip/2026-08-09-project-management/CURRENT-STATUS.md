@@ -29,8 +29,9 @@ The owner prioritized [`devcapsule --easy` for adult learners](coordination-back
 building websites with AI. This spans setup, everyday behavior and recovery.
 The [course notes](easy-mode-course-notes.md) now cover Gemini, GitHub,
 a guided console home page and a possible project planning view.
-The owner requires the Antigravity provider check whenever the key is
-supplied in either mode. Automatic host key pickup is specific to Easy mode.
+Both modes must check the Antigravity provider with a key and remove
+the Gemini setting without one to allow SSO. Only Easy mode automatically
+picks up a host key.
 The classroom test is a proposal. No implementation or permission changes
 were made. Main is already included at `a18e2f2a` and the workflow is current.
 

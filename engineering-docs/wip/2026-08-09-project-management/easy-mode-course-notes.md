@@ -23,11 +23,19 @@ property `"modelProvider": "gemini"` to the existing settings object.
 
 **Owner direction for both modes**
 
-When Antigravity CLI will receive a nonempty `GEMINI_API_KEY`, automatically
-check its effective settings before use. Verify that `modelProvider` is
-exactly `"gemini"`. Check even when the file already exists and whether
-the key came through an agent binding or `env set`. Seeing a key in the
-host shell alone does not grant advanced mode permission to pass it on.
+Before each launch, check the key Antigravity CLI will actually receive.
+Apply the same rule to fresh and existing profiles, including keys
+supplied through an agent binding or `env set`.
+
+| `GEMINI_API_KEY` for this launch | What DevCapsule should do |
+| --- | --- |
+| Present and nonempty | Check that the top-level `modelProvider` is exactly `"gemini"`. |
+| Missing or empty, with `"modelProvider": "gemini"` | Automatically remove that property so the CLI can return to single sign-on (SSO). |
+| Missing or empty, with another provider or none | Leave the file alone. |
+
+Remove the Gemini setting even if it was added manually during a previous
+lesson. Preserve other settings and existing sign-in state. Seeing a key in
+the host shell alone does not authorize advanced mode to share it.
 
 **Proposed behavior**
 
@@ -36,8 +44,8 @@ host shell alone does not grant advanced mode permission to pass it on.
   key on each launch. Never write the key into the settings file.
 - **Advanced mode** keeps explicit key sharing. If the provider is missing,
   report the file and offer to set `"modelProvider": "gemini"`.
-- **Both modes** leave a correct file alone. If another provider is
-  selected, explain the mismatch and offer a switch. Preserve unrelated
+- **Both modes** leave a correct file alone. If a key is supplied and
+  another provider is selected, offer a switch. Preserve unrelated
   settings and explicit denials. Leave malformed, linked and externally
   managed files untouched and explain what needs attention without
   printing their contents.
@@ -56,9 +64,15 @@ host shell alone does not grant advanced mode permission to pass it on.
 - In advanced mode, supply the key explicitly. Try a missing provider,
   a different provider and the correct provider. Check the guidance and
   verify that existing choices survive a restart.
-- With the key missing, explain how to connect Gemini in ordinary language.
-- Reopen the project after removing the host key. Check that DevCapsule
-  has kept no copy in the project, settings or logs.
+- In each mode, reuse one profile across three launches. Start with a
+  working key, remove it and relaunch, then restore it and relaunch again.
+  On the middle launch verify that the Gemini property is gone and the CLI
+  can use SSO or offer sign-in. On the last launch verify the provider
+  check runs again. Keep the key out of the project, settings and logs.
+- Repeat with a saved `GEMINI_API_KEY --from-host` binding. Today a
+  [missing host variable](../../../docs/configuration/project-versus-personal.md)
+  can block launch. The optional Gemini key should allow SSO in this case
+  without relaxing checks on unrelated required variables.
 
 **Why check both?** The [Antigravity component](../../../devcapsule-src/devcapsule/components/antigravity_cli.py)
 declares the key and seeds tool permissions. Its defaults omit `modelProvider`.
