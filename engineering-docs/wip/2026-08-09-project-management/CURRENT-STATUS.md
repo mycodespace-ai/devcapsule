@@ -4,9 +4,9 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: paused 2026-12-21 at owner direction to switch to component-catalog for 0.4.0.
+State: active 2026-12-23. The owner selected project-management for planning after 0.4.0.
 
-Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@5787d0e0395f
+Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Branch association: `ws-project-management/coordination`
 
@@ -22,6 +22,42 @@ Own project-wide priorities, sequencing, dependencies and lifecycle decisions.
 This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
+
+### December 23. Release handoff
+
+The [0.3.1 branch notice](https://github.com/mycodespace-ai/devcapsule/commit/cee90c7fa0a1207362ecc29638d77ddbc66e6e1c)
+closes that cycle at RC9. The team shipped [0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+from `release-0.4.0` at `8dc7adec` on December 22. We retained the earlier
+tags and evidence. Topic 11 leaves closure before a final tag unspecified.
+The owner requested the notice on the retained branch. We kept that
+snapshot separate from live maintenance records and sent the general
+question to workflow-improvements at `2d9169a826d3`.
+
+The seven December 21–22 reports received at `2fbfe0e1` confirm the following work and routing.
+
+- [Base image ownership](../../../WORKFLOW-LOCAL.md#base-images) supersedes
+  the base assignment in the December 21 order. Component-catalog owns the
+  recipes, native builds, checks, approved publication and digest pins.
+  The release driver keeps downloaded-candidate acceptance. PR #124 was
+  the tool update. Use the local workflow for the amended rule.
+- The [compatible launcher](https://github.com/mycodespace-ai/devcapsule/pull/128)
+  shipped before the [project lock](https://github.com/mycodespace-ai/devcapsule/pull/127)
+  merged at `e62acb4c`. Maintenance checked both locks on Linux AMD64 with
+  RC0 and the final download. [RC2 acceptance](../../releases/v0.4.0/README.md#rc2-accepted-on-2026-12-22)
+  and the final catalog comparison complete the release handoff. Component-catalog
+  retains the [later digest and recovery check](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md). These launches do not establish
+  migration of an existing IDE profile.
+- Count personal base and IDE upgrades and the [single checkout trial](../../decisions/product/d-0020-checkout-upgrade-trials.md) with
+  commit and discard toward [R-UPGRADE-001](../../requirements/product/r-upgrade-001-component-version-sets.md).
+  Component-upgrades retains the remaining channel work and acceptance
+  evidence for the first feature release after 0.4.0, currently targeted
+  at 0.5.0. Reserve 0.4.1 for corrections under the [release decision](../../decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md).
+- Website promotion remains with the owner. On December 23 the
+  [test site](https://test-devcapsule.mycodespace.ai/build-info.json)
+  reported 0.4.0 at `5ca5e769`. [Production](https://devcapsule.mycodespace.ai/build-info.json)
+  reported 0.3.0 at `5e8dcc15`. Maintenance retains the publication handoff.
+
+### December 21. Catalog selection before the cut
 
 The owner selected all 13 catalog updates for testing and refresh of outdated
 bases on December 21 at 01:12 UTC. The owner then directed the switch to
@@ -399,10 +435,20 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Check the recipients' acknowledgments and platform evidence before the cut.
-Resolve the pending Java 17 disposition separately.
+Resolve the pending Java 17 provider request with the owner. Then review
+the remaining intake and compare the shipped trial workflow with the
+November upgrade acceptance criteria before setting the next feature scope.
 
 ## Validation And Checkout State
+
+Merged main `a18e2f2a` in `9c9841bd` on resumption because both workflow files changed.
+Kept our row, main's other rows and both sets of index links. The release
+scope and launcher compatibility decisions share the number D-0019.
+Use their titles and paths to distinguish them. Checked links, whitespace,
+the intake log and product tree equality with main under the owner's
+planning exception. No open bug on main names project-management as owner.
+
+### Earlier planning checks
 
 Verified all four original requests and six deliveries against their Git
 objects. Reviewed both conflict resolutions and checked the changed records
@@ -506,15 +552,15 @@ The owner's saved edits remain outside project-management commits:
 
 ## Open Threads
 
-- The owner retains the cut and publication decisions. The Java 17 order
+- The owner retains production website promotion. The Java 17 order
   still needs disposition after the catalog stop. Eclipse and the base JDK
-  are separate. No new Java provider enters the frozen scope by implication.
+  are separate. No new Java provider was selected.
 - Pending intake also covers branch coordination and recovery of work,
   locked artifacts, local Nox optimization and merging project recommendations
   with local choices. No HTML preview or trial restart design was selected.
 - **Dispatched 2026-11-25 (`0.3.1`):** `component-catalog` tasks for `gh`, `gcloud`, and the all-component version-upgrades sweep (`4b79f034b446`, `f8937ecd8833`, `3967e9e0264c`), plus `maintenance`-owned bug `engineering-docs/bugs/devcapsule/2026-11-25-launcher-lacks-base-image-compatibility-contract-and-enforcement.md` (`68f79193`, heads-up `2f32027378be`).
 - **Integration pending:** `ws-project-management/coordination` holds the new bug record (`68f79193`) and intake #1 disposition (`f0ca35ac`) to integrate into `main` on next `project-management` PR.
-- D-0019 amends the upgrade timing. Reconcile other successor assignments at scoping.
+- The 0.4.0 release decision amends upgrade timing. Reconcile other successor assignments at scoping.
 - Future registrations, timing design and adopter planning wait for their recorded triggers; detailed designs remain where the owner reserved them.
 - The sample release-check work is assigned, not implemented; its initial list, pass criteria and first enforcing release remain to be designed.
 - Deliberately not preserved in Git: questionnaire/answer JSON, tokened URLs or a transcript. The decisions are retained in the normal backlog and logs.

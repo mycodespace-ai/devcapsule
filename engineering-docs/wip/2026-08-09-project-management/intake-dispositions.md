@@ -80,3 +80,10 @@ workstream's handoff. See *The Disposition Log* in `WORKFLOW.md`.
 | `2026-11-24-maintenance-optimize-no-change-builds.md` | 2026-12-13 | acknowledged | Skip unaffected local build steps. Scheduled for the first release after 0.3.1 and delivered to `maintenance` with `workflow-improvements` at `0c87cb61fd9d`. |
 | `2026-12-07-maintenance-files-page-renders-html.md` | 2026-12-13 | acknowledged | Render HTML in the Files page. Scheduled for the first release after 0.3.1 and delivered to `capsule-webconsole` at `77c0fcd1e820`. |
 | `2026-12-13-maintenance-agent-configuration-trial.md` | 2026-12-13 | acknowledged | Try an agent-proposed configuration after restart. Scheduled for the first release after 0.3.1 and delivered to `component-upgrades` with `contained-display` at `02ffde67faed`. |
+| `2026-12-21-component-catalog-040-launcher-before-dogfood.md` | 2026-12-23 | acknowledged | The launcher shipped in 0.4.0 before component-catalog delivered the shared lock in #127. |
+| `2026-12-21-component-catalog-040-release-acceptance.md` | 2026-12-23 | acknowledged | Maintenance recorded acceptance. Component-catalog retains the later digest and recovery check. |
+| `2026-12-21-component-catalog-040-upgrade-scope.md` | 2026-12-23 | acknowledged | Count the shipped trial workflow toward R-UPGRADE-001. Component-upgrades retains the remaining work for the next feature release. |
+| `2026-12-21-component-catalog-base-image-ownership.md` | 2026-12-23 | acknowledged | Component-catalog owns base delivery under the amended local workflow. Maintenance retained release acceptance. |
+| `2026-12-21-component-catalog-base-rule-location.md` | 2026-12-23 | acknowledged | Use Base Images in WORKFLOW-LOCAL.md for the assignment. PR #124 delivered the tools. |
+| `2026-12-21-maintenance-040-rc0-dogfood.md` | 2026-12-23 | acknowledged | Maintenance checked both project locks on RC0. Stable delivery supersedes the prerelease checkpoint. |
+| `2026-12-22-maintenance-040-delivery.md` | 2026-12-23 | acknowledged | Record final delivery and the merged lock. Maintenance retains the website handoff pending owner promotion. |
