@@ -195,6 +195,50 @@ existing planning records so the learner and their AI share one plan?
 
 ---
 
+## 6. Help me fix a blocked launch
+
+**Course idea** · When a configuration problem prevents startup, explain
+what went wrong and give the learner a way to fix it from the web console.
+Keep the launcher alive while the learner uses the editor.
+
+**Proposed terminal message** · Example for a missing GitHub SSH key
+
+```text
+Your workspace couldn't start. The GitHub key you chose is missing.
+
+Open <configuration editor URL> to fix this and try again.
+Press Ctrl+C to quit.
+```
+
+Open the editor at the setting that failed. In this example, offer
+**Continue without GitHub** and explain that local work can continue.
+Keep host confirmation for a new grant. **Save and retry** should
+recheck the configuration and start the original project if it passes.
+If another setting blocks launch, keep the page open and show that issue.
+Ctrl+C should stop the repair session and invalidate its link.
+
+**When can we offer the link?** The [launcher](../../../devcapsule-src/devcapsule/commands/project.py)
+can reject settings before Docker starts. The [web console](../../../docs/sessions/web-console.md#changing-configuration-for-the-next-launch)
+normally runs inside the capsule. Its editor sends requests to the launcher
+for the next launch. A printed URL alone does not mean the editor is ready.
+
+- Offer the prompt only when a working editor can address the failure.
+  Verify the page and its connection to the launcher before showing the link.
+- Explore starting just the console in a temporary container when Docker
+  works but the project cannot start. Leave the project, IDE and agents
+  stopped until the original checks pass.
+- If Docker is down, the editor cannot start or the setting cannot be
+  changed there, give a concrete next step in the terminal and exit with
+  the failure. For example, “Start Docker, then run `devcapsule --easy` again.”
+- Keep unattended launches noninteractive. Preserve their failure status.
+
+**Try it in class** · Remove a configured GitHub key from a test setup.
+Check that a learner can reach the project through **Save and retry**.
+Repeat with Ctrl+C, then with Docker unavailable. Check that no dead link
+is offered and no repair container is left running.
+
+---
+
 ## Next classroom example
 
 - What was the learner trying to do?

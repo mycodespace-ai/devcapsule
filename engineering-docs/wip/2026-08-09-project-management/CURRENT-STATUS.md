@@ -447,11 +447,10 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Continue the course notes with the guided console and contextual CLI
-conversation. Explore the planning view separately. Confirm the second
-feature priority. Use the lesson
-to specify what `devcapsule --easy` does on first launch, on return
-and after a failed update. Keep the Java 17 request, remaining intake and
+Continue collecting classroom examples. Review which launch failures
+the console can help fix and how to reach the editor before the project
+starts. Explore the planning view separately. Confirm the second feature
+priority. Specify the first launch, return and failed update journeys. Keep the Java 17 request, remaining intake and
 upgrade acceptance review on the planning queue.
 
 ## Validation And Checkout State

@@ -35,6 +35,10 @@ timely suggestions and a way to talk to the CLI about the active project.
 The course notes illustrate that interaction and a possible project
 planning view. The planning view remains exploratory.
 
+For a blocked launch, offer the learner a working configuration editor
+link and keep the launcher available until retry or Ctrl+C. The course
+notes cover failures before the normal console starts.
+
 ### Proposed classroom test
 
 Give a learner a machine with DevCapsule installed and a working AI account.
