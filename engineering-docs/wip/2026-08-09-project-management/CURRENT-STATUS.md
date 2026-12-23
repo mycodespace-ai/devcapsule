@@ -442,8 +442,9 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Capture where the class got stuck and the owner's second priority. Use the
-lesson to specify what `devcapsule --easy` does on first launch, on return
+Continue the course notes on Gemini setup, GitHub SSH defaults and a
+possible `gh` proxy. Confirm the second feature priority. Use the lesson
+to specify what `devcapsule --easy` does on first launch, on return
 and after a failed update. Keep the Java 17 request, remaining intake and
 upgrade acceptance review on the planning queue.
 
@@ -560,7 +561,7 @@ The owner's saved edits remain outside project-management commits:
 
 ## Open Threads
 
-- The second feature, classroom failure details, defaults, warnings and
+- The second feature, additional classroom examples, defaults, warnings and
   release scope for beginner mode remain open.
 
 - The owner retains production website promotion. The Java 17 order
@@ -577,6 +578,9 @@ The owner's saved edits remain outside project-management commits:
 - Deliberately not preserved in Git: questionnaire/answer JSON, tokened URLs or a transcript. The decisions are retained in the normal backlog and logs.
 
 ## Workstream Document Index
+
+- [Easy mode course notes](easy-mode-course-notes.md) collects classroom
+  examples, proposed defaults and experiments. Open it for each new idea.
 
 - [0.4.0 catalog and base work order](../../work-orders/2026-12-21-040-catalog-and-base-refresh.md): approved scope and verification.
 

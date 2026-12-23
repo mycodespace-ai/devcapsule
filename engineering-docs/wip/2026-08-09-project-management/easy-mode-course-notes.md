@@ -1,0 +1,99 @@
+# DevCapsule Easy mode — ideas from the course
+
+Adult learners are building websites with AI. What did the instructor have
+to do for them that `devcapsule --easy` could handle next time?
+
+These are classroom observations and proposed changes. Add each new
+example below, starting with what the learner wanted to do.
+
+## 1. Use the Gemini key already on the computer
+
+**What happened in class** · December 23, 2026, reported by the instructor
+
+The learner wanted to use Gemini. The instructor already had an API key
+on the workstation, but still had to teach DevCapsule where to find it.
+
+```sh
+devcapsule project config env set GEMINI_API_KEY --from-host
+```
+
+A first-time programmer would have to know what a host environment
+variable is and remember this command before asking Gemini for help.
+
+**Proposed Easy mode behavior**
+
+When the learner uses Gemini and the launching shell already exports
+`GEMINI_API_KEY`, pick it up automatically for that session. Read the
+current value each time. Respect an explicit choice to use a different
+key or disable sharing. Leave ordinary launches unchanged.
+
+**What the learner should see before sharing**
+
+> Gemini can use the key on this computer. Other programs in this
+> workspace can read it too. Using the key may incur charges on its
+> owner's account.
+
+**Try it in the next class**
+
+- With the key present, start Easy mode and ask Gemini to change a heading.
+  The instructor should never have to type a configuration command.
+- With the key missing, explain how to connect Gemini in ordinary language.
+- Reopen the project after removing the host key. Check that DevCapsule
+  has kept no copy in the project, settings or logs.
+
+**Design question.** The current [Gemini connection](../../../docs/working-with-ai/sign-in-and-defaults.md#binding-api-keys-explicitly)
+is an optional input to Antigravity CLI. Environment delivery makes the
+key visible to other capsule processes and through Docker inspection.
+How can the learner see and decline that access before the first launch?
+A tool being available in the website starter alone should not expose a key.
+
+---
+
+## 2. Make GitHub work when the learner opens a course repository
+
+**Course idea** · Use the [GitHub SSH proxy](../../../docs/everyday-development/git.md)
+by default in Easy mode when it fits the project. A learner who can
+already use GitHub from the workstation should be able to pull the next
+lesson inside the capsule without learning about SSH forwarding.
+
+**Proposed trigger** · The project has a GitHub SSH remote, the host
+supports the proxy and the launcher can identify the intended key.
+Respect an explicit denial. If the identity is ambiguous, help the learner
+choose an account or continue locally. A local site should open even if
+GitHub is unavailable.
+
+**What the learner should see before sharing**
+
+> Programs in this workspace can use your GitHub key to download or push
+> changes wherever that key has access. That can include other projects.
+> Your private key stays on this computer.
+
+**Try it in class** · Pull the lesson with a single working host identity.
+Then open a local-only site, and a project where the learner denied
+access. Neither should enable the proxy. The current proxy supports
+Linux and WSL with native Docker. Decide whether the default should be
+limited to the course repository before rollout.
+
+## 3. Can the GitHub CLI reuse the workstation login?
+
+**Experiment to consider** · A learner is signed in to GitHub CLI (`gh`)
+on the workstation. Can they ask the AI to show the course repository's
+open issues without signing in again inside the capsule?
+
+The SSH proxy handles Git transfers. The [GitHub CLI](../../../docs/configuration/capabilities.md)
+uses separate authentication. Today a learner can sign in inside the
+capsule or explicitly supply `GH_TOKEN`.
+
+**First experiment** · Try a read-only issue listing against a designated
+course repository using the host login. Keep the token and host credential
+files outside the capsule. Check what happens when the host is signed out,
+several accounts exist, or the request targets a different repository.
+A successful read would leave write access and wider permissions undecided.
+
+---
+
+## Next classroom example
+
+- What was the learner trying to do?
+- Where did they get stuck, and what did the instructor have to do?
+- What should `devcapsule --easy` do instead?

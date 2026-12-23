@@ -21,6 +21,10 @@ to open the site, see an AI edit in the browser and come back tomorrow.
 The [checkout trial rules](../../decisions/product/d-0020-checkout-upgrade-trials.md)
 also expect a developer to decide when to keep a tool update.
 
+Collect instructor examples in [Easy mode course notes](easy-mode-course-notes.md).
+Start with the existing Gemini key, automatic GitHub SSH access where
+applicable and the proposed GitHub CLI authentication experiment.
+
 ### Proposed classroom test
 
 Give a learner a machine with DevCapsule installed and a working AI account.
