@@ -1,7 +1,16 @@
-# DevCapsule 0.3.1 — Release Work
+# DevCapsule 0.3.1 — Closed
 
-Updated 2026-12-17. RC10 preflight passed. The owner must merge the release into main before tagging. [RC9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9) remains the published candidate.
-Driver: **maintenance**. Product owner: Costin Cozianu.
+> [!IMPORTANT]
+> **End of life — `release-0.3.1` is closed.** [RC9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9)
+> was the last 0.3.1 candidate. We moved the planned changes to
+> [`release-0.4.0`](https://github.com/mycodespace-ai/devcapsule/tree/release-0.4.0) and shipped
+> [DevCapsule 0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0) on December 22, 2026.
+> There will be no RC10 or final 0.3.1 release.
+
+The [release decision](https://github.com/mycodespace-ai/devcapsule/blob/e818818d483f79b27864142a55426b6aee01d2ed/engineering-docs/decisions/product/d-0019-release-0-4-0-and-upgrade-scope.md)
+ended the candidate cycle on December 21. We retain this branch, its tags
+and the checks below for historical reference. Earlier plans to publish
+from this branch are superseded.
 
 [Changelog since 0.3.0](changelog.md) ·
 [Bug table](bugs.md) ·
@@ -9,14 +18,10 @@ Driver: **maintenance**. Product owner: Costin Cozianu.
 [Runbook](../../implementation-notes/devcapsule/2026-09-01-release-and-validation-process.md) ·
 [0.3.0 release work](../v0.3.0/README.md)
 
-Update this file as decisions and evidence arrive. Chat highlights changes
-and questions; the bug records remain authoritative for individual status,
-ownership and technical evidence; the maintenance status file links here
-for resumption.
-
 ## RC10 preflight — 2026-12-17
 
-The intended tag `v0.3.1-rc10` belongs on `c73bc3bdc39d29e37b0077dbdf0b920d1caec6de`,
+The proposed RC10 passed preflight but was never tagged. We tested
+`c73bc3bdc39d29e37b0077dbdf0b920d1caec6de`,
 the merge of [#119](https://github.com/mycodespace-ai/devcapsule/pull/119).
 [#118](https://github.com/mycodespace-ai/devcapsule/pull/118) refreshed
 this repository's setup and offered GitHub CLI. The owner tried the agent
@@ -26,11 +31,8 @@ the developer's personal PyCharm 2026.2.4 selection.
 - Clean source, `nox -s tests` — 4194 passed, 783 deselected, 1 xfailed, 1 xpassed in 115.54s.
 - Clean source, `nox -s integration` — 749 passed, 10 skipped in 257.59s.
   See the [Docker record](test-runs.json) and the [merged checkout check](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md).
-- Propagate the release tip including this evidence through
-  `4PR-14-release-0.3.1`. Verify both commits on main before tagging
-  the tested source. Keep main's development version at `0.3.2.dev0`.
 
-## Remaining before final 0.3.1 — 2026-12-17
+## Outstanding work at the end of the cycle — 2026-12-17
 
 This list updates the December 5 table. The Graphviz row is
 done: PR #56 merged into the release and has shipped since `v0.3.1-rc4`.

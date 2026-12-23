@@ -4,7 +4,7 @@ Mnemonic: `maintenance`
 
 Start date: 2026-09-18
 
-State: active 2026-12-17 on `release-0.3.1`. RC10 preflight passed at `c73bc3bd`. Awaiting owner merge of `4PR-14-release-0.3.1` into main before tagging.
+State: the [0.3.1 cycle](../../releases/v0.3.1/README.md) closed at RC9. This branch is retained for reference.
 
 Definition read: WORKFLOW.md@196d3760f99e, WORKFLOW-LOCAL.md@5787d0e0395f
 
@@ -19,6 +19,14 @@ Branch association: `release-0.3.1` from main 31e8fec7, the workstream's selecti
 Requirements: `R-PRODUCT-006`, `R-COMPAT-001`, `R-PRODUCT-002`, `R-CONSOLE-001`
 
 
+## End of life — 2026-12-23
+
+The owner requested a closing notice on the retained branch. The workflow
+does not specify how to mark a cycle that ended before a final tag.
+This documentation update records the transition without changing release
+inputs or tags. The team shipped [0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0)
+from `release-0.4.0` on December 22. Earlier plans below are historical.
+
 ## RC10 preflight — 2026-12-17
 
 The owner returned this checkout to maintenance after merging #118 and
@@ -28,7 +36,7 @@ checkout, local unit and Docker integration runs on
 `c73bc3bdc39d29e37b0077dbdf0b920d1caec6de`. The [project setup bug](../../bugs/devcapsule/2026-11-13-repository-project-configuration-predates-0.3.md)
 records the clean launches. No new mail. Under topic 11.2, keep the
 release source separate from main. The workflow difference is the version
-stamp. Propagate the release with its evidence through the disposable copy.
+stamp. The proposed RC10 was never published.
 
 ## Repository setup with RC9 — 2026-12-16
 
@@ -5684,13 +5692,9 @@ launch was taken into intake and committed. No source was changed.
 
 ## Planned Next Step
 
-After the owner merges `4PR-14-release-0.3.1`, fetch main and verify both
-`c73bc3bd` and the evidence commit are ancestors. Confirm the hosted checks
-and main's development version. Tag `v0.3.1-rc10` on `c73bc3bd`, monitor
-publication, verify the downloaded executable and repeat the clean checkout
-check. Keep final acceptance separate.
+No further releases from `release-0.3.1`. Use `main` for development.
 
-Continue [0.3.1 acceptance](../../releases/v0.3.1/README.md) on the downloaded candidate. Verify cold Eclipse acquisition and nested-user behavior in a fresh rootless session. Earlier plans below are historical.
+### Historical plans
 
 Owner review and merge of revised, Claude-reviewed Graphviz PR56 into the
 release. Concurrent recursive-test fix PR57 is independently accepted and awaits
@@ -6549,12 +6553,7 @@ claimed. No final release or graphical/end-user acceptance is claimed yet.
 
 ## Open Threads
 
-December 17, RC10. Waiting for the owner's integration merge. The tag
-must point at the tested release source, one commit before the preflight
-record. The clean local launch did not exercise the published executable.
-Check the cold Eclipse download and rootless job and IDE with RC10.
-The earlier RC9 host validation plan is superseded. The owner's local
-IDE changes and untracked files are outside the clean release checkout.
+None for this release. The following entries are historical.
 
 December 16, project setup. The clean launch passed. Host validation remains
 open. GitHub CLI is offered by default. Its checkout-specific credentials

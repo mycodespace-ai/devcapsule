@@ -1,5 +1,14 @@
 # DevCapsule
 
+> [!IMPORTANT]
+> **End of life — `release-0.3.1` is closed.** [RC9](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.3.1-rc9)
+> was the last 0.3.1 candidate. We moved the planned changes to
+> [`release-0.4.0`](https://github.com/mycodespace-ai/devcapsule/tree/release-0.4.0) and shipped
+> DevCapsule 0.4.0 on December 22, 2026.
+> There will be no RC10 or final 0.3.1 release.
+> [Download 0.4.0](https://github.com/mycodespace-ai/devcapsule/releases/tag/v0.4.0) or use
+> [`main`](https://github.com/mycodespace-ai/devcapsule/tree/main) for development.
+
 [![Tests](https://github.com/mycodespace-ai/devcapsule/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/mycodespace-ai/devcapsule/actions/workflows/tests.yml)
 [![Coverage](https://raw.githubusercontent.com/mycodespace-ai/devcapsule/badges/coverage.svg)](https://github.com/mycodespace-ai/devcapsule/actions/workflows/tests.yml)
 
