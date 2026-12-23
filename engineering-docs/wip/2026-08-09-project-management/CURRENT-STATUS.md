@@ -27,6 +27,8 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 The owner prioritized [`devcapsule --easy` for adult learners](coordination-backlog.md#beginner-mode-for-adult-learners)
 building websites with AI. This spans setup, everyday behavior and recovery.
+The [course notes](easy-mode-course-notes.md) now cover Gemini, GitHub,
+a guided console home page and a possible project planning view.
 The classroom test is a proposal. No implementation or permission changes
 were made. Main is already included at `a18e2f2a` and the workflow is current.
 
@@ -442,8 +444,9 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Continue the course notes on Gemini setup, GitHub SSH defaults and a
-possible `gh` proxy. Confirm the second feature priority. Use the lesson
+Continue the course notes with the guided console and contextual CLI
+conversation. Explore the planning view separately. Confirm the second
+feature priority. Use the lesson
 to specify what `devcapsule --easy` does on first launch, on return
 and after a failed update. Keep the Java 17 request, remaining intake and
 upgrade acceptance review on the planning queue.

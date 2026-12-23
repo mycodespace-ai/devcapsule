@@ -92,6 +92,71 @@ A successful read would leave write access and wider permissions undecided.
 
 ---
 
+## 4. Show me what I can do in this capsule
+
+**Course idea** · Give `devcapsule --easy` a home page in the
+[web console](../../../docs/sessions/web-console.md). Remind learners what
+they can do next and let them talk to the CLI about their own project
+without knowing a command name.
+
+**Proposed first screen** · A learner returns to a website project.
+
+> **My bakery website** · Running
+>
+> **Continue working on your contact page**
+>
+> [Preview my site]  [Open the editor]
+>
+> **Something else to try** · Check how the page looks on a phone.
+> [Show me how]  [Dismiss]
+>
+> **Ask DevCapsule** · What would you like to do?
+
+Use the current project, running tools and pending changes to choose useful
+suggestions. Show a task only when there is a real one to resume. On a
+first visit, offer a first edit. Retire completed reminders and remember
+dismissals. Keep the existing console pages available for details.
+
+**A conversation with the CLI** · Suppose the launcher has recorded a
+Gemini connection for the next launch.
+
+> **Learner** · Why can't I use Gemini yet?
+>
+> **DevCapsule** · You connected Gemini after this workspace started.
+> The change takes effect when you restart. Save your work first.
+>
+> [Review the change]  [Show me how to restart]
+
+A follow-up like “Will I lose my page?” should refer to that restart.
+Use the CLI to check this checkout's actual state. Show the proposed
+action, its effect and when it takes effect. Report the result after the
+learner acts. Keep host confirmation for wider access. Never put key
+values into the conversation.
+
+**Try it in class** · Ask the learner to find the preview and diagnose a
+pending change without opening a terminal. Repeat in a second project
+without that change. The answer should change with the evidence.
+
+## 5. Could the same screen help me plan my project?
+
+**Idea to explore** · Let the learner describe a goal in their own words.
+Show a small, editable plan alongside the conversation. For example, a
+learner says “I want customers to find my bakery and contact me.”
+
+| Done | Working on now | Next |
+| --- | --- | --- |
+| Add opening hours | Add a contact page | Check the page on a phone |
+
+Select **Add a contact page** and ask “What do I need for this?” The
+conversation should know which task and project the learner means.
+After a preview, the learner can mark the task done or add a follow-up.
+On the next visit, offer to continue where they left off.
+
+**Open question** · How should the view read and update the project's
+existing planning records so the learner and their AI share one plan?
+
+---
+
 ## Next classroom example
 
 - What was the learner trying to do?
