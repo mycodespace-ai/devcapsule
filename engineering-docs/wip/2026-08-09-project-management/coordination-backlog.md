@@ -7,6 +7,15 @@ its own release commitment. Older undecided entries gain no V1 commitment
 merely by appearing here. An assigned item is carried by its owning workstream;
 this list retains only the coordination obligation.
 
+## Adoption before further features
+
+On December 25 the owner prioritized helping newcomers try the released
+product from the public website. Resume the existing UD-001 design with
+user-docs. Coordinate the entry point with website. See the [0.4.0
+walkthrough review](2026-12-25-note-first-agent-session.md) for evidence, an example
+to discuss with the owner and what to measure. This work can proceed
+without Easy mode, a new launcher release or a recruitment campaign.
+
 ## Beginner mode for adult learners
 
 On December 23 the owner made `devcapsule --easy` a planning priority.
