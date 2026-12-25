@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-23. The owner selected project-management for planning after 0.4.0.
+State: active 2026-12-25. The owner prioritized adoption of the released product before additional features.
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -22,6 +22,17 @@ Own project-wide priorities, sequencing, dependencies and lifecycle decisions.
 This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
+
+### December 25. First visit from the public website
+
+Prioritize a useful first session on 0.4.0 before new features. Production
+now serves 0.4.0. The main walkthrough leaves the visitor without an agent.
+The [first-visit review](2026-12-25-note-first-agent-session.md) records the live
+path, a reproduced command lookup failure and a proposed exercise for
+the existing user-docs task UD-001. Main remains at `a18e2f2a` with no
+workflow changes. The planning check covered public pages, isolated
+launcher prompts, record links and whitespace. No website deployment,
+Docker session or authenticated agent run.
 
 ### December 23. Beginner experience
 
@@ -447,11 +458,11 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Continue collecting classroom examples. Review which launch failures
-the console can help fix and how to reach the editor before the project
-starts. Explore the planning view separately. Confirm the second feature
-priority. Specify the first launch, return and failed update journeys. Keep the Java 17 request, remaining intake and
-upgrade acceptance review on the planning queue.
+Review the UD-001 exercise and agent choice with the owner, then take
+the first-session guide to user-docs and coordinate the homepage entry
+with website. Observe the full path with a newcomer before making a time
+claim. Retain Easy mode, Java 17, intake and upgrade acceptance for later
+planning. Existing release commitments stand.
 
 ## Validation And Checkout State
 
@@ -569,7 +580,9 @@ The owner's saved edits remain outside project-management commits:
 - The second feature, additional classroom examples, defaults, warnings and
   release scope for beginner mode remain open.
 
-- The owner retains production website promotion. The Java 17 order
+- The first-session pairing and exercise need owner review. The separate
+  supported pilot and article retain their prior scope.
+- Production now reports 0.4.0. The Java 17 order
   still needs disposition after the catalog stop. Eclipse and the base JDK
   are separate. No new Java provider was selected.
 - Pending intake also covers branch coordination and recovery of work,
@@ -583,6 +596,9 @@ The owner's saved edits remain outside project-management commits:
 - Deliberately not preserved in Git: questionnaire/answer JSON, tokened URLs or a transcript. The decisions are retained in the normal backlog and logs.
 
 ## Workstream Document Index
+
+- [First visit with a coding agent](2026-12-25-note-first-agent-session.md) records the
+  December 25 review and proposed UD-001 acceptance exercise.
 
 - [Easy mode course notes](easy-mode-course-notes.md) collects classroom
   examples, proposed defaults and experiments. Open it for each new idea.
