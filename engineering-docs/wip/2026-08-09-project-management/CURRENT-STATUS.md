@@ -28,9 +28,10 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 The owner adopted the [seven-phase plan](2026-12-26-design-website-first-impression.md)
 for the released product. The owner noted that visitors have different
 priorities. Phase 1 now proposes a common headline with visible routes to
-containment, debugging and website creation. Positioning remains open.
-The contract
-review covers per-scenario guides and release downloads. Main is current at
+containment, debugging and website creation. The owner suggested rolling
+benefits linked to a presentation. The plan illustrates a chaptered tour
+and flags stable links across recordings for contract review. Positioning,
+rotation and the first example remain open. Main is current at
 `a18e2f2a`. This planning checkpoint changes no site, guide or recording.
 
 The owner floated a reserved `improve-documentation` workstream.

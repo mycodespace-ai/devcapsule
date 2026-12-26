@@ -60,11 +60,48 @@ goals. The wording and layout remain proposals.
 | Give the agent a disposable project. See which files it can change. | Pause at a breakpoint in the code your agent just tested. | Ask for a change to the starter site and see it in your browser. |
 | **Explore the boundary** | **Step through the fix** | **Create a site** |
 
-Keep those choices visible. Selecting one should update the featured
-recording, the expected result and the link to the matching tutorial.
-Give each scenario its own URL so a visitor arriving from an article about
-lost files can start with the boundary example, while a teacher can link
-straight to the website starter. Keep a direct route to the other examples.
+### A rolling carousel with a way to go deeper
+
+The owner suggested rotating the advantages on the homepage. Keep the
+product promise and download action still. Rotate one benefit, a visual
+from a real scenario and a link to the corresponding chapter. For example:
+
+> **The agent says the test passes. See for yourself.**
+>
+> Open the changed function in your IDE. Stop at a breakpoint and
+> inspect the value that used to break the test.
+>
+> **Watch the fix in the debugger →**
+
+Keep the scenario names visible so visitors can jump straight to one.
+Provide pause, previous and next controls. Stop rotation on focus, hover
+or interaction and let the visitor restart it. Respect reduced motion.
+Keep video playback user-initiated. Without JavaScript, expose the same
+chapter links as a list.
+
+### One presentation with several starting points
+
+A click opens the relevant chapter of a shareable product tour. Someone
+following a link about a cleanup script can land on the boundary example.
+A teacher can send the class straight to the website starter. Both see
+the chapter list and can explore the full presentation in any order.
+
+For example, the debugger chapter could open on the breakpoint itself.
+
+1. **See the result.** Show the variable in the IDE and explain why it
+   matters. Let the visitor play the recorded sequence from test failure
+   to fix, inspection and successful rerun.
+2. **Understand the benefit.** Explain that the IDE and agent use the
+   same files, tools and runtime. Show the difference this made here.
+3. **Try this example.** Link the matching short guide and download.
+   State account requirements, platform limits and what the project shares.
+4. **Discover more.** Offer the next related chapter, such as what happens
+   when the workspace closes. Keep the full contents accessible.
+
+The longer tour can also cover returning to work, changing a tool and
+rolling back, collaborating on a shared setup and recording a test.
+Each chapter needs a concrete example. Keep the most compelling few in
+the rotation and make the rest available through the contents.
 
 The first two journeys could share a sample project. A visitor concerned
 about file access needs to see the boundary. A debugger user needs to see
@@ -114,7 +151,7 @@ make the outcome clear before playback. Let visitors choose a scenario,
 watch it with captions, open the matching guide or download the launcher.
 Show other supported tools without making the visitor configure them first.
 
-## What happens after the click
+## When a visitor chooses to try the example
 
 Carry one example through download, startup, agent sign-in, a useful result
 and reopening the project. Label host and IDE commands. State account needs
@@ -134,6 +171,10 @@ only the example they created.
 Ask a newcomer to start at the homepage. Can they explain why they would
 try DevCapsule, find the right download, choose a task and predict which
 files the agent can change? Then observe them completing it unaided.
+Check that a visitor can reach the same chapter from a direct link and
+from the carousel, pause the rotation, find a second benefit and start
+the matching guide without watching the entire presentation.
+
 Count time from landing on the homepage to a result the visitor can
 verify. Record their platform, starting prerequisites, download and
 sign-in time, points of confusion, assistance and success or failure.
@@ -159,6 +200,14 @@ selects one folder. The [builder](../../../website/scripts/content.mjs)
 features the first available presentation, overriding the README demo.
 The [homepage](../../../website/src/_includes/home.njk) links the rest.
 Changing the README poster alone will not change the featured recording.
+
+The [player](../../../website/src/assets/presentation.js) can open a numbered
+slide within a recording. The [walkthrough page](../../../website/src/_includes/presentation.njk)
+presents one recording. The proposed tour needs a way to bring several
+recordings together and give each benefit a stable address. Keep the
+visitor-facing link valid when slides are reordered. Check whether each
+chapter can point to an existing recording and guide while leaving
+`presentation.json` unchanged. Keep existing walkthrough URLs working.
 
 **Proposed compatibility check** · First try the existing contract with
 one and several recordings. The carousel layout belongs to website.
