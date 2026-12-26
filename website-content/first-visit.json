@@ -302,7 +302,7 @@
   ],
   "hero": {
     "promise": "Available in minutes. Batteries included.",
-    "intro": "Run your AI agent, IDE and tools together in Docker. Your project is writable. The rest of your home directory stays outside by default."
+    "intro": "Run your AI agents, IDE and tools in a capsule, with everything they need to get the job done. You decide what else they can access. Because even the smartest AI agent can make a very expensive mistake."
   },
   "release": "0.4.0",
   "install": {
