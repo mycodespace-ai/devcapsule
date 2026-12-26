@@ -54,6 +54,42 @@ try DevCapsule, find the right download, choose a task and predict which
 files the agent can change? Then observe them completing it unaided.
 Measure a cold first run separately from a restart before promising minutes.
 
+## Check the website contract before design sign-off
+
+The [producer record](../../specifications/product/content-website-contract.md)
+names the website's [contract](../../../website/CONTRACT.md) as authoritative.
+Reviewed the pinned website revision `eb253238`, also website main on
+December 26. The planning questions span three kinds of change.
+
+| Need | What version 1 provides | Work to plan |
+| --- | --- | --- |
+| A stronger promise | README hero text, benefit cards, social copy and links into documentation | Rewrite the message and review it against the default access boundary. |
+| A visible download | Current release metadata, download URL tokens in versioned guides and README links to current docs | Make verified installation obvious. Prefer a prominent link to the current install guide. Decide whether a direct binary action also needs platform, support status and checksum data. |
+| A scenario carousel | A list of selected presentations, each with a poster, video, captions and steps | Reuse the player and recordings. Keep the scenarios discoverable without waiting for rotation. |
+| A matching “Try it” guide for each recording | The homepage links the three fixed guide roles to the current docs. There is no per-recording guide mapping. | Agree who owns the order, visitor outcome, prerequisites and guide link. Check that the selected guide works for the advertised release. |
+
+The [website list](../../../website/scripts/presentations.mjs) currently
+selects one folder. The [builder](../../../website/scripts/content.mjs)
+features the first available presentation, overriding the README demo.
+The [homepage](../../../website/src/_includes/home.njk) links the rest.
+Changing the README poster alone will not change the featured recording.
+
+**Proposed compatibility check** · First try the existing contract with
+one and several recordings. The carousel layout belongs to website.
+If DevCapsule should curate the scenarios without a website code change,
+consider an optional ordered list pairing presentation folders with
+current guides, reusing titles and media from the recordings. Keep the
+fallback for older content with no list. Avoid silently linking a stable
+visitor to a development-only guide.
+
+Before adopting an extension, test older content, a single recording,
+multiple recordings, missing media, broken guide links and switching the
+current release. Check the no-JavaScript and keyboard paths on desktop
+and mobile. Update both contract records and the shared build checks
+together if the data agreement changes. Decide compatibility before
+choosing a new contract version. No change to either repository's
+contract has been approved.
+
 ## Saved for later — filming sign-in
 
 Show the real terminal prompt and where to click. **Never record or publish

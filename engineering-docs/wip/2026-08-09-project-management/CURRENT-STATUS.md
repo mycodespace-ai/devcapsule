@@ -28,6 +28,9 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 The owner wants agreement on the homepage and first-visit experience before
 production. The [website plan](2026-12-26-design-website-first-impression.md) collects
 the visitor questions, candidate carousel and sign-in guidance for later.
+The website already handles several presentations. Its first one supplies
+the featured demo. Agree who pairs each scenario with its current guide
+and how visitors find a verified download before changing the contract.
 Main remains at `a18e2f2a`. No workflow changes or new intake. This planning
 checkpoint changes no site, guide or recording.
 
@@ -467,7 +470,8 @@ product and scope choices; neither is silently adopted or assigned a release.
 ## Planned Next Step
 
 Agree the homepage promise, first visible result, download path and
-scenario order with the owner. Then settle the UD-001 exercise and agent
+scenario order with the owner. Review the proposed contract checks with
+website and user-docs. Then settle the UD-001 exercise and agent
 pairing. The December 25 handoff went to user-docs and website at
 `b761a81a36bb`. Retain Easy mode, Java 17, intake and upgrade acceptance
 for later planning. Existing release commitments stand.
