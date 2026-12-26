@@ -16,12 +16,12 @@ guides. Keep the exercise available to people without an AI account.
 
 Project-management tracks progress here. Mark a phase complete with a link
 to its evidence and name the next decision in the [workstream status](CURRENT-STATUS.md).
-The phases are agreed. The pitch, examples and presentation order below
-are proposals until reviewed.
+The phases and central promise are agreed. The specific examples, visual
+design and presentation order remain open.
 
 | Phase | Lead and partners | Completion check |
 | --- | --- | --- |
-| 1. Positioning | Project-management | Agree the primary visitor, the promise and the first visible result. Check the wording against the released product. |
+| 1. Positioning | Project-management | Agree the audience, promise and first visible result. Check the wording against the released product. |
 | 2. Scenarios | Project-management with user-docs and presentations | Choose the lead scenario, IDE and agent. For every selected scenario identify prerequisites, a first task, an observable result and how to repeat it. |
 | 3. Homepage | Website with project-management | Review the desktop and mobile layouts. Visitors can see the benefit, choose a task, watch it or find the right download before reading configuration details. |
 | 4. Content contract | Project-management with website and user-docs | Prove the existing contract works or agree the smallest compatible change. Check scenario links, release selection and older content together. |
@@ -33,32 +33,60 @@ The December 25 handoff to user-docs and website (`b761a81a36bb`) connects
 this plan to UD-001. A new launcher, Easy mode and public recruitment are
 separate efforts. The owner retains publication decisions.
 
-## Phase 1 — proposed positioning
+## Phase 1 — agreed promise, proposed first result
 
-The owner pointed out that different visitors value different things.
-The initial pitch gave priority to a developer worried about what an
-agent might touch. Test a shared opening with visible paths for different
-goals. The wording and layout remain proposals.
+On December 26 the owner chose a shared promise for people building
+software with AI. It comes first, above the rotating examples. The
+audience includes people who want to start quickly and experienced
+developers who want control over their environment and choice of agent.
 
-### Example first screen
+### Proposed opening
 
-> **Give your coding agent a workspace you can step into.**
+> **Portable, safe engineering excellence for the AI era.**
 >
-> DevCapsule runs your agent and IDE together on your computer. Inspect a
-> change, rerun a test or set a breakpoint with the same tools the agent used.
-> The agent can edit your project. The rest of your home directory stays
-> outside by default.
+> **Available in minutes. Batteries included.**
 >
-> **Download DevCapsule** · **Watch a session**
+> Bring your project and your AI account. DevCapsule brings your IDE,
+> coding agent and tools together in one local workspace. Switch agents,
+> pick up where you left off and turn a test run into a video walkthrough.
 >
-> Free and open source. Bring your own AI account or try the IDE without one.
+> **Download DevCapsule** · **Take the tour**
+>
+> Free and open source. Already have Docker? Start with a sample project.
 
-**What would you like to try?**
+The two headline lines reflect the owner's positioning. Supporting copy
+and the first result remain drafts. The owner reports that Docker builds
+typically take minutes. Verify the claim separately for a first visit.
+Show prerequisites and distinguish build time, downloads, sign-in and
+time to the first result. Report uncached and repeat timings separately.
 
-| Let an agent run tests | Debug an AI fix | Build a website with AI |
-| --- | --- | --- |
-| Give the agent a disposable project. See which files it can change. | Pause at a breakpoint in the code your agent just tested. | Ask for a change to the starter site and see it in your browser. |
-| **Explore the boundary** | **Step through the fix** | **Create a site** |
+### Show what each promise means
+
+| What we say | What the visitor should see |
+| --- | --- |
+| Portable | Open the same project with its pinned tools on another supported machine. Change the agent without rebuilding the project's instructions from memory. |
+| Safe | Show a test editing the sample project. Explain that the project is writable, the rest of the host home stays outside by default and extra permissions change the boundary. |
+| Engineering excellence | Show a failing test, an inspectable change, a passing rerun and a handoff another person or agent can follow. |
+| Batteries included | Show the IDE, runtime, browser checks and agent tools available from a project profile. Explain downloads, required accounts and the no-account path. |
+
+### Three reasons to explore further
+
+- **Pick up where you left off.** Use the [project workflow](../../../docs/collaboration/working-in-workstreams.md)
+  to hand a task to a teammate with its current state, decisions and
+  next step. Show the next session finding that step.
+- **Turn a test into a demo.** Use the [recording kit](../../../docs/working-with-ai/instructions-for-agents.md#record-a-scenario)
+  to run a browser scenario and open its captioned presentation. Show the
+  test result alongside the video. The kit needs a test driver and browser.
+- **Switch AI providers. Keep your project.** Show Codex recording the
+  next step and Claude Code taking it up using the same checkout and
+  shared instructions. Antigravity is another [supported agent](../../../docs/working-with-ai/choose-an-agent.md).
+  Each provider has its own sign-in. Continuity comes from project files
+  and records. Private conversations stay with the original provider.
+
+**Proposed first result.** A visitor sees a starter website change and a
+browser check pass, then opens the recording of that check. The same
+example can support a deeper chapter about switching agents. Keep the
+first exercise possible with one account.
 
 ### A rolling carousel with a way to go deeper
 
@@ -103,7 +131,8 @@ rolling back, collaborating on a shared setup and recording a test.
 Each chapter needs a concrete example. Keep the most compelling few in
 the rotation and make the rest available through the contents.
 
-The first two journeys could share a sample project. A visitor concerned
+The containment and debugging journeys could share a sample project.
+A visitor concerned
 about file access needs to see the boundary. A debugger user needs to see
 a breakpoint hit. Test whether visitors can find their own goal before
 asking which headline they like.
@@ -122,8 +151,8 @@ charges. Distinguish the free download from agent account requirements.
 
 ## What the visitor should see first
 
-1. **Why try this?** Lead with the benefit of running an agent locally
-   alongside a real IDE. Use the selected example to make that benefit visible.
+1. **Why try this?** Lead with the shared promise. Show a useful result
+   a visitor can reproduce and inspect in the IDE.
    Explain in one line that the project is writable and the rest of the
    host home stays outside by default.
 2. **Will it work for me?** Make the launcher download, platform and
@@ -139,6 +168,9 @@ charges. Distinguish the free download from agent account requirements.
 
 | Visitor goal | What the recording should prove |
 | --- | --- |
+| Continue work across sessions | Open the workflow record and have a teammate find and complete the next step. |
+| Turn an end-to-end test into a demo | Run the browser check, show its result and play the recorded presentation. |
+| Switch AI providers | Hand a task from one agent to another and rerun the same check in the same project. |
 | Give an agent a failing test | Watch it find and fix the bug. Rerun the test and inspect the edit in the IDE. |
 | Debug the change | Stop inside the changed function in the IDE and inspect the failing input. |
 | Build my first website with AI | Use `project init --profile static-web`. Ask for a change and see it in the browser. |

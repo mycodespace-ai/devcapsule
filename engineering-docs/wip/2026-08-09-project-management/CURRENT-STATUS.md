@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-26. The First Fifteen Minutes, phase 1 of 7. Positioning is under review.
+State: active 2026-12-26. The First Fifteen Minutes, phase 1 of 7. The central promise is agreed. The first result is proposed.
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -26,12 +26,12 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 ### December 26. The First Fifteen Minutes
 
 The owner adopted the [seven-phase plan](2026-12-26-design-website-first-impression.md)
-for the released product. The owner noted that visitors have different
-priorities. Phase 1 now proposes a common headline with visible routes to
-containment, debugging and website creation. The owner suggested rolling
-benefits linked to a presentation. The plan illustrates a chaptered tour
-and flags stable links across recordings for contract review. Positioning,
-rotation and the first example remain open. Main is current at
+for the released product and chose the [lead promise](2026-12-26-design-website-first-impression.md#proposed-opening).
+Put portable, safe engineering excellence for the AI era first, available
+in minutes with batteries included. Follow with workflows, recorded
+end-to-end demonstrations and AI provider portability. The timing report
+covers the owner's typical builds. First-visit timing needs evidence.
+The lead example and rotation order remain open. Main is current at
 `a18e2f2a`. This planning checkpoint changes no site, guide or recording.
 
 The owner floated a reserved `improve-documentation` workstream.
@@ -474,7 +474,8 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Record the owner's positioning choice and confirm the first result, then
+Review the proposed website edit, passing check and recorded demo as the
+first visible result. Once the owner settles the example,
 start phase 2 with the scenario list and UD-001. Website and user-docs
 received the initial review at `b761a81a36bb`. Retain Easy mode, Java 17,
 intake and upgrade acceptance for later planning. Existing commitments stand.
@@ -595,7 +596,7 @@ The owner's saved edits remain outside project-management commits:
 - The second feature, additional classroom examples, defaults, warnings and
   release scope for beginner mode remain open.
 
-- The homepage promise, lead scenario and first-session pairing need owner review. The separate
+- The lead scenario and first-session pairing need owner review. The separate
   supported pilot and article retain their prior scope.
 - Production now reports 0.4.0. The Java 17 order
   still needs disposition after the catalog stop. Eclipse and the base JDK
