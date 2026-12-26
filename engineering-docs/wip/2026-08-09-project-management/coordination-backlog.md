@@ -9,6 +9,10 @@ this list retains only the coordination obligation.
 
 ## Adoption before further features
 
+Review the [homepage plan](2026-12-26-design-website-first-impression.md) with the owner
+before production. It links the value proposition and download to recorded
+scenarios visitors can try. Sign-in filming guidance is saved for later.
+
 On December 25 the owner prioritized helping newcomers try the released
 product from the public website. Resume the existing UD-001 design with
 user-docs. Coordinate the entry point with website. See the [0.4.0
