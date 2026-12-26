@@ -4,19 +4,27 @@ Mnemonic: `website`
 
 Start date: `2026-09-16`
 
-State: integrating the approved first visit on current main, 2026-12-26
+State: first visit awaiting website owner review, 2026-12-26
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Branch association: `ws-website/content-update`
 
-Integration target: DevCapsule `main`. Website PR #1 is merged into its `main`
-at `b55ea0a`, with the same tree as previewed implementation `c508b91`.
+Integration target: DevCapsule `main` via PR after website integration.
 
-Delivery method: reviewable SSH-pushed branches; the owner creates/merges PRs
-and performs final GitHub backend wiring. The owner has now authorized making
-the site live at `devcapsule.mycodespace.ai` before finishing the review.
-No force-push or mainline implementation is needed.
+## First visit for 0.4.0 (2026-12-26)
+
+The owner requested publication of the approved prototype. Started from
+parent `a18e2f2a` and website `eb25323`. The parent supplies release-specific
+content and starter media. The website renders the homepage, quickstarts,
+tour and Why pages with return links. The current Mac guide points readers
+to the experimental Apple silicon download without rewriting archived docs.
+
+Website branch `website-first-visit` pushed at `3aab5d3`. This is a review
+pin until the owner merges it. Both production and preview checks passed,
+including 304 production pages, local packaging and promotion rehearsal,
+66 browser audits and separate first-visit interaction checks. Parent nox
+build and web console checks passed. No public deployment in this step.
 
 ## Landing page copy (2026-11-18)
 
@@ -32,7 +40,10 @@ owns the pilot plan and the owner reviews it before outreach or publication.
 
 ## Planned Next Step
 
-PR #63 landed. Deliver the reviewed web starter and agent examples, the no-account path, platform prerequisites and the writable boundary. Verify both repositories and submit the website presentation first. Coordinate the remaining UD-001 guide work with user-docs. Uncached timing still needs evidence.
+Owner opens and merges the website PR. Fetch website main, verify its
+tree, update the parent pin, repeat the gate and submit the parent PR.
+After parent merge, the owner dispatches Website on main, reviews the
+test site and promotes that exact candidate per `website/PUBLISHING.md`.
 
 ## Presentations on the website (2026-11-15)
 
@@ -592,16 +603,10 @@ W00 remains the highest website priority; this split does not reprioritize it.
 
 ## Open Threads
 
-- Presentations: review and merge the website branch first, then update the
-  parent pin to its merged revision, complete the parent gate in a suitable
-  launcher environment, and deliver the parent branch. Review the test site
-  before any production publication. The website viewer is a copied adaptation
-  and must follow future console changes.
-
-- Awaiting the owner: reader-test feedback and selection of the next bounded
-  content/parent-integration task. The experiment's A− verdict is settled.
-- Awaiting delivery: merge the website pause/routing outbox, then remove the
-  legacy remote branch alias. The new working branch is `ws-website/initial-cut`.
+- Pending website merge and candidate acceptance as above. Further design
+  ideas wait until publication. Keep the console viewer adaptation in sync.
+- A clean Mac install, uncached startup timing and live account sign-in were
+  not verified. Coordinate remaining UD-001 guide work with user-docs.
 - Unresolved: producer-side W12-C and the website contract before content
   structure changes; closure remains deferred. Website-owned W00–W13 stay in
   the submodule backlog, with producer obligations retained here.
