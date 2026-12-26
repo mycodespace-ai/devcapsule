@@ -1,0 +1,20 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.900
+Try a long headline with no spaces.
+
+00:00:03.900 --> 00:00:06.100
+Desktop passes. Mobile fails.
+
+00:00:06.100 --> 00:00:08.500
+On a phone, the headline gets cut off.
+
+00:00:08.500 --> 00:00:11.350
+Give the headline room to wrap.
+
+00:00:11.350 --> 00:00:13.900
+Both layouts now pass.
+
+00:00:13.900 --> 00:00:16.560
+The new heading fits on desktop too.
+

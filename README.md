@@ -6,7 +6,7 @@
 <!-- website:social title="DevCapsule: your coding agent, IDE and tools in one container" description="Run your coding agent and desktop IDE in the same Docker workspace. Set a breakpoint in the code your agent just tested, with the same files and tools." -->
 
 <!-- website:hero -->
-## Your coding agent, your IDE and your tools in one container
+## Safe & Portable Engineering Excellence for the AI era
 
 Your project brings its development environment with it. When a test fails,
 set a breakpoint in the code your agent just ran. PyCharm,
@@ -22,6 +22,7 @@ and choose any local settings it needs.
 
 **[Try the fifteen-minute walkthrough](docs/getting-started/first-session.md)**
 on Linux x86-64. You can try it without an AI account. On Windows, [read the WSL2 notes first](docs/platforms/windows-wsl2.md).
+On Apple silicon, [install the experimental Mac release](https://github.com/mycodespace-ai/devcapsule/releases/tag/macos-arm64-v0.4.0) with Docker Desktop running.
 
 **The environment your agent tests in is the one you debug in.**
 

@@ -30,6 +30,17 @@ the tree under `docs/`. A **version** is one published release of DevCapsule
 whose documentation the site serves; **current** is the one of them the
 site treats as canonical.
 
+### First visit, December 2026
+
+The approved landing page adds an optional release-specific input to version 1.
+DevCapsule owns `website-content/first-visit.json`, the starter recording,
+poster and captions beside it. Update the copy, platform commands and guide
+targets together when changing `docs/versions.yaml`. The renderer uses the
+README landing page if the input is absent or names a different release.
+The [consumer contract](../../../website/CONTRACT.md) describes the checks,
+paths and compatibility behavior. Test the interactive paths with
+`npm --prefix website run test:visit` against the local site.
+
 ## 1. What The Contract Decides
 
 1. Exactly one tree is versioned: `docs/`. Everything else the site publishes

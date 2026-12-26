@@ -6,7 +6,7 @@ Start date: `2026-09-16`
 
 State: integrating the approved first visit on current main, 2026-12-26
 
-Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@94a29cb6eedb
+Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Branch association: `ws-website/content-update`
 
