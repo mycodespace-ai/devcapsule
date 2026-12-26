@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-26. The First Fifteen Minutes, phase 1 of 7. The central promise is agreed. The first result is proposed.
+State: active 2026-12-26. The First Fifteen Minutes, phase 1 of 7. The local first-visit preview is ready for owner review.
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -22,6 +22,25 @@ Own project-wide priorities, sequencing, dependencies and lifecycle decisions.
 This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
+
+### December 26. Local design review
+
+The owner asked for a local demonstration before settling the first visit.
+The standalone prototype lives in the original capsule home under
+`~/DevCapsule-Preview/`. Run `python3 ~/DevCapsule-Preview/launch.py`
+and open `http://127.0.0.1:4173/`, or open `site/index.html` directly.
+`DevCapsule-preview.zip` there contains the site, media and source.
+This is local review material outside Git. No public deployment, website
+contract change or production content migration took place.
+
+The homepage keeps the promise and entry points visible. Its carousel
+opens eight chapters, starting with AI portability. Five quickstarts lead
+with static-web. The browser exercise uses the released starter in two
+frames. Try `FreshBreadEveryDayAtStoneMill` and then `Fresh bread. Every day.`
+to see a mobile layout failure and its correction. The 17-second Playwright
+recording covers this exercise. The existing 40-second full-stack recording
+shows a real capsule session. Other illustrations are examples. No provider
+sign-in, cold install timing or new capsule launch was part of this demo.
 
 ### December 26. The First Fifteen Minutes
 
@@ -474,13 +493,20 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Review the proposed website edit, passing check and recorded demo as the
-first visible result. Once the owner settles the example,
+Review the local homepage, web exercise and two recordings with the owner.
+Once the owner settles the first result and chapter order,
 start phase 2 with the scenario list and UD-001. Website and user-docs
 received the initial review at `b761a81a36bb`. Retain Easy mode, Java 17,
 intake and upgrade acceptance for later planning. Existing commitments stand.
 
 ## Validation And Checkout State
+
+Checked the local preview in Chromium across 16 page states and six
+viewport widths, both served and from a newly extracted archive. Verified
+the negative and positive browser checks, copy actions, tour controls,
+video seeking and captions. All 21 checked external destinations responded.
+The project-management branch remains current with main. Only this record
+changed for the preview under the planning validation exception.
 
 Merged main `a18e2f2a` in `9c9841bd` on resumption because both workflow files changed.
 Kept our row, main's other rows and both sets of index links. The release
@@ -592,6 +618,11 @@ The owner's saved edits remain outside project-management commits:
   and its gitlink is excluded from this checkpoint.
 
 ## Open Threads
+
+- The web starter as the first exercise and AI portability as the first
+  rotating benefit are prototype choices. Review them before production
+  work. The website contract, recording pipeline and actual first-visit
+  timings still need evaluation. The prototype stays local to this capsule.
 
 - The second feature, additional classroom examples, defaults, warnings and
   release scope for beginner mode remain open.
