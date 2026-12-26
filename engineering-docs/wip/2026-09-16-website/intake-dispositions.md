@@ -13,3 +13,4 @@ Append-only record of dispositioned intake items. See the
 | `2026-10-31-maintenance-030-published-031-preparation.md` | 2026-11-15 | acknowledged | Release handoff recorded; production completion supersedes the pending promotion. |
 | `2026-11-17-project-management-website-final-intake.md` | 2026-11-18 | acknowledged | Verify the release documentation version declaration and align the producer and consumer contract wording after 0.3.1. |
 | `2026-11-17-project-management-website-intake-decisions.md` | 2026-11-18 | acknowledged | Draft the article supporting project-management’s bounded adopter pilot after the successor upgrade release, for owner review before invitations or publication. |
+| `2026-12-25-project-management-first-agent-session.md` | 2026-12-26 | acknowledged | Bring the reviewed starter, account and no-account paths, permissions and platform guidance into the first visit. Track cold timing and classroom checks separately. |

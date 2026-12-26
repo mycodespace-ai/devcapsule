@@ -4,7 +4,7 @@ Mnemonic: `website`
 
 Start date: `2026-09-16`
 
-State: landing page copy in review for DevCapsule main, 2026-11-18
+State: integrating the approved first visit on current main, 2026-12-26
 
 Definition read: WORKFLOW.md@781c9e39df58, WORKFLOW-LOCAL.md@94a29cb6eedb
 
@@ -32,7 +32,7 @@ owns the pilot plan and the owner reviews it before outreach or publication.
 
 ## Planned Next Step
 
-Review and merge the landing page copy pull request.
+PR #63 landed. Deliver the reviewed web starter and agent examples, the no-account path, platform prerequisites and the writable boundary. Verify both repositories and submit the website presentation first. Coordinate the remaining UD-001 guide work with user-docs. Uncached timing still needs evidence.
 
 ## Presentations on the website (2026-11-15)
 
