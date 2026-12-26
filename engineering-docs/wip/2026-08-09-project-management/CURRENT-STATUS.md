@@ -26,10 +26,10 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 ### December 26. The First Fifteen Minutes
 
 The owner adopted the [seven-phase plan](2026-12-26-design-website-first-impression.md)
-for the released product. Phase 1 proposes an agent user as the primary
-visitor, control of project access as the lead benefit and a failing test
-fixed in the IDE as the first result. The owner is reviewing positioning.
-The homepage, example order and production work remain open. The contract
+for the released product. The owner noted that visitors have different
+priorities. Phase 1 now proposes a common headline with visible routes to
+containment, debugging and website creation. Positioning remains open.
+The contract
 review covers per-scenario guides and release downloads. Main is current at
 `a18e2f2a`. This planning checkpoint changes no site, guide or recording.
 

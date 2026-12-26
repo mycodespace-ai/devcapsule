@@ -35,33 +35,47 @@ separate efforts. The owner retains publication decisions.
 
 ## Phase 1 — proposed positioning
 
-**Primary visitor.** A developer who already uses a coding agent wants
-to let it run tests locally without exposing the rest of their home
-directory. They have a project they care about and a reason to be cautious.
-Let them start in a disposable example.
+The owner pointed out that different visitors value different things.
+The initial pitch gave priority to a developer worried about what an
+agent might touch. Test a shared opening with visible paths for different
+goals. The wording and layout remain proposals.
 
-**Draft opening**
+### Example first screen
 
-> **Give your coding agent a workspace of its own.**
+> **Give your coding agent a workspace you can step into.**
 >
-> Let your agent fix a failing test. Open the change in your IDE and
-> rerun the test with the same tools, all on your computer.
+> DevCapsule runs your agent and IDE together on your computer. Inspect a
+> change, rerun a test or set a breakpoint with the same tools the agent used.
+> The agent can edit your project. The rest of your home directory stays
+> outside by default.
 >
-> The agent can edit this project. By default, the rest of your home
-> directory stays outside the capsule.
+> **Download DevCapsule** · **Watch a session**
 >
-> **Try the example** · **Watch the fix** · **Download DevCapsule**
+> Free and open source. Bring your own AI account or try the IDE without one.
+
+**What would you like to try?**
+
+| Let an agent run tests | Debug an AI fix | Build a website with AI |
+| --- | --- | --- |
+| Give the agent a disposable project. See which files it can change. | Pause at a breakpoint in the code your agent just tested. | Ask for a change to the starter site and see it in your browser. |
+| **Explore the boundary** | **Step through the fix** | **Create a site** |
+
+Keep those choices visible. Selecting one should update the featured
+recording, the expected result and the link to the matching tutorial.
+Give each scenario its own URL so a visitor arriving from an article about
+lost files can start with the boundary example, while a teacher can link
+straight to the website starter. Keep a direct route to the other examples.
+
+The first two journeys could share a sample project. A visitor concerned
+about file access needs to see the boundary. A debugger user needs to see
+a breakpoint hit. Test whether visitors can find their own goal before
+asking which headline they like.
 
 **What earns the claim.** Show the same failing test before the edit and
 passing afterward. Let the visitor inspect the change and rerun it in the
 IDE. Use a harmless file beside the sample project to illustrate the
 default mount boundary. State that the project and its Git history are
 writable. A single file check cannot establish complete isolation.
-
-**Why lead here.** This addresses the risk that brought the visitor to
-the page. Debugging the agent's work in the same environment is the
-second benefit. The website starter gives visitors who want to build
-something immediately a concrete alternative.
 
 **Claims to keep precise.** The [default boundary](../../../docs/containment/the-boundary.md)
 allows outbound connections. Hosted agents may send data to their provider.
@@ -72,8 +86,7 @@ charges. Distinguish the free download from agent account requirements.
 ## What the visitor should see first
 
 1. **Why try this?** Lead with the benefit of running an agent locally
-   alongside a real IDE. Show the agent making an edit, the test changing
-   from failing to passing, and the developer inspecting the same file.
+   alongside a real IDE. Use the selected example to make that benefit visible.
    Explain in one line that the project is writable and the rest of the
    host home stays outside by default.
 2. **Will it work for me?** Make the launcher download, platform and
@@ -90,6 +103,7 @@ charges. Distinguish the free download from agent account requirements.
 | Visitor goal | What the recording should prove |
 | --- | --- |
 | Give an agent a failing test | Watch it find and fix the bug. Rerun the test and inspect the edit in the IDE. |
+| Debug the change | Stop inside the changed function in the IDE and inspect the failing input. |
 | Build my first website with AI | Use `project init --profile static-web`. Ask for a change and see it in the browser. |
 | Explore someone else's repository | Use `project wrap`. Show where the DevCapsule setup lives outside the upstream project. |
 | Bring my own project | Show an existing checkout opening in a familiar IDE. Explain which changes affect the team and which stay local. |
