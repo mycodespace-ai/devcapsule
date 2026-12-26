@@ -9,9 +9,10 @@ this list retains only the coordination obligation.
 
 ## Adoption before further features
 
-Review the [homepage plan](2026-12-26-design-website-first-impression.md) with the owner
-before production. It links the value proposition and download to recorded
-scenarios visitors can try. Sign-in filming guidance is saved for later.
+On December 26 the owner adopted [The First Fifteen Minutes](2026-12-26-design-website-first-impression.md)
+as the seven-phase plan. Start with the visitor and the main promise.
+Use the phase checks there to coordinate scenario selection, design,
+contract review, production, implementation and newcomer trials.
 
 On December 25 the owner prioritized helping newcomers try the released
 product from the public website. Resume the existing UD-001 design with

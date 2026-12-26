@@ -4,7 +4,7 @@ Mnemonic: `project-management`
 
 Start date: 2026-08-09
 
-State: active 2026-12-25. The owner prioritized adoption of the released product before additional features.
+State: active 2026-12-26. The First Fifteen Minutes, phase 1 of 7. Positioning is under review.
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -23,16 +23,20 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
 
-### December 26. The visitor's decision to try DevCapsule
+### December 26. The First Fifteen Minutes
 
-The owner wants agreement on the homepage and first-visit experience before
-production. The [website plan](2026-12-26-design-website-first-impression.md) collects
-the visitor questions, candidate carousel and sign-in guidance for later.
-The website already handles several presentations. Its first one supplies
-the featured demo. Agree who pairs each scenario with its current guide
-and how visitors find a verified download before changing the contract.
-Main remains at `a18e2f2a`. No workflow changes or new intake. This planning
-checkpoint changes no site, guide or recording.
+The owner adopted the [seven-phase plan](2026-12-26-design-website-first-impression.md)
+for the released product. Phase 1 proposes an agent user as the primary
+visitor, control of project access as the lead benefit and a failing test
+fixed in the IDE as the first result. The owner is reviewing positioning.
+The homepage, example order and production work remain open. The contract
+review covers per-scenario guides and release downloads. Main is current at
+`a18e2f2a`. This planning checkpoint changes no site, guide or recording.
+
+The owner floated a reserved `improve-documentation` workstream.
+Sent the question to workflow-improvements at `67b4a75cfee4`. Compare
+permanent ownership with checking the first-use journey at release time.
+User-docs keeps its existing scope. No workflow amendment was made.
 
 ### December 25. First visit from the public website
 
@@ -469,12 +473,10 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Agree the homepage promise, first visible result, download path and
-scenario order with the owner. Review the proposed contract checks with
-website and user-docs. Then settle the UD-001 exercise and agent
-pairing. The December 25 handoff went to user-docs and website at
-`b761a81a36bb`. Retain Easy mode, Java 17, intake and upgrade acceptance
-for later planning. Existing release commitments stand.
+Record the owner's positioning choice and confirm the first result, then
+start phase 2 with the scenario list and UD-001. Website and user-docs
+received the initial review at `b761a81a36bb`. Retain Easy mode, Java 17,
+intake and upgrade acceptance for later planning. Existing commitments stand.
 
 ## Validation And Checkout State
 
@@ -609,8 +611,8 @@ The owner's saved edits remain outside project-management commits:
 
 ## Workstream Document Index
 
-- [Website first impression](2026-12-26-design-website-first-impression.md) collects the
-  December 26 planning discussion and deferred recording guidance.
+- [The First Fifteen Minutes](2026-12-26-design-website-first-impression.md) is the working
+  plan for all seven phases, including the contract review and sign-in filming guidance.
 
 - [First visit with a coding agent](2026-12-25-note-first-agent-session.md) records the
   December 25 review and proposed UD-001 acceptance exercise.

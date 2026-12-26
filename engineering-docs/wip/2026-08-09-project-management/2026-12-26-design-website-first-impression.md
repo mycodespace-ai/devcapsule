@@ -1,14 +1,73 @@
-# Why would I try DevCapsule?
+# DevCapsule — The First Fifteen Minutes
 
-December 26, 2026 · Planning for the 0.4.0 website
+**Adoption plan for 0.4.0 · Agreed December 26, 2026 · Phase 1 in progress**
 
-A visitor already uses a coding agent. They want to give it room to work
-without handing it the rest of their laptop. Before asking them to install
-anything, show them a result worth trying and what stays under their control.
+Help a curious visitor decide whether DevCapsule is worth trying, get a
+useful result with a coding agent, and know how to come back. Prioritize
+the released product before additional features. “Fifteen minutes” is a
+working title. Measure a first visit before promising a time.
 
-The [first-visit review](2026-12-25-note-first-agent-session.md) records
-the current path. The priorities below are for agreement with the owner.
-Copy, visual design, scenario order and production work are still open.
+The [first-visit review](2026-12-25-note-first-agent-session.md) found
+that the current walkthrough teaches an IDE exercise and asks the visitor
+to decline the agent. It also reproduces a command lookup failure between
+guides. Keep the exercise available to people without an AI account.
+
+## Delivery plan
+
+Project-management tracks progress here. Mark a phase complete with a link
+to its evidence and name the next decision in the [workstream status](CURRENT-STATUS.md).
+The phases are agreed. The pitch, examples and presentation order below
+are proposals until reviewed.
+
+| Phase | Lead and partners | Completion check |
+| --- | --- | --- |
+| 1. Positioning | Project-management | Agree the primary visitor, the promise and the first visible result. Check the wording against the released product. |
+| 2. Scenarios | Project-management with user-docs and presentations | Choose the lead scenario, IDE and agent. For every selected scenario identify prerequisites, a first task, an observable result and how to repeat it. |
+| 3. Homepage | Website with project-management | Review the desktop and mobile layouts. Visitors can see the benefit, choose a task, watch it or find the right download before reading configuration details. |
+| 4. Content contract | Project-management with website and user-docs | Prove the existing contract works or agree the smallest compatible change. Check scenario links, release selection and older content together. |
+| 5. Guides and recordings | User-docs with presentations | Run the released commands in a fresh checkout. Pair each guide with a captioned demonstration of the same outcome. Verify sign-in separately. |
+| 6. Website implementation | Website with user-docs | On the test site, verify downloads, guide links, recordings and fallbacks with a keyboard and on mobile. Check the current release and the no-account route. |
+| 7. Newcomer trials | Project-management with website and user-docs | Observe independent attempts, fix the points of confusion and repeat the failed steps. Record actual times and remaining limits for owner review. |
+
+The December 25 handoff to user-docs and website (`b761a81a36bb`) connects
+this plan to UD-001. A new launcher, Easy mode and public recruitment are
+separate efforts. The owner retains publication decisions.
+
+## Phase 1 — proposed positioning
+
+**Primary visitor.** A developer who already uses a coding agent wants
+to let it run tests locally without exposing the rest of their home
+directory. They have a project they care about and a reason to be cautious.
+Let them start in a disposable example.
+
+**Draft opening**
+
+> **Give your coding agent a workspace of its own.**
+>
+> Let your agent fix a failing test. Open the change in your IDE and
+> rerun the test with the same tools, all on your computer.
+>
+> The agent can edit this project. By default, the rest of your home
+> directory stays outside the capsule.
+>
+> **Try the example** · **Watch the fix** · **Download DevCapsule**
+
+**What earns the claim.** Show the same failing test before the edit and
+passing afterward. Let the visitor inspect the change and rerun it in the
+IDE. Use a harmless file beside the sample project to illustrate the
+default mount boundary. State that the project and its Git history are
+writable. A single file check cannot establish complete isolation.
+
+**Why lead here.** This addresses the risk that brought the visitor to
+the page. Debugging the agent's work in the same environment is the
+second benefit. The website starter gives visitors who want to build
+something immediately a concrete alternative.
+
+**Claims to keep precise.** The [default boundary](../../../docs/containment/the-boundary.md)
+allows outbound connections. Hosted agents may send data to their provider.
+DevCapsule is [open source](../../../LICENSE). Visitors use their own
+provider access, and running the workspace locally does not remove provider
+charges. Distinguish the free download from agent account requirements.
 
 ## What the visitor should see first
 
@@ -33,6 +92,7 @@ Copy, visual design, scenario order and production work are still open.
 | Give an agent a failing test | Watch it find and fix the bug. Rerun the test and inspect the edit in the IDE. |
 | Build my first website with AI | Use `project init --profile static-web`. Ask for a change and see it in the browser. |
 | Explore someone else's repository | Use `project wrap`. Show where the DevCapsule setup lives outside the upstream project. |
+| Bring my own project | Show an existing checkout opening in a familiar IDE. Explain which changes affect the team and which stay local. |
 | Work on a full application | Reuse the [existing recording](https://devcapsule.mycodespace.ai/presentations/todo-fastapi-postgres-react/) to show React, FastAPI and PostgreSQL working together. |
 
 Use recorded end-to-end scenarios for the demonstrations. Each card should
@@ -49,10 +109,22 @@ configuration guidance one link away. The static website profile already
 enables host-browser access by default. Give provider-specific instructions
 when a browser link or callback needs another step.
 
+After the first result, let visitors explore other agents and IDEs,
+component trials and rollback, project wrapping, persistent workspaces,
+team workflows and recorded tests. Keep advanced configuration one
+click away. Explain what to do when launch fails and how to clean up
+only the example they created.
+
+## How to evaluate the first visit
+
 Ask a newcomer to start at the homepage. Can they explain why they would
 try DevCapsule, find the right download, choose a task and predict which
 files the agent can change? Then observe them completing it unaided.
-Measure a cold first run separately from a restart before promising minutes.
+Count time from landing on the homepage to a result the visitor can
+verify. Record their platform, starting prerequisites, download and
+sign-in time, points of confusion, assistance and success or failure.
+Measure a cold first run separately from a restart. Ask what they would
+try next and whether they would use DevCapsule on their own work.
 
 ## Check the website contract before design sign-off
 
