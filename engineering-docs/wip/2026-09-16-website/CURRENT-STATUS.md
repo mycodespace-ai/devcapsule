@@ -4,13 +4,29 @@ Mnemonic: `website`
 
 Start date: `2026-09-16`
 
-State: first visit ready for parent review, 2026-12-26
+State: local first-visit editorial preview awaiting owner review, 2026-12-26
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Branch association: `ws-website/content-update`
 
 Integration target: DevCapsule `main` via PR after website integration.
+
+## Local editorial preview (2026-12-26)
+
+The approved introduction remains in PR #137. The owner asked to review
+a wider pass locally before publication. This separate local commit revises
+the carousel, tour, Why pages, starters, sign-in, downloads and demo copy
+in `website-content/first-visit.json`. Keep commands, destinations, headline
+and recorded footage intact. Preview the integrated site on loopback port
+4180. The earlier prototype on 4173 is separate.
+
+## Homepage wording (2026-12-26)
+
+Parent PR #136 merged at `d0bf5a75`. Website run `51936730600` succeeded
+before the owner approved the new homepage introduction. The copy focuses
+on what the capsule lets agents do and the cost of mistakes. Retain the
+technical boundary in the tour and docs. Build a fresh candidate for review.
 
 ## First visit for 0.4.0 (2026-12-26)
 
@@ -40,9 +56,10 @@ owns the pilot plan and the owner reviews it before outreach or publication.
 
 ## Planned Next Step
 
-Review and merge the parent PR. Website PR tooling changes can land independently.
-After parent merge, the owner dispatches Website on main, reviews the
-test site and promotes that exact candidate per `website/PUBLISHING.md`.
+Owner reviews the local copy. Check PR #137 before delivering the changes.
+After integration the owner runs Website on main and reviews the new test
+candidate before promotion. Candidate `website-candidate-51936730600-1`
+predates both wording changes.
 
 ## Presentations on the website (2026-11-15)
 
@@ -602,7 +619,7 @@ W00 remains the highest website priority; this split does not reprioritize it.
 
 ## Open Threads
 
-- Pending parent merge and candidate acceptance as above. Further design
+- Pending copy merge and fresh candidate acceptance as above. Further design
   ideas wait until publication. Keep the console viewer adaptation in sync.
 - A clean Mac install, uncached startup timing and live account sign-in were
   not verified. Coordinate remaining UD-001 guide work with user-docs.
