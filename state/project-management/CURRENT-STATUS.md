@@ -23,6 +23,14 @@ This reserved workstream remains open for the lifetime of multiple-stream mode.
 
 ## Current State
 
+### December 26. The visitor's decision to try DevCapsule
+
+The owner wants agreement on the homepage and first-visit experience before
+production. The [website plan](2026-12-26-design-website-first-impression.md) collects
+the visitor questions, candidate carousel and sign-in guidance for later.
+Main remains at `a18e2f2a`. No workflow changes or new intake. This planning
+checkpoint changes no site, guide or recording.
+
 ### December 25. First visit from the public website
 
 Prioritize a useful first session on 0.4.0 before new features. Production
@@ -458,11 +466,11 @@ product and scope choices; neither is silently adopted or assigned a release.
 
 ## Planned Next Step
 
-Review the UD-001 exercise and agent choice with the owner, then take
-the first-session guide to user-docs and coordinate the homepage entry
-with website. Observe the full path with a newcomer before making a time
-claim. Retain Easy mode, Java 17, intake and upgrade acceptance for later
-planning. Existing release commitments stand.
+Agree the homepage promise, first visible result, download path and
+scenario order with the owner. Then settle the UD-001 exercise and agent
+pairing. The December 25 handoff went to user-docs and website at
+`b761a81a36bb`. Retain Easy mode, Java 17, intake and upgrade acceptance
+for later planning. Existing release commitments stand.
 
 ## Validation And Checkout State
 
@@ -580,7 +588,7 @@ The owner's saved edits remain outside project-management commits:
 - The second feature, additional classroom examples, defaults, warnings and
   release scope for beginner mode remain open.
 
-- The first-session pairing and exercise need owner review. The separate
+- The homepage promise, lead scenario and first-session pairing need owner review. The separate
   supported pilot and article retain their prior scope.
 - Production now reports 0.4.0. The Java 17 order
   still needs disposition after the catalog stop. Eclipse and the base JDK
@@ -596,6 +604,9 @@ The owner's saved edits remain outside project-management commits:
 - Deliberately not preserved in Git: questionnaire/answer JSON, tokened URLs or a transcript. The decisions are retained in the normal backlog and logs.
 
 ## Workstream Document Index
+
+- [Website first impression](2026-12-26-design-website-first-impression.md) collects the
+  December 26 planning discussion and deferred recording guidance.
 
 - [First visit with a coding agent](2026-12-25-note-first-agent-session.md) records the
   December 25 review and proposed UD-001 acceptance exercise.
