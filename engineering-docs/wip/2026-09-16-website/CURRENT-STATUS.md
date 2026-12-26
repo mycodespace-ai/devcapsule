@@ -4,7 +4,7 @@ Mnemonic: `website`
 
 Start date: `2026-09-16`
 
-State: first visit awaiting website owner review, 2026-12-26
+State: first visit ready for parent review, 2026-12-26
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -20,8 +20,8 @@ content and starter media. The website renders the homepage, quickstarts,
 tour and Why pages with return links. The current Mac guide points readers
 to the experimental Apple silicon download without rewriting archived docs.
 
-Website branch `website-first-visit` pushed at `3aab5d3`. This is a review
-pin until the owner merges it. Both production and preview checks passed,
+Website PR #15 merged at `9d30a0c`. Verified its tree matches `3aab5d3`
+and pinned the merge. Both production and preview checks passed,
 including 304 production pages, local packaging and promotion rehearsal,
 66 browser audits and separate first-visit interaction checks. Parent nox
 build and web console checks passed. No public deployment in this step.
@@ -40,8 +40,7 @@ owns the pilot plan and the owner reviews it before outreach or publication.
 
 ## Planned Next Step
 
-Owner opens and merges the website PR. Fetch website main, verify its
-tree, update the parent pin, repeat the gate and submit the parent PR.
+Review and merge the parent PR. Website PR tooling changes can land independently.
 After parent merge, the owner dispatches Website on main, reviews the
 test site and promotes that exact candidate per `website/PUBLISHING.md`.
 
@@ -603,7 +602,7 @@ W00 remains the highest website priority; this split does not reprioritize it.
 
 ## Open Threads
 
-- Pending website merge and candidate acceptance as above. Further design
+- Pending parent merge and candidate acceptance as above. Further design
   ideas wait until publication. Keep the console viewer adaptation in sync.
 - A clean Mac install, uncached startup timing and live account sign-in were
   not verified. Coordinate remaining UD-001 guide work with user-docs.
