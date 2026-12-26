@@ -1,0 +1,363 @@
+{
+  "chapters": [
+    {
+      "id": "agents",
+      "name": "AI portability",
+      "icon": "arrow-left-right",
+      "title": "Switch agents. Keep your project.",
+      "intro": "Start a change with Codex, review it with Claude Code, or pick up the next task with Antigravity. Your files, project instructions and tools stay in place.",
+      "action": "Explore agent handoffs",
+      "demo": "handoff",
+      "guide": "agents",
+      "docs": "working-with-ai/choose-an-agent",
+      "focus": "A shared project, separate accounts",
+      "why": "The next agent reads the instructions and handoff you save in the project. Its private chat history and sign-in stay separate. You choose which tools to install and which accounts to connect.",
+      "example": "Pick up the next task in CURRENT-STATUS.md. Read the repo instructions, check the last change and run the test before editing."
+    },
+    {
+      "id": "isolation",
+      "name": "Containment",
+      "icon": "shield-check",
+      "title": "Give your agent room to work.",
+      "intro": "Let an agent edit code and run tests in a local container. By default, the rest of your home directory, SSH keys and desktop session stay outside.",
+      "action": "See what gets shared",
+      "demo": "boundary",
+      "guide": "hello",
+      "docs": "containment/the-boundary",
+      "focus": "Know what an agent can touch",
+      "why": "The project is mounted read-write, including its Git history. A delete inside that folder affects your files on the host. Outbound networking is available. Start with a disposable example, review extra permissions and keep backups.",
+      "example": "List the files in this sample project. Tell me where the project is mounted and which test you would run. Leave the files unchanged."
+    },
+    {
+      "id": "debug",
+      "name": "Shared tools",
+      "icon": "bug",
+      "title": "Debug the code your agent just ran.",
+      "intro": "An agent changes a function. You stop at a breakpoint, inspect the input and rerun the same test. Both of you use the same files, runtime and dependencies.",
+      "action": "Follow a failing test",
+      "demo": "debug",
+      "guide": "agents",
+      "docs": "everyday-development/run-debug-test",
+      "focus": "One runtime for the whole investigation",
+      "why": "Your desktop IDE runs inside the same capsule as the agent. Open its terminal to reproduce a failure, then use the IDE’s debugger to inspect what went wrong. Use your own project’s run configuration.",
+      "example": "Reproduce the failing test. Fix the smallest amount of code, leave the test intact and show me the diff and the result of the rerun."
+    },
+    {
+      "id": "workflow",
+      "name": "Workflows",
+      "icon": "workflow",
+      "title": "Leave a trail the next session can follow.",
+      "intro": "Give people and agents a shared way to plan, review and hand off work. The next session can find the goal, the evidence and the next step in the repository.",
+      "action": "Walk through a handoff",
+      "demo": "workflow",
+      "guide": "web",
+      "docs": "collaboration/working-in-workstreams",
+      "focus": "Project memory you can read",
+      "why": "A DevCapsule workflow gives the team a place for instructions, decisions, open work and checks. Project records can travel with Git. Keep credentials and temporary browser links out of those records.",
+      "example": "Read the project instructions and current status. Summarize the last verified result and the one task I should pick up next."
+    },
+    {
+      "id": "record",
+      "name": "Recorded tests",
+      "icon": "clapperboard",
+      "title": "Turn a test run into a video tour.",
+      "intro": "Watch a real DevCapsule session go from source code to a working application. Jump to the exact moment you want to inspect, with a captioned clip for each step.",
+      "action": "Watch the recorded test",
+      "demo": "record",
+      "guide": "web",
+      "docs": "working-with-ai/instructions-for-agents",
+      "focus": "Record what happened. Check what worked.",
+      "why": "This test opens VSCodium, edits a FastAPI and React app, runs the stack and verifies saved tasks in PostgreSQL. The database runs in a companion container. DevCapsule’s recorder pairs browser actions with screenshots, captions and results. Recording a new scenario requires browser automation and a test driver.",
+      "example": "Run the browser checks in this repository. Use the devcapsule-recorded-e2e skill to make a presentation of the visit, with expected results and a separate pass or fail verdict."
+    },
+    {
+      "id": "website",
+      "name": "Web starter",
+      "icon": "panels-top-left",
+      "title": "From a blank folder to a working site.",
+      "intro": "Start with a small website, VSCodium, Node.js, three coding agents and Playwright checks. Make a change, preview it in your browser and check it on a phone-sized screen.",
+      "action": "Explore the web starter",
+      "demo": "web",
+      "guide": "web",
+      "docs": "your-project/new-project",
+      "focus": "A starter you can keep",
+      "why": "The static-web profile puts ordinary HTML, CSS and JavaScript in your project. It also prepares Git and a workflow. You can edit the files without an AI account. On Linux and WSL2 this profile requests host networking and browser integration for previews.",
+      "example": "Turn the starter into a one-page site for a neighborhood bakery. Keep it accessible, add opening hours and run the existing desktop and mobile checks."
+    },
+    {
+      "id": "wrap",
+      "name": "Wrap a repo",
+      "icon": "folder-git-2",
+      "title": "Explore someone else’s repository.",
+      "intro": "Bring a public project into a DevCapsule wrapper. Keep your own editor and tool choices in the outer repository, separate from the code you came to explore.",
+      "action": "Look inside a wrapper",
+      "demo": "wrap",
+      "guide": "wrap",
+      "docs": "your-project/someone-elses-repository",
+      "focus": "Keep your setup separate",
+      "why": "The wrapper is a Git repository. The upstream project lives inside it as a submodule. Edits still change that local checkout. Review unfamiliar code before executing it, and only grant the access you need.",
+      "example": "Read this project’s build instructions. Show me where its tests are and what tools they require. Wait before running any scripts."
+    },
+    {
+      "id": "upgrades",
+      "name": "Upgrades",
+      "icon": "rotate-ccw",
+      "title": "Try the update. Keep a way back.",
+      "intro": "Try supported upgrades on your checkout. Keep the new tool versions when you’re happy, or discard the whole trial and return to your committed set.",
+      "action": "Try a version change",
+      "demo": "upgrade",
+      "guide": "existing",
+      "docs": "updates/component-upgrades",
+      "focus": "Your trial stays local",
+      "why": "Every upgrade joins the same trial until you commit or discard it. A failed session can roll back all changes in that trial. This affects tool versions, not project edits or IDE settings. In 0.4.0 the base, IDEs and Codex support direct upgrades.",
+      "example": "Show me the current version set and any open trial. Explain which components would change if I discarded it. Make no changes."
+    }
+  ],
+  "tourReasons": {
+    "agents": {
+      "id": "ai-era",
+      "label": "for the AI era",
+      "title": "What happens when you switch agents?",
+      "lead": "You made a change with Codex yesterday. Today you want Claude Code to review it. The next agent needs the goal, the diff and the last test result.",
+      "reason": "You should be free to choose a different agent tomorrow without explaining your whole project again. That’s why we keep the handoff in ordinary files alongside the code, where both people and agents can read it.",
+      "takeaway": "You can ask a second agent to review a change with fresh eyes. Save the next task and test results, then sign in with your own account for that agent. Private chats stay with the original provider. Keep secrets out of shared notes.",
+      "sample": "agents",
+      "action": "Try an agent handoff",
+      "more": "Read about choosing an agent"
+    },
+    "isolation": {
+      "id": "portable-and-safe",
+      "label": "Safe & Portable",
+      "title": "What should travel with your project?",
+      "lead": "A test runs a cleanup script that deletes everything in its home folder. Whose home folder is it? We want you and your teammates to be able to run that test without exposing your personal files.",
+      "reason": "DevCapsule gives the agent a home directory inside a container. The project carries its tool choices and pinned versions in Git, so a teammate can rebuild the workspace on another supported computer. Each person chooses which extra permissions to grant.",
+      "takeaway": "Your project is shared with the container. The rest of your home directory stays outside by default. The agent can still change your project, including its Git history, and its own saved settings. Keep a separate backup and review extra mounts and Docker access before enabling them.",
+      "sample": "isolation",
+      "action": "Explore what gets shared",
+      "more": "Read about containment"
+    },
+    "debug": {
+      "id": "shared-tools",
+      "label": "Shared tools",
+      "sample": "debug",
+      "title": "Can you reproduce what the agent saw?",
+      "lead": "The agent says the test passed. You run it in your editor and it fails. Before you can fix anything, you have to find out which runtime each of you used.",
+      "reason": "We put the IDE and agent in the same workspace so you can open the exact file the agent edited and run the test with the same installed tools.",
+      "takeaway": "Ask for the command that reproduced the bug. Run it in the IDE terminal, inspect the inputs at a breakpoint and check the proposed fix yourself. You can spend that time understanding the code.",
+      "action": "Inspect a failing test",
+      "more": "Read about running and debugging"
+    },
+    "workflow": {
+      "id": "workflows",
+      "label": "Workflows",
+      "sample": "workflow",
+      "title": "Where did we leave off?",
+      "lead": "Friday’s last test fails. On Monday someone else opens the project. Which part worked, what did you rule out, and what should they try next?",
+      "reason": "We wanted the answers to live with the code. A shared workflow gives people and agents a place to record the goal, the evidence and the next step while they still remember the details.",
+      "takeaway": "Write down the failing check and the last change that affected it. The next person can start with that clue, even if they never saw your chat.",
+      "action": "Walk through a handoff",
+      "more": "Read about workstreams"
+    },
+    "record": {
+      "id": "recorded-tests",
+      "label": "Recorded tests",
+      "sample": "record",
+      "title": "What did that passing test actually do?",
+      "lead": "A test says a task was saved. Did the task survive a reload, or did it just appear on screen for a moment?",
+      "reason": "We wanted reviewers to see the actions behind a result. A captioned recording lets someone jump to the reload and compare what the browser showed with what the test checked.",
+      "takeaway": "Look at the final step of the full-stack example. You can see the saved tasks after the reload and inspect the database query. The recording shows the sequence. The assertions decide whether the test passes.",
+      "action": "Watch the recorded test",
+      "more": "Read about recording a scenario"
+    },
+    "website": {
+      "id": "engineering-excellence",
+      "label": "Engineering Excellence",
+      "title": "How do you know the fix works?",
+      "lead": "Your new homepage looks great on a laptop. On a phone, half the headline is missing. A passing desktop test can still leave your visitors with a broken page.",
+      "reason": "We put the editor, agent and browser checks in the same workspace so you can reproduce a failure, inspect the change and run the same check again. A recording lets someone else see exactly what happened.",
+      "takeaway": "Try the web starter with a long headline without spaces. Watch the phone layout fail, then shorten the text and check both widths again. Seeing a check fail once gives you a reason to trust the next pass.",
+      "sample": "website",
+      "action": "Try the browser check",
+      "more": "Read about the web starter"
+    },
+    "wrap": {
+      "id": "wrapping",
+      "label": "Wrap a repo",
+      "sample": "wrap",
+      "title": "Why should a project inherit your editor settings?",
+      "lead": "You want to study a robotics project and maybe send a small fix. The maintainers only need your change to the robot code.",
+      "reason": "A wrapper gives your tools and editor settings a home outside the upstream checkout. Its Git submodule points to the exact revision you explored.",
+      "takeaway": "You can keep your setup for next time and review the changes to the upstream code separately. The submodule is still a writable checkout, so review unfamiliar scripts before running them.",
+      "action": "Inspect a wrapper",
+      "more": "Read about wrapping a project"
+    },
+    "upgrades": {
+      "id": "upgrade-trials",
+      "label": "Upgrades",
+      "sample": "upgrades",
+      "title": "What if the update breaks your day?",
+      "lead": "A new IDE fixes an annoying bug. Only after opening your real project do you discover that your debugger has stopped working.",
+      "reason": "We wanted you to try an upgrade on your own checkout before asking teammates to change their tools. DevCapsule keeps your committed versions available during the trial.",
+      "takeaway": "Test your usual build and debugger, then commit the trial promptly if you’re happy. Discarding a trial rolls back every tool update in it together. Project edits and IDE settings stay as they are.",
+      "action": "Try a version change",
+      "more": "Read about trial upgrades"
+    }
+  },
+  "headline": [
+    "isolation",
+    "website",
+    "agents"
+  ],
+  "cards": [
+    [
+      "web",
+      "panels-top-left",
+      "Build a website",
+      "Start with HTML, CSS and JavaScript. Check your first change in a real browser.",
+      "Start building"
+    ],
+    [
+      "agents",
+      "square-terminal",
+      "Bring your AI agent",
+      "Sign in to your preferred agent and give it a small task in a fresh project.",
+      "Choose an agent"
+    ],
+    [
+      "wrap",
+      "folder-git-2",
+      "Explore a repository",
+      "Try a public Java project without adding your IDE setup to its source tree.",
+      "Wrap a repo"
+    ]
+  ],
+  "profiles": [
+    [
+      "web",
+      "Build a website",
+      "panels-top-left",
+      "Change your first page.",
+      "Use the static-web starter to make a site, edit a headline and check it in Chromium. You can do it yourself or ask a coding agent.",
+      "your-project/new-project"
+    ],
+    [
+      "hello",
+      "No AI account",
+      "terminal",
+      "Say hello from your IDE.",
+      "Start with a blank folder. Run JavaScript in VSCodium without installing Node.js on your computer.",
+      "getting-started/first-session"
+    ],
+    [
+      "agents",
+      "Use an AI agent",
+      "sparkles",
+      "Give your agent a small task.",
+      "Open a fresh project with one coding agent and VSCodium. You’ll need your own provider account. Usage charges may apply.",
+      "working-with-ai/choose-an-agent"
+    ],
+    [
+      "wrap",
+      "Wrap a repo",
+      "folder-git-2",
+      "Look inside a robot.",
+      "Open a public robotics project as a Git submodule. Keep your Java tools and personal editor choices in a wrapper.",
+      "your-project/someone-elses-repository"
+    ],
+    [
+      "existing",
+      "Existing project",
+      "folder-open",
+      "Return to a familiar project.",
+      "Start in a trusted clone with a committed .devcapsule/ configuration. Your project already describes the tools it needs.",
+      "your-project/existing-repository"
+    ]
+  ],
+  "bakeryFilm": [
+    {
+      "start": 0,
+      "title": "Enter a headline without spaces",
+      "expected": "The sample starts with the 0.4.0 static-web template."
+    },
+    {
+      "start": 3.95,
+      "title": "Catch a failure on mobile",
+      "expected": "The title fits a desktop but runs past the right edge at 390 pixels."
+    },
+    {
+      "start": 6.1,
+      "title": "Inspect the narrow layout",
+      "expected": "The text has no natural place to wrap. Some words disappear."
+    },
+    {
+      "start": 8.4,
+      "title": "Change the headline",
+      "expected": "A shorter sentence with spaces gives the browser a place to break the line."
+    },
+    {
+      "start": 11.35,
+      "title": "Verify both sizes",
+      "expected": "The new heading appears in each frame without widening either page."
+    }
+  ],
+  "hero": {
+    "promise": "Available in minutes. Batteries included.",
+    "intro": "Run your AI agent, IDE and tools together in Docker. Your project is writable. The rest of your home directory stays outside by default."
+  },
+  "release": "0.4.0",
+  "install": {
+    "install": "(\n  set -eu\n  download_dir=\"$(mktemp -d)\"\n  cd \"$download_dir\"\n  release_url=\"https://github.com/mycodespace-ai/devcapsule/releases/download/v0.4.0\"\n  curl --fail --location --output devcapsule.pex \"$release_url/devcapsule.pex\"\n  curl --fail --location --output devcapsule.pex.sha256 \"$release_url/devcapsule.pex.sha256\"\n  sha256sum --check devcapsule.pex.sha256\n  mkdir -p \"$HOME/.local/bin\"\n  install -m 0755 devcapsule.pex \"$HOME/.local/bin/devcapsule\"\n)",
+    "macInstall": "(\n  set -eu\n  folder=\"$(mktemp -d)\"\n  cd \"$folder\"\n  base=\"https://github.com/mycodespace-ai/devcapsule/releases/download/macos-arm64-v0.4.0\"\n  for name in devcapsule-macos-arm64 devcapsule-linux-arm64 devcapsule-linux-amd64 SHA256SUMS; do\n    curl -fL -o \"$name\" \"$base/$name\"\n  done\n  shasum -a 256 -c SHA256SUMS\n  mkdir -p \"$HOME/.local/bin\" \"$HOME/.local/lib/devcapsule\"\n  install -m 755 devcapsule-macos-arm64 \"$HOME/.local/bin/devcapsule\"\n  install -m 755 devcapsule-linux-arm64 devcapsule-linux-amd64 \"$HOME/.local/lib/devcapsule/\"\n) && {\n  export PATH=\"$HOME/.local/bin:$PATH\"\n  export DEVCAPSULE_RUNTIME_PEX=\"$HOME/.local/lib/devcapsule\"\n  \"$HOME/.local/bin/devcapsule\" version\n}",
+    "macExports": "export PATH=\"$HOME/.local/bin:$PATH\"\nexport DEVCAPSULE_RUNTIME_PEX=\"$HOME/.local/lib/devcapsule\""
+  },
+  "guideText": {
+    "home1": "Go from a code change in VSCodium to a working React app backed by FastAPI and PostgreSQL. Follow every step of a real end-to-end test.",
+    "ending1": "Free and open source. Bring your own AI account or try it without one.",
+    "tour1": "Watch a Playwright run on this site’s web starter. A heading fits on desktop and spills off a phone screen. One edit makes both checks pass.",
+    "tour2": "This recording shows the browser exercise on this page. Playwright verifies that the long heading fails only at 390 pixels, then checks the revised heading at 390 and 1440 pixels. The installed starter adds its own error and layout checks.",
+    "tour3": "Try a long, unbroken headline on the starter site. Run the existing browser checks, fix the narrow layout and show me the before and after results.",
+    "signIn1": "Open <b>Terminal → New Terminal</b> in the IDE. Use your own provider account. DevCapsule does not automatically import your host sign-in.",
+    "signIn2": "Open the verification link shown by Codex and enter your private device code there. After approval, run <code>codex</code> in the same terminal.",
+    "signIn3": "Choose the sign-in option for your plan. Open the link printed by Claude Code and return the code if requested.",
+    "signIn4": "Follow the Google sign-in instructions from Antigravity. If it needs a local callback, check the network guide below.",
+    "signIn5": "Use the clipboard box on the left edge of the desktop tab to copy the printed link into your own browser. Keep session links and codes private. Host-browser permission can open links requested by an app. Printed URLs still need copying, and browser access alone won’t forward callback ports.",
+    "start1": "Use Linux x86-64, Windows with WSL2, or the <a href=\"#/download/mac\">experimental Apple silicon installer</a>. Start Docker first. If you already installed DevCapsule, skip ahead.",
+    "start2": "This clones the public RobotCode2025Public project under your new wrapper. Review its source before executing scripts.",
+    "start3": "Confirm your Git identity and review the base image and software downloads. The profile configures VSCodium, Node.js, Playwright and three coding agents.",
+    "start4": "Use your own creator URL or an identifier such as <code>mailto:you@example.org</code>. ",
+    "start5": "On Apple silicon, add <code>--platform linux-amd64</code> to the init command to use emulation. Use the capsule browser for previews. Linux and WSL2 enable host networking and browser links for this profile. For a smaller first setup, try the <a href=\"#/start/hello\">no-account guide</a>.",
+    "start6": "In the root of your configured clone, review its settings and run the command below. For an unconfigured project, follow the existing repository guide.",
+    "start7": "Look for the desktop URL. If the desktop doesn’t open, copy the full URL into a browser on this computer. Keep both desktop and console links private.",
+    "start8": "First launch pulls images and builds the workspace. It can take several minutes or longer. Later launches reuse cached layers.",
+    "start9": "To let apps request links in your computer’s browser, use this command instead before launching.",
+    "start10": "Open <code>site/index.html</code> in VSCodium. Replace the text inside <code>&lt;h1&gt;</code> with <strong>Fresh bread. Every day.</strong> and save. Or ask your agent to do it.",
+    "start11": "In site/index.html, change only the main heading to “Fresh bread. Every day.” Show me the diff and run the existing browser checks.",
+    "start12": "In VSCodium, open <b>Terminal → New Terminal</b>. Use the clipboard panel on the left edge of the desktop tab to paste across the boundary.",
+    "start13": "Check that Chromium finishes without errors at desktop and mobile sizes. Then preview the site.",
+    "start14": "Open <code>http://127.0.0.1:8000</code> in your host browser on Linux or WSL2, or inside the capsule on Mac and look for the new heading. Press <b>Ctrl+C</b> in the IDE terminal to stop the server.",
+    "start15": "Create hello.js with a single console.log that prints Hello, DevCapsule! Run it with Node and show me the output.",
+    "start16": "Inspect <code>hello.js</code> in the Explorer. In a new IDE terminal, confirm you get the same greeting.",
+    "start17": "Expand <b>RobotCode2025Public</b> in the IDE. Locate the build file and the source directory. At the wrapper root, inspect <code>.gitmodules</code> to see which project is linked. Your <code>.devcapsule/</code> setup stays outside that submodule.",
+    "start18": "In another host terminal from this project, inspect the current versions and any trial before upgrading.",
+    "start19": "In VSCodium choose <b>Terminal → New Terminal</b>. To paste, use the clipboard panel on the left edge of the desktop tab.",
+    "start20": "Look for <b>Hello, DevCapsule!</b> from Node inside your capsule.",
+    "start21": "Save your edits and choose <b>File → Exit</b> inside the IDE. Closing the browser tab alone can leave it running. To resume, run the same command from this project and open the new desktop link.",
+    "start22": "Check that Docker runs as your normal user, that you have free space and that any required download approvals are in place. If you only wanted a trial, stop the session and review the sample folder before removing it. Keep any files you want. Cached images and local checkout settings can remain.",
+    "start23": "Agents can edit the whole project, including Git history. Use a sample folder or keep an independent backup.",
+    "macGuide1": "On an Apple silicon Mac, start Docker Desktop and wait for it to be ready. Open Terminal. You won’t need to install Python or build anything from source.",
+    "macGuide2": "This experimental release was built separately on a Mac and is not notarized by Apple. Intel Macs are untested. Review the ",
+    "macGuide3": "Paste this block into Terminal. It downloads the Mac launcher and both Linux runtimes, checks all three files and installs them for your user account.",
+    "macGuide4": "Keep this Terminal window open. The no-account example is a good first test. Accept the default <code>linux-arm64</code> platform when asked.",
+    "macGuide5": "For future sessions, add the following lines to your shell profile (<code>~/.zshrc</code> for interactive zsh). They tell the launcher where to find the runtimes.",
+    "download1": "Choose your platform. Python is included. Allow several gigabytes of free space for Docker images and your IDE.",
+    "download2": "Look for <code>Linux x86_64</code>, Docker server details, a Buildx version and a Git version. Resolve any errors before continuing.",
+    "download3": "Enable Docker Desktop’s Linux integration for your WSL2 distribution. Use its Linux terminal and keep projects inside the Linux filesystem. ",
+    "download4": "Run these as your ordinary Linux user. You also need curl, sha256sum and install.",
+    "download5": "Paste this block into the same terminal. It downloads the launcher and its checksum from GitHub and installs only after verification.",
+    "download6": "Expect <code>devcapsule.pex: OK</code>. A checksum failure means you should stop and retry from the official release.",
+    "download7": "Prefer a manual download? Verify it against the release checksum before running it.",
+    "lab1": "Change the heading on a real DevCapsule starter page. Check the result at two screen sizes. No installation or AI account needed.",
+    "lab2": "These checks run in your browser. They look for the new heading and horizontal overflow in the preview."
+  },
+  "macNotice": "Apple silicon update. The experimental Mac release now includes prebuilt executables. Follow the Mac release instructions instead of the source build below."
+}
