@@ -4,7 +4,7 @@ role: getting-started
 aliases:
   - /docs/guides/first-session/
 weight: 2
-updated: 2026-12-14
+updated: 2026-12-28
 ---
 # Your first session
 
@@ -29,7 +29,8 @@ This requires Node.js for the project and selects `frontend-ide` (default
 provider VSCodium) for your checkout. The `--ide codium` alias selects the same IDE. Choosing `--ide vscode` instead
 selects Visual Studio Code and adds its vendor download consent question.
 
-Answer the interactive prompts as follows:
+On a Mac with Apple silicon, press **Enter** to accept `linux-arm64`
+when asked which platform to use. For the remaining prompts, use these answers.
 
 | Prompt | What to enter |
 |---|---|

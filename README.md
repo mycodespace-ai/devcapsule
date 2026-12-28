@@ -22,7 +22,7 @@ and choose any local settings it needs.
 
 **[Try the fifteen-minute walkthrough](docs/getting-started/first-session.md)**
 on Linux x86-64. You can try it without an AI account. On Windows, [read the WSL2 notes first](docs/platforms/windows-wsl2.md).
-On Apple silicon, [install the experimental Mac release](https://github.com/mycodespace-ai/devcapsule/releases/tag/macos-arm64-v0.4.0) with Docker Desktop running.
+On a Mac with Apple silicon, [check Docker and Buildx and install the Mac launcher](docs/platforms/macos.md).
 
 **The environment your agent tests in is the one you debug in.**
 
@@ -72,8 +72,8 @@ At the start of the next session, the incoming agent or developer reads [`CURREN
 
 ### Good fit today
 
-- You work on Linux x86-64, or on Windows through WSL2, with Docker and Git
-  installed.
+- You work on Linux x86-64, Windows through WSL2 or a Mac with Apple silicon,
+  with Docker, Buildx and Git installed.
 - You use a JetBrains IDE, Eclipse or VS Code, and want to use the debugger
   on code your agent has changed.
 - You run agents on real projects and want to leave them alone without
@@ -87,8 +87,6 @@ At the start of the next session, the incoming agent or developer reads [`CURREN
   cover your needs. [Compare DevCapsule with other agent environments (November 2026)](engineering-docs/blog/2026-11-18-comparing-agent-environments.md).
 - Your isolation requirements call for a separate virtual machine. DevCapsule
   uses Docker containers.
-- On Apple Silicon, the [macOS launcher](docs/platforms/macos.md) is an
-  experimental source build for Docker Desktop.
 - A polished experience: this is pre-V1. Expect edges, and expect every edge
   to have a file.
 

@@ -307,7 +307,7 @@
   "release": "0.4.0",
   "install": {
     "install": "(\n  set -eu\n  download_dir=\"$(mktemp -d)\"\n  cd \"$download_dir\"\n  release_url=\"https://github.com/mycodespace-ai/devcapsule/releases/download/v0.4.0\"\n  curl --fail --location --output devcapsule.pex \"$release_url/devcapsule.pex\"\n  curl --fail --location --output devcapsule.pex.sha256 \"$release_url/devcapsule.pex.sha256\"\n  sha256sum --check devcapsule.pex.sha256\n  mkdir -p \"$HOME/.local/bin\"\n  install -m 0755 devcapsule.pex \"$HOME/.local/bin/devcapsule\"\n)",
-    "macInstall": "(\n  set -eu\n  folder=\"$(mktemp -d)\"\n  cd \"$folder\"\n  base=\"https://github.com/mycodespace-ai/devcapsule/releases/download/macos-arm64-v0.4.0\"\n  for name in devcapsule-macos-arm64 devcapsule-linux-arm64 devcapsule-linux-amd64 SHA256SUMS; do\n    curl -fL -o \"$name\" \"$base/$name\"\n  done\n  shasum -a 256 -c SHA256SUMS\n  mkdir -p \"$HOME/.local/bin\" \"$HOME/.local/lib/devcapsule\"\n  install -m 755 devcapsule-macos-arm64 \"$HOME/.local/bin/devcapsule\"\n  install -m 755 devcapsule-linux-arm64 devcapsule-linux-amd64 \"$HOME/.local/lib/devcapsule/\"\n) && {\n  export PATH=\"$HOME/.local/bin:$PATH\"\n  export DEVCAPSULE_RUNTIME_PEX=\"$HOME/.local/lib/devcapsule\"\n  \"$HOME/.local/bin/devcapsule\" version\n}",
+    "macInstall": "(\n  folder=\"$(mktemp -d)\" || exit 1\n  cd \"$folder\" || exit 1\n  base=\"https://github.com/mycodespace-ai/devcapsule/releases/download/macos-arm64-v0.4.0\"\n  for file in devcapsule-macos-arm64 devcapsule-linux-arm64 devcapsule-linux-amd64 SHA256SUMS; do\n    curl -fL -o \"$file\" \"$base/$file\" || exit 1\n  done\n  shasum -a 256 -c SHA256SUMS &&\n  mkdir -p \"$HOME/.local/bin\" \"$HOME/.local/lib/devcapsule\" &&\n  install -m 755 devcapsule-linux-arm64 devcapsule-linux-amd64 \"$HOME/.local/lib/devcapsule/\" &&\n  install -m 755 devcapsule-macos-arm64 \"$HOME/.local/bin/devcapsule\"\n) && {\n  export PATH=\"$HOME/.local/bin:$PATH\"\n  export DEVCAPSULE_RUNTIME_PEX=\"$HOME/.local/lib/devcapsule\"\n  \"$HOME/.local/bin/devcapsule\" version\n}",
     "macExports": "export PATH=\"$HOME/.local/bin:$PATH\"\nexport DEVCAPSULE_RUNTIME_PEX=\"$HOME/.local/lib/devcapsule\""
   },
   "guideText": {
@@ -321,7 +321,7 @@
     "signIn3": "Choose the sign-in option for your plan. Open the link Claude Code prints. If it asks for a code, paste it back into the terminal.",
     "signIn4": "Follow the Google sign-in steps in Antigravity. If the browser can’t connect back to the capsule, open the network guide below.",
     "signIn5": "Copy the link through the clipboard panel on the left edge of the desktop tab. Open it in your own browser. Keep links and codes private. Host-browser access lets apps ask to open a link. You still need to copy printed links, and some sign-ins also need a network connection back to the capsule.",
-    "start1": "Start Docker first. Choose Linux x86-64, Windows with WSL2 or <a href=\"#/download/mac\">Apple silicon (experimental)</a>. If you already have DevCapsule, skip this step.",
+    "start1": "Start Docker first. Choose Linux x86-64, Windows with WSL2 or <a href=\"#/download/mac\">Mac with Apple silicon</a>. If you already have DevCapsule, skip this step.",
     "start2": "You now have a wrapper with the public RobotCode2025Public repository inside it. Read the code before you run any unfamiliar scripts.",
     "start3": "Check the name and email Git will use. Review the base image and downloads before approving them. The starter sets up VSCodium, Node.js, Playwright and three coding agents.",
     "start4": "When asked who created the project, enter your own URL or an address like <code>mailto:you@example.org</code>. ",
@@ -344,9 +344,9 @@
     "start21": "Save your work. Choose <b>File → Exit</b> in the IDE. Closing the browser tab can leave the IDE running. To come back, run this command in the same project folder and open the new desktop link.",
     "start22": "Check that your usual account can run Docker, that you have free disk space and that you approved the required downloads. Done with the sample? Stop the session and save anything you want to keep before deleting the sample folder. Cached images and local settings may remain.",
     "start23": "Your agent can change any file in the project, including its Git history. Start with a sample or keep a separate backup.",
-    "macGuide1": "On your Apple silicon Mac, start Docker Desktop. Once it’s ready, open Terminal. You can skip the Python setup and build steps.",
-    "macGuide2": "We built this experimental release separately on a Mac. Apple hasn’t notarized it, and we haven’t tested Intel Macs. Review the ",
-    "macGuide3": "Paste the whole block into Terminal. It downloads the Mac launcher and two Linux runtimes, verifies all three files and installs them for your account.",
+    "macGuide1": "Start Docker on your Apple silicon Mac. Docker Desktop for Mac includes Buildx. Once Docker is running, open Terminal and check that you see Docker server details and a Buildx version.",
+    "macGuide2": "Apple hasn’t notarized this build. Intel Macs are untested. Review the ",
+    "macGuide3": "Paste this block into Terminal. It downloads the Mac launcher and both Linux runtimes, checks all three files and installs them for your account. No Python setup or source build required.",
     "macGuide4": "Keep this Terminal window open for your first run. Try the greeting below and accept the default <code>linux-arm64</code> platform when prompted.",
     "macGuide5": "To use DevCapsule in new Terminal windows, add these lines to your shell profile (<code>~/.zshrc</code> for interactive zsh). They tell the launcher where to find its runtimes.",
     "download1": "Choose your computer below. Python comes with the launcher. Leave several gigabytes free for Docker images and your IDE.",
@@ -358,6 +358,5 @@
     "download7": "Downloading by hand? Check the file against the release checksum before you run it.",
     "lab1": "You’re writing the sign for a bakery. What would bring you in off the street? Try your headline on two screen sizes. No installation or account needed.",
     "lab2": "Choose Apply &amp; check to try both screens. For a useful failure, enter one very long word. See where the page spills over, then give the headline room to wrap."
-  },
-  "macNotice": "Using an Apple silicon Mac? The experimental download includes the launcher and runtimes. Follow the Mac release instructions to skip the source build below."
+  }
 }

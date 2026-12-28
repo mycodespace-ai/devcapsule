@@ -1,17 +1,17 @@
 ---
-description: Check prerequisites, download the DevCapsule executable for this release, verify its SHA-256 checksum, and install it under ~/.local/bin.
+description: Install DevCapsule on Linux, Windows with WSL2 or a Mac with Apple silicon. Check Docker and Buildx and verify the download.
 weight: 1
-updated: 2026-11-03
+updated: 2026-12-28
 ---
 # Install DevCapsule
 
-DevCapsule ships as a single executable for **Linux (`x86_64` / Intel-AMD
-64-bit)**. It requires a web browser and a working Docker daemon on the same
-machine. It does not run natively on macOS, Windows, or ARM. **On Windows, read
-[Windows via WSL2](../platforms/windows-wsl2.md) first** and run every command
-below inside your WSL2 Linux terminal. On an Apple Silicon Mac, read
-[macOS](../platforms/macos.md) for the experimental launcher you build from
-source; the steps below do not apply.
+You need a browser and a working Docker installation with Buildx.
+
+- **Mac with Apple silicon** — follow the [Mac installation guide](../platforms/macos.md)
+  to download the prebuilt launcher and its matching Linux runtimes.
+- **Windows** — set up [Windows via WSL2](../platforms/windows-wsl2.md)
+  first, then run the commands below in your WSL2 Linux terminal.
+- **Linux x86-64** — continue below in your Linux terminal.
 
 ## Check your computer
 

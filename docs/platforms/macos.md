@@ -1,16 +1,85 @@
 ---
-description: An experimental launcher you build from source runs on Apple Silicon Macs against Docker Desktop, with capsules emulated or native.
+description: Install the prebuilt DevCapsule launcher on a Mac with Apple silicon, check Docker and Buildx, and open your first project.
 weight: 3
-updated: 2026-11-04
+updated: 2026-12-28
 ---
 # macOS
 
-DevCapsule {{tag}} ships no macOS executable. The release executable is for
-64-bit Intel/AMD Linux and does not run on macOS.
+On a **Mac with Apple silicon**, start Docker, install the prebuilt launcher
+and open your project. Python comes with DevCapsule. Intel Macs are untested.
 
-The launcher in the source tree runs natively on **Apple Silicon Macs**
-(`darwin-arm64`) against **Docker Desktop**, built by you. This is
-experimental and not a supported platform in {{tag}}. Intel Macs are untested.
+## Check Docker and Buildx
+
+[Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/)
+includes the Buildx plugin. If you already have Docker and Buildx working,
+skip the installation. Start Docker and run these checks in Terminal.
+
+```bash
+docker info
+docker buildx version
+```
+
+Look for Docker server details and a Buildx version. If either check fails,
+wait for Docker to finish starting and verify that Buildx is installed before
+continuing. Allow several gigabytes of free space for images and your IDE.
+
+## Install DevCapsule
+
+If you’re reading the development docs, use the
+[current Mac guide](https://devcapsule.mycodespace.ai/docs/current/platforms/macos/)
+for a published download.
+
+The [Apple silicon release](https://github.com/mycodespace-ai/devcapsule/releases/tag/macos-arm64-{{tag}})
+includes a Mac launcher and two Linux runtimes. You run the launcher.
+It selects the runtime your project needs inside Docker. Install all three
+from the same release. Apple hasn’t notarized this build.
+
+Paste this block into Terminal to download, verify and install DevCapsule
+for your account.
+
+```bash
+(
+  folder="$(mktemp -d)" || exit 1
+  cd "$folder" || exit 1
+  base="https://github.com/mycodespace-ai/devcapsule/releases/download/macos-arm64-{{tag}}"
+  for file in devcapsule-macos-arm64 devcapsule-linux-arm64 devcapsule-linux-amd64 SHA256SUMS; do
+    curl -fL -o "$file" "$base/$file" || exit 1
+  done
+  shasum -a 256 -c SHA256SUMS &&
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/devcapsule" &&
+  install -m 755 devcapsule-linux-arm64 devcapsule-linux-amd64 "$HOME/.local/lib/devcapsule/" &&
+  install -m 755 devcapsule-macos-arm64 "$HOME/.local/bin/devcapsule"
+) && {
+  export PATH="$HOME/.local/bin:$PATH"
+  export DEVCAPSULE_RUNTIME_PEX="$HOME/.local/lib/devcapsule"
+  "$HOME/.local/bin/devcapsule" version
+}
+```
+
+Expect three `OK` results and `DevCapsule {{tag}}`. If a checksum fails,
+stop and check the download against the release. The block above sets up
+the current Terminal window. To use DevCapsule in new windows, add these
+lines to your shell profile (`~/.zshrc` for interactive zsh).
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+export DEVCAPSULE_RUNTIME_PEX="$HOME/.local/lib/devcapsule"
+```
+
+## Open your project
+
+In a trusted project that already has a DevCapsule configuration, run
+the following command from the project folder.
+
+```bash
+devcapsule project run
+```
+
+Review the requested permissions and open the desktop link in your browser.
+For a new project, follow [your first session](../getting-started/first-session.md).
+Press **Enter** when asked for a platform to use native ARM.
+
+## Choose a capsule platform
 
 A project runs as one of two capsule platforms:
 
@@ -26,13 +95,6 @@ as `linux-amd64`.
 
 ## What differs from Linux
 
-- **Two executables, or three.** On Linux the launcher copies itself into the
-  capsule. A macOS executable cannot run there, so you build the Linux runtime
-  for each capsule platform you use and put them in one directory that
-  `DEVCAPSULE_RUNTIME_PEX` names. Each launch delivers the one for its
-  project's platform and refuses one of another DevCapsule version. Rebuild
-  them whenever you rebuild the launcher: runtimes of the same version from
-  another commit are not told apart.
 - **Emulation.** Under `linux-amd64`, the first launch of an IDE builds its
   image under emulation: about ten minutes for PyCharm on a 14-core Mac. Later
   launches reuse the image. The IDE runs slower than on a native host.
@@ -51,51 +113,6 @@ as `linux-amd64`.
 - **File sharing.** Keep projects under a directory Docker Desktop shares, by
   default `/Users`, `/Volumes`, `/private`, `/tmp` and `/var/folders`. Files the
   capsule writes there belong to your user.
-
-## Build and install
-
-You need Docker Desktop with several gigabytes free under **Settings →
-Resources → Disk usage limit**, and about as much free on the Mac itself, plus
-Git and Python 3.12. From a clean checkout of a published commit:
-
-```bash
-git clone https://github.com/mycodespace-ai/devcapsule.git
-cd devcapsule/devcapsule-src
-python3.12 -m venv .venv
-.venv/bin/pip install -r dev-requirements.txt
-.venv/bin/pip install -e . --no-deps
-revision="$(git rev-parse HEAD)"
-DEVCAPSULE_SCIE_PLATFORM=macos-aarch64 PYTHON=.venv/bin/python \
-  scripts/build-pex.sh --source-revision "$revision" --allow-unpublished-revision \
-  --output dist/devcapsule-macos-arm64
-for target in amd64:linux-x86_64 arm64:linux-aarch64; do
-  git -C .. archive HEAD | docker run --rm -i --platform "linux/${target%%:*}" \
-    -v "$PWD/dist:/out" python:3.12-slim sh -c "
-      mkdir /build && tar -x -C /build && cd /build/devcapsule-src &&
-      python -m venv /venv && /venv/bin/pip install -q -r dev-requirements.txt &&
-      /venv/bin/pip install -q -e . --no-deps &&
-      DEVCAPSULE_SCIE_PLATFORM=${target#*:} PYTHON=/venv/bin/python scripts/build-pex.sh \
-        --allow-local-source --output /out/devcapsule-linux-${target%%:*}"
-done
-```
-
-This writes the macOS launcher and a Linux runtime for each capsule platform,
-all from the same commit. `--allow-unpublished-revision` skips only the check
-that the commit is a branch tip; the commit itself must be public, since a base
-build installs the web console from it. Install them:
-
-```bash
-mkdir -p ~/.local/bin ~/.local/lib/devcapsule
-install -m 0755 dist/devcapsule-macos-arm64 ~/.local/bin/devcapsule
-install -m 0755 dist/devcapsule-linux-amd64 dist/devcapsule-linux-arm64 ~/.local/lib/devcapsule/
-export DEVCAPSULE_RUNTIME_PEX="$HOME/.local/lib/devcapsule"
-~/.local/bin/devcapsule version
-```
-
-Add the `export` line, and `$HOME/.local/bin` on your `PATH`, to your shell
-profile. Then continue with
-[your first session](../getting-started/first-session.md); init asks for the
-platform, and Enter takes `linux-arm64`.
 
 ## Run a project natively as `linux-arm64`
 
