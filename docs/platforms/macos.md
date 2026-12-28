@@ -25,7 +25,11 @@ continuing. Allow several gigabytes of free space for images and your IDE.
 
 ## Install DevCapsule
 
-The [Apple silicon release](https://github.com/mycodespace-ai/devcapsule/releases/tag/macos-arm64-v0.4.0)
+If you’re reading the development docs, use the
+[current Mac guide](https://devcapsule.mycodespace.ai/docs/current/platforms/macos/)
+for a published download.
+
+The [Apple silicon release](https://github.com/mycodespace-ai/devcapsule/releases/tag/macos-arm64-{{tag}})
 includes a Mac launcher and two Linux runtimes. You run the launcher.
 It selects the runtime your project needs inside Docker. Install all three
 from the same release. Apple hasn’t notarized this build.
@@ -37,7 +41,7 @@ for your account.
 (
   folder="$(mktemp -d)" || exit 1
   cd "$folder" || exit 1
-  base="https://github.com/mycodespace-ai/devcapsule/releases/download/macos-arm64-v0.4.0"
+  base="https://github.com/mycodespace-ai/devcapsule/releases/download/macos-arm64-{{tag}}"
   for file in devcapsule-macos-arm64 devcapsule-linux-arm64 devcapsule-linux-amd64 SHA256SUMS; do
     curl -fL -o "$file" "$base/$file" || exit 1
   done
@@ -52,7 +56,7 @@ for your account.
 }
 ```
 
-Expect three `OK` results and `DevCapsule v0.4.0`. If a checksum fails,
+Expect three `OK` results and `DevCapsule {{tag}}`. If a checksum fails,
 stop and check the download against the release. The block above sets up
 the current Terminal window. To use DevCapsule in new windows, add these
 lines to your shell profile (`~/.zshrc` for interactive zsh).
