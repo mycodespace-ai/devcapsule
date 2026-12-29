@@ -4,13 +4,28 @@ Mnemonic: `website`
 
 Start date: `2026-09-16`
 
-State: local first-visit editorial preview awaiting owner review, 2026-12-26
+State: Apple silicon installation guide awaiting parent PR #138 review, 2026-12-29
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Branch association: `ws-website/content-update`
 
 Integration target: DevCapsule `main` via PR after website integration.
+
+## Prebuilt Apple silicon launcher (2026-12-28)
+
+PR #137 landed at `a3c79b3f`. The owner confirmed Apple silicon is ready
+for ordinary use. Updated the release docs on `docs-0.4.0` at `123ab7aa`
+and the development guides. Website PR #17 adds Docker and Buildx checks
+and the Apple silicon label. The parent pins the merge `80ad7b1`,
+verified to match the reviewed tree at `e2a4b03`.
+The Mac installer checks all three binaries before installation. Tested
+with substitute downloads including a bad digest and failed transfer.
+The Mac release description on GitHub still carries the old status and
+links to the tag’s obsolete guide. No release metadata was edited.
+
+The incident collection on port 4181 is a separate local prototype under
+`~/DevCapsule-Preview/safe-preview`, outside the release changes.
 
 ## Local editorial preview (2026-12-26)
 
@@ -56,10 +71,9 @@ owns the pilot plan and the owner reviews it before outreach or publication.
 
 ## Planned Next Step
 
-Owner reviews the local copy. Check PR #137 before delivering the changes.
-After integration the owner runs Website on main and reviews the new test
-candidate before promotion. Candidate `website-candidate-51936730600-1`
-predates both wording changes.
+Review and merge parent PR #138. Run Website on main and review the new
+Apple silicon installation guide on the test site before
+promotion per `website/PUBLISHING.md`.
 
 ## Presentations on the website (2026-11-15)
 
@@ -619,7 +633,7 @@ W00 remains the highest website priority; this split does not reprioritize it.
 
 ## Open Threads
 
-- Pending copy merge and fresh candidate acceptance as above. Further design
+- Pending Mac guide integration and fresh candidate acceptance as above. Further design
   ideas wait until publication. Keep the console viewer adaptation in sync.
 - A clean Mac install, uncached startup timing and live account sign-in were
   not verified. Coordinate remaining UD-001 guide work with user-docs.
