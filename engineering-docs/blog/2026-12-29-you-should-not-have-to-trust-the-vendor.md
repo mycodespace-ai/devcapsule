@@ -1,6 +1,5 @@
 ---
 description: "Anthropic apologized for a hidden device check in its Claude apps. What that says about least privilege for coding agents, and what a capsule does and does not contain."
-draft: true
 ---
 # You should not have to trust the vendor
 
@@ -41,10 +40,10 @@ trust us less now" and "an apology won't fix that alone". He was three
 months into the job when the test ran, so I doubt the decision was his, and
 I take the apology as meant.
 
-I have been a paying Anthropic customer for a long time. I have also never
-trusted Anthropic with my computer, and the apology does not change that,
-for the same reason the test did not surprise me: I do not think trust is
-the right tool for this job.
+I have been a paying Anthropic customer for a long time, and I never had
+to trust Anthropic. The apology does not change that, for the same reason
+the test did not surprise me: I do not think trust is the right tool for
+this job.
 
 ## It was not the model
 
@@ -83,8 +82,9 @@ So most of us ran the agent on the host and hoped.
 That excuse is going away, and not only because of us. Agents ship their
 own sandboxes, Docker has microVM sandboxes, and JetBrains has Air; I
 [compared them in November](2026-11-18-comparing-agent-environments.md).
-Pick one. If you have none today, running an agent with your whole account
-behind it is a risk you are taking without getting anything for it.
+Pick one. In this day and age, if you run anyone's agent on top of your
+operating system with your full privileges, you are, how should I put it
+delicately, naive.
 
 ## What a capsule does
 
@@ -112,18 +112,19 @@ I would rather you hear this from me.
 - **It is a container, not a virtual machine.** It shares the host kernel.
   It keeps an agent from wandering; it is not a boundary I would stake a
   secret on against a determined attacker.
-- **Your code is still exposed.** The project directory is writable, and
-  the capsule has outbound internet, because the agent has to reach its
-  model. Anything in that directory, including a credential you left
-  there, can be read and sent.
-- **Grants are real grants.** The host Docker socket can give root-level
-  control of the host. DevCapsule's own development grants it, because our
-  test suite starts sibling capsules. I know what I handed over, which is
-  the point, but it is not "nothing else".
+- **What you hand over is handed over.** The capsule has outbound
+  internet, because the agent has to reach its model. That is not access
+  to anything of yours on the host. It does mean that what you put in the
+  project directory, including a credential you left there, is in the
+  agent's hands.
+- **Grants are real grants.** DevCapsule's own development grants the
+  agent the host Docker socket, because we build images and our tests
+  start other capsules. I gave that willingly and I know what it opens.
+  My daemon is rootless, so it is not root on my workstation; on a rootful
+  daemon the same grant can be. Docker-in-Docker would have been the
+  tighter choice.
 - **It does not contain a chat app.** DevCapsule runs IDEs and coding
   agents. It would not have put the Claude desktop app in a box.
-- **The agents are still the vendors'.** DevCapsule is free; Claude Code
-  and Codex need their own subscriptions and their own terms.
 
 It also happens to be a more productive way to work, which is the reason I
 would keep using it if every vendor were a saint: the IDE, the debugger,
@@ -131,17 +132,19 @@ the agent and their settings come back the way I left them, per project.
 
 ## About this entry
 
-The owner drafted this as a LinkedIn post on 2026-12-29 and asked Claude
-Code, running in a DevCapsule capsule, to check it and turn it into an
-entry. Yes, that is an Anthropic model reviewing a post about not trusting
-Anthropic; it ran with access to this repository and the network.
+I drafted this as a LinkedIn post on 2026-12-29. Claude Fable 5.2,
+Anthropic's own AI, collaborated on the final version and checked it for
+accuracy and fairness, working as Claude Code inside a DevCapsule capsule
+with access to this repository and the network. Yes, that is an Anthropic
+model reviewing a post about not having to trust Anthropic. The opinions
+are mine; where we disagreed on wording, I decided.
 
 The review changed five things. Osmani is a member of technical staff on
 Claude Code, not the person in charge of Claude. The incident was vendor
 app code, not a model or agent abusing privileges, so the argument was
 rebuilt around that. "Give it your code and nothing else" overstated what
-a capsule does, and the limits section replaced it. A sentence calling
-host users naive was cut. A link to a `.io` address was corrected to
+a capsule does, and the limits section replaced it. "Extremely naive"
+became "naive". A link to a `.io` address was corrected to
 `devcapsule.mycodespace.ai`.
 
 The quotations are from Osmani's post as reported by CyberScoop and

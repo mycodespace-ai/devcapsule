@@ -271,7 +271,7 @@ status file; internal WIP/archive documents use the local index in that status.
 
 ## Development Blog
 
-- [You should not have to trust the vendor](engineering-docs/blog/2026-12-29-you-should-not-have-to-trust-the-vendor.md) — the Claude apps' hidden device check, least privilege for coding agents, and the limits of a capsule; draft for owner review.
+- [You should not have to trust the vendor](engineering-docs/blog/2026-12-29-you-should-not-have-to-trust-the-vendor.md) — the Claude apps' hidden device check, least privilege for coding agents, and the limits of a capsule.
 - [One grammar instead of seven](engineering-docs/blog/2026-12-13-one-grammar-instead-of-seven.md) — PRs #92 to #98: replacing seven copies of the `project config` syntax with one typed Python grammar, moving its syntax checks to unit tests, and what cross-model review caught.
 - [Adventures in How not What: fourteen help screens to update Codex](engineering-docs/blog/2026-11-20-fourteen-help-screens-to-update-codex.md) — the undiscoverable component update path, its origin, how it passed review, and proposals to catch the next one.
 - [We upgraded Codex. It started the old server.](engineering-docs/blog/2026-11-19-codex-started-the-old-server.md) — reproducing a missing model across an image upgrade with a saved home; draft for owner review.
