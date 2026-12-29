@@ -35,7 +35,7 @@ lines of provenance:
 
 ## Entries
 
-- [You should not have to trust the vendor](2026-12-29-you-should-not-have-to-trust-the-vendor.md) — Anthropic's apology for a hidden device check in the Claude apps, least privilege for coding agents, and what a capsule does and does not contain.
+- [Why mycodespace's DevCapsule matters](2026-12-29-why-devcapsule-matters.md) — the owner's LinkedIn post on Anthropic's apology for a hidden device check and least privilege for coding agents, with the details from Claude Fable 5.2's review.
 - [One grammar instead of seven](2026-12-13-one-grammar-instead-of-seven.md) — how PRs #92 to #98 replaced seven copies of the `project config` syntax with one typed Python grammar, moved its syntax checks from subprocesses to unit tests, and what cross-model review caught.
 - [Adventures in How not What: fourteen help screens to update Codex](2026-11-20-fourteen-help-screens-to-update-codex.md) — a developer and their agent could not find how to update one component from `--help`; where the gap came from on 2026-09-21, why three reviews never saw it, and six proposals starting with a cold read by a fresh agent.
 - [We upgraded Codex. It started the old server.](2026-11-19-codex-started-the-old-server.md) — how a saved home changed the model picker after an upgrade, and the cost of fixing it in DevCapsule; draft for owner review.
