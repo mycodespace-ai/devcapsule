@@ -4,7 +4,7 @@ Mnemonic: `website`
 
 Start date: `2026-09-16`
 
-State: Apple silicon installation guide ready for review, 2026-12-28
+State: Apple silicon installation guide awaiting parent PR #138 review, 2026-12-29
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -17,7 +17,8 @@ Integration target: DevCapsule `main` via PR after website integration.
 PR #137 landed at `a3c79b3f`. The owner confirmed Apple silicon is ready
 for ordinary use. Updated the release docs on `docs-0.4.0` at `123ab7aa`
 and the development guides. Website PR #17 adds Docker and Buildx checks
-and the Apple silicon label. The parent pins its review commit `e2a4b03`.
+and the Apple silicon label. The parent pins the merge `80ad7b1`,
+verified to match the reviewed tree at `e2a4b03`.
 The Mac installer checks all three binaries before installation. Tested
 with substitute downloads including a bad digest and failed transfer.
 The Mac release description on GitHub still carries the old status and
@@ -70,8 +71,8 @@ owns the pilot plan and the owner reviews it before outreach or publication.
 
 ## Planned Next Step
 
-Merge website PR #17 and verify the resulting revision before finalizing
-the parent pin. Review the parent changes, then test a new candidate before
+Review and merge parent PR #138. Run Website on main and review the new
+Apple silicon installation guide on the test site before
 promotion per `website/PUBLISHING.md`.
 
 ## Presentations on the website (2026-11-15)
