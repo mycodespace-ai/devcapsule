@@ -5,8 +5,8 @@ description: "Anthropic apologized for a hidden device check in its Claude apps.
 
 *December 29, 2026.*
 
-Today Addy Osmani, one of the best-known engineers at Anthropic, apologized
-for a hidden device check in the Claude apps. I do not want to pile on; I want to say why I never had to
+Today Addy Osmani, the public face of Claude Code at Anthropic, apologized
+on the company's behalf for a hidden device check in the Claude apps. I do not want to pile on; I want to say why I never had to
 decide whether to believe him, and why you should not have to either.
 
 **TL;DR**
@@ -25,7 +25,9 @@ decide whether to believe him, and why you should not have to either.
 
 ## What happened
 
-Addy Osmani posted an apology on X. He is not a junior spokesman. He spent
+Addy Osmani posted an apology on X, in the first person plural: he spoke
+for Anthropic, and nobody at Anthropic has said otherwise. His profile
+there reads "Claude Code @anthropicai". He spent
 more than fourteen years at Google, where he led developer experience for
 Chrome, with teams behind Lighthouse, Core Web Vitals and Chrome DevTools,
 and was most recently a director in Google Cloud AI. He joined Anthropic in
@@ -40,8 +42,11 @@ operating system, the runtime environment. Anthropic says it was a
 fraud-prevention test that reached fewer than 10% of accounts, that it has
 ended the test for everyone, and that it is deleting what it collected.
 
-Osmani wrote "I want to say that we're sorry", and also "I know some of you
-trust us less now" and "an apology won't fix that alone". He was three
+Osmani wrote: "I want to say that we're sorry. This system fingerprinting
+check in the Claude apps is something we should have been way more
+transparent about and the code was broader than it needed to be. That
+wasn't okay at all, whatever our reasons were." He also wrote "I know some
+of you trust us less now" and "an apology won't fix that alone". He was three
 months into the job when the test ran, so I doubt the decision was his, and
 I take the apology as meant.
 
@@ -144,18 +149,19 @@ with access to this repository and the network. Yes, that is an Anthropic
 model reviewing a post about not having to trust Anthropic. The opinions
 are mine; where we disagreed on wording, I decided.
 
-The review changed five things. Osmani is a senior and
-well-known engineer on Claude Code, a former Google director, but his
-title is Member of Technical Staff; no source puts him in charge of
-Claude. The incident was vendor
+The review changed five things. Osmani spoke for Anthropic and
+is a former Google director, but his published title is Member of
+Technical Staff on Claude Code; no source puts him in charge of Claude,
+so the entry does not say so. The incident was vendor
 app code, not a model or agent abusing privileges, so the argument was
 rebuilt around that. "Give it your code and nothing else" overstated what
 a capsule does, and the limits section replaced it. "Extremely naive"
 became "naive". A link to a `.io` address was corrected to
 `devcapsule.mycodespace.ai`.
 
-The quotations are from Osmani's post as reported by CyberScoop and
-Techzine on 2026-12-29; they are fragments, not the full statement. The two
+The first quotation is the opening of Osmani's post as I read it on X on
+2026-12-29; the two shorter ones are as reported by CyberScoop and
+Techzine. Together they are excerpts, not the full statement. The two
 outlets differ on whether the mobile apps were included and on which
 account types were in the test, so the entry says "the Claude apps" and
 "fewer than 10% of accounts" and no more. Neither report says Claude Code
