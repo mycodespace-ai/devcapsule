@@ -5,8 +5,8 @@ description: "Anthropic apologized for a hidden device check in its Claude apps.
 
 *December 29, 2026.*
 
-Today an Anthropic engineer apologized for a hidden device check in the
-Claude apps. I do not want to pile on; I want to say why I never had to
+Today Addy Osmani, one of the best-known engineers at Anthropic, apologized
+for a hidden device check in the Claude apps. I do not want to pile on; I want to say why I never had to
 decide whether to believe him, and why you should not have to either.
 
 **TL;DR**
@@ -25,8 +25,13 @@ decide whether to believe him, and why you should not have to either.
 
 ## What happened
 
-Addy Osmani, a member of Anthropic's technical staff who joined in
-September to work on Claude Code, posted an apology on X. According to
+Addy Osmani posted an apology on X. He is not a junior spokesman. He spent
+more than fourteen years at Google, where he led developer experience for
+Chrome, with teams behind Lighthouse, Core Web Vitals and Chrome DevTools,
+and was most recently a director in Google Cloud AI. He joined Anthropic in
+September to work on Claude Code; his title there, by
+[his own biography](https://addyosmani.com/bio/), is Member of Technical
+Staff. According to
 [CyberScoop](https://cyberscoop.com/anthropic-removes-system-fingerprinting-check-claude-apps-apology/)
 and [Techzine](https://www.techzine.com/news/privacy-compliance/146850/anthropic-apologizes-for-claude-apps-spyware-antics/),
 the Claude apps had been running an encrypted check that collected more
@@ -139,8 +144,10 @@ with access to this repository and the network. Yes, that is an Anthropic
 model reviewing a post about not having to trust Anthropic. The opinions
 are mine; where we disagreed on wording, I decided.
 
-The review changed five things. Osmani is a member of technical staff on
-Claude Code, not the person in charge of Claude. The incident was vendor
+The review changed five things. Osmani is a senior and
+well-known engineer on Claude Code, a former Google director, but his
+title is Member of Technical Staff; no source puts him in charge of
+Claude. The incident was vendor
 app code, not a model or agent abusing privileges, so the argument was
 rebuilt around that. "Give it your code and nothing else" overstated what
 a capsule does, and the limits section replaced it. "Extremely naive"
