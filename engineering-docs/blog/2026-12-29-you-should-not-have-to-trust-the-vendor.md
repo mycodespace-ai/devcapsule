@@ -5,8 +5,8 @@ description: "Anthropic apologized for a hidden device check in its Claude apps.
 
 *December 29, 2026.*
 
-Today Addy Osmani, the public face of Claude Code at Anthropic, apologized
-on the company's behalf for a hidden device check in the Claude apps. I do not want to pile on; I want to say why I never had to
+Today Addy Osmani of Anthropic's Claude Code team apologized, for the team
+and for the company, for a hidden device check in the Claude apps. I do not want to pile on; I want to say why I never had to
 decide whether to believe him, and why you should not have to either.
 
 **TL;DR**
@@ -26,7 +26,8 @@ decide whether to believe him, and why you should not have to either.
 ## What happened
 
 Addy Osmani posted an apology on X, in the first person plural: he spoke
-for Anthropic, and nobody at Anthropic has said otherwise. His profile
+for the Claude team at least, and for the company in general. I do not
+know whether he is in charge of Claude. His profile
 there reads "Claude Code @anthropicai". He spent
 more than fourteen years at Google, where he led developer experience for
 Chrome, with teams behind Lighthouse, Core Web Vitals and Chrome DevTools,
