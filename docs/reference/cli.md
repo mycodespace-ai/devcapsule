@@ -123,7 +123,8 @@ refreshes generated guidance. Use `--require java` for any JDK or
 `--require 'java>=17'` for a minimum.
 A retry keeps matching submodules, initializes missing ones and refuses
 a conflicting registration. Inspect partial clones before retrying.
-See [Someone else's repository](../your-project/someone-elses-repository.md).
+See [Try it on an existing codebase](../your-project/project-wrap.md) and
+[Someone else's repository](../your-project/someone-elses-repository.md).
 
 ### `run`
 

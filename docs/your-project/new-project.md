@@ -1,6 +1,6 @@
 ---
 description: Start a new project from an empty directory with a curated profile or with explicit IDE, runtime, and coding agent flags, and commit .devcapsule/ with the first commit.
-weight: 2
+weight: 3
 updated: 2026-12-01
 ---
 # A new project

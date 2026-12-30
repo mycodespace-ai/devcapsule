@@ -1,6 +1,6 @@
 ---
 description: Run databases, caches, and companion services alongside a capsule and reach web applications inside the capsule from your host browser.
-weight: 4
+weight: 6
 updated: 2026-10-30
 ---
 # Services and ports

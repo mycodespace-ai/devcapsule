@@ -1,6 +1,6 @@
 ---
 description: How .devcapsule/devcapsule.toml and the platform lock define capabilities, minimums, environment inputs, and recommendations without granting permissions silently.
-weight: 3
+weight: 5
 updated: 2026-10-30
 ---
 # What a project declares
