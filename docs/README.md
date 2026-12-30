@@ -18,7 +18,7 @@ These pages describe {{tag}}; use the version switcher to inspect another releas
 | You want to | Read |
 |---|---|
 | See it work in fifteen minutes, with no AI account | [Your first session](getting-started/first-session.md) |
-| Open a repository you already have | [An existing repository](your-project/existing-repository.md) |
+| Open a repository you already have | [Try it on an existing codebase](your-project/project-wrap.md), or [An existing repository](your-project/existing-repository.md) when it already commits `.devcapsule/` |
 | Run a coding agent at full speed inside a clear boundary | [Choose an agent](working-with-ai/choose-an-agent.md) |
 
 ## Everything else, by the question you have
