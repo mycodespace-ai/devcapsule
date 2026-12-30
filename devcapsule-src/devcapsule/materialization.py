@@ -268,7 +268,7 @@ UNPACKED_DIRECTORY = "unpacked"
 UNPACKED_MARKER = ".devcapsule-unpacked.json"
 
 
-DEB_SURFACE_DIRECTORY = "installation"
+_UNPACKED_SUBDIRECTORY = "installation"
 
 
 def unpack_surface_archive(profile: SurfaceMaterialization, archive: Path, destination: Path) -> Path:
@@ -279,7 +279,7 @@ def unpack_surface_archive(profile: SurfaceMaterialization, archive: Path, desti
     completion marker beside the tree, and the image copies the tree whole.
     """
     if profile.deb_subdir is not None:
-        return extract_deb_directory(archive, profile.deb_subdir, destination / DEB_SURFACE_DIRECTORY)
+        return extract_deb_directory(archive, profile.deb_subdir, destination / _UNPACKED_SUBDIRECTORY)
     return normalize_archive_directory(archive, destination)
 
 
@@ -334,7 +334,7 @@ def _remove_unpacked_entry(path: Path) -> None:
 
 
 def _unpacked_root(marker: Path, sha256: str) -> str | None:
-    """Read a supported completion record whose root still exists inside the entry."""
+    """Read a supported completion record whose root is a strict subdirectory of the entry."""
     try:
         if marker.parent.is_symlink():
             return None
@@ -342,10 +342,16 @@ def _unpacked_root(marker: Path, sha256: str) -> str | None:
         if not isinstance(document, dict) or document.get("schema_version") != 1 or document.get("sha256") != sha256:
             return None
         root = document["root"]
-        if not isinstance(root, str) or not root or Path(root).is_absolute() or ".." in Path(root).parts:
+        if not isinstance(root, str) or not Path(root).parts or Path(root).is_absolute() or ".." in Path(root).parts:
             return None
         directory = marker.parent / root
-        if not directory.is_dir() or not directory.resolve().is_relative_to(marker.parent.resolve()):
+        parent_resolved = marker.parent.resolve()
+        directory_resolved = directory.resolve()
+        if (
+            not directory.is_dir()
+            or directory_resolved == parent_resolved
+            or not directory_resolved.is_relative_to(parent_resolved)
+        ):
             return None
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -1167,10 +1173,10 @@ def _prepare_locked_artifact(
     # unpacked once under the cache by digest, like the surface archive.
     if declaration.artifact_format == "tar-gz-directory":
         return unpacked_tree(cache_root, declaration.sha256,
-                             lambda tree: extract_tar_directory(acquired, tree))
+                             lambda tree: extract_tar_directory(acquired, tree / _UNPACKED_SUBDIRECTORY))
     if declaration.artifact_format == "zip-directory":
         return unpacked_tree(cache_root, declaration.sha256,
-                             lambda tree: extract_zip(acquired, tree))
+                             lambda tree: extract_zip(acquired, tree / _UNPACKED_SUBDIRECTORY))
     if declaration.artifact_format in {"file", "python-wheel"}:
         shutil.copyfile(acquired, destination)
         destination.chmod(0o700)
