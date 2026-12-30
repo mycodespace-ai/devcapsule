@@ -2026,18 +2026,18 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
         _VerifiedEdge(
             "grok-build", "3.36.19", _BASE_FAMILY_UBUNTU_24_04,
             "linux-amd64 recipe 11 (be0337ebf88c), 2026-12-30. "
-            "IDE smoke run 20261230T020451Z-6e7bf8 (test_ide_comes_alive[grok-build]): "
+            "IDE smoke run 20261230T060256Z-376bbd (test_ide_comes_alive[grok-build]): "
             "desktop and token-protected console HTTP 200, X11 window class='cursor cursor' "
-            "name='Grok Build', 197 distinct colours. The window shows the keyring prompt "
-            "and then the Log In / Sign Up screen; signed-in use was not exercised.",
+            "name='Grok Build', 190 distinct colours; /opt/grok-build holds no setuid file. "
+            "The window shows the keyring prompt over the log-in screen; signed-in use was not exercised.",
         ),
         _VerifiedEdge(
             "grok", "2.0.31", _BASE_FAMILY_UBUNTU_24_04,
-            "linux-amd64 container smoke 2026-12-30 on recipe-11 base "
-            "(v0.3.2.dev0-local-linux-x86_64, be0337ebf88c): verified unified binary SHA-256, "
-            "non-root uid 1000 grok --version (2.0.31 [unified]), GROK_HOME=/home/devcapsule/.grok, "
-            "GROK_DISABLE_AUTOUPDATER=1, seeded 0600 config.toml ([ui] permission_mode='always-approve') "
-            "loaded by grok inspect, and grok agent-host unpack into writable ~/.grok/runtime",
+            "linux-amd64 recipe 11 (be0337ebf88c), 2026-12-30. "
+            "Live capsule of every supported component (v0.4.1.dev0-local-linux-x86_64): verified unified "
+            "binary SHA-256, non-root uid 1000 grok --version (2.0.31 [unified]) from /opt/grok/bin on PATH, "
+            "GROK_DISABLE_AUTOUPDATER=1. The seeded [ui] permission_mode='always-approve' is the spelling "
+            "of the binary's own configuration reference; a signed-in turn was not exercised.",
         ),
         _VerifiedEdge(
             "gh", "2.108.0", _BASE_FAMILY_UBUNTU_24_04,

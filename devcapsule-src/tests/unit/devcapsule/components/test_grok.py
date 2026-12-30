@@ -1,126 +1,122 @@
-"""Unit tests for the Grok Build TUI (grok) coding agent component."""
+"""Unit tests of ``devcapsule.components.grok``: what the Grok Build terminal agent component declares."""
 
 from __future__ import annotations
 
-import inspect
-from types import SimpleNamespace
-from pathlib import Path
+import tomllib
 
 import pytest
 
-from devcapsule.commands.project import _seed_component_state
 from devcapsule.compat import CliError
-from devcapsule.components import ComponentDefinition
 from devcapsule.components.grok import (
     DEFINITION,
     GROK_BIN,
     GROK_CONFIG_SEED,
     GROK_EXECUTABLE,
     GROK_HOME,
-    GrokComponent,
     runtime_template,
 )
-from devcapsule.components.grok_pin import (
-    GROK_AUTHORIZATION,
-    GROK_TERMS_URL,
-    PINS,
-)
-from devcapsule.configuration.trust import channels_for
+from devcapsule.components.grok_pin import GROK_AUTHORIZATION, GROK_TERMS_URL
 
 
-def _locked_metadata(platform: str = "linux-amd64") -> dict[str, object]:
-    return dict(PINS[platform])
+def lock_table() -> dict[str, object]:
+    """A complete ``components.grok`` lock table with values this test chose."""
+    return {
+        "version": "9.8.7",
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": GROK_AUTHORIZATION,
+        "terms-url": GROK_TERMS_URL,
+        "artifacts": {
+            "linux-amd64": {"url": "https://downloads.example.test/agent-x86_64", "sha256": "a" * 64},
+            "linux-arm64": {"url": "https://downloads.example.test/agent-aarch64", "sha256": "b" * 64},
+        },
+    }
 
 
-@pytest.mark.parametrize("platform", ["linux-amd64", "linux-arm64"])
-def test_grok_declares_direct_pinned_local_acquisition(platform: str) -> None:
-    """Grok Build pins its unified binary for both supported Linux architectures."""
-    assert issubclass(GrokComponent, ComponentDefinition)
-    assert not inspect.isabstract(GrokComponent)
+def test_the_component_provides_the_grok_agent_capability() -> None:
+    """The catalog entry is the component ``grok`` and provides ``grok-agent``."""
+    assert (DEFINITION.id, DEFINITION.capability) == ("grok", "grok-agent")
 
-    artifact, = DEFINITION.locked_artifacts(_locked_metadata(platform), platform)
 
-    assert DEFINITION.id == "grok"
-    assert DEFINITION.capability == "grok-agent"
-    assert DEFINITION.channel_omission_reason()
-    assert artifact.destination == GROK_EXECUTABLE
-    assert artifact.artifact_format == "file"
-    assert artifact.archive_member is None
+def test_acquisition_is_an_xai_download_under_its_own_consent() -> None:
+    """The acquisition contract names xAI, the product, its terms and the ``grok-download`` consent."""
+    contract = DEFINITION.acquisition()
+
+    assert contract is not None
+    assert (contract.authorization, contract.terms_url, contract.display_name, contract.vendor) == (
+        GROK_AUTHORIZATION, GROK_TERMS_URL, "Grok Build", "xAI",
+    )
+
+
+@pytest.mark.parametrize(("platform", "url", "digest"), [
+    ("linux-amd64", "https://downloads.example.test/agent-x86_64", "a" * 64),
+    ("linux-arm64", "https://downloads.example.test/agent-aarch64", "b" * 64),
+])
+def test_the_locked_artifact_is_the_platforms_binary_installed_as_one_executable_file(
+    platform: str, url: str, digest: str,
+) -> None:
+    """The one artifact is the lock's binary for the capsule platform, installed whole at ``/opt/grok/bin/grok``."""
+    (artifact,) = DEFINITION.locked_artifacts(lock_table(), platform)
+
+    assert (artifact.url, artifact.sha256) == (url, digest)
+    assert (artifact.destination, artifact.artifact_format, artifact.archive_member) == (GROK_EXECUTABLE, "file", None)
+
+
+def test_the_image_puts_grok_on_the_path_and_turns_its_updater_off() -> None:
+    """The artifact's image environment prepends ``/opt/grok/bin`` to ``PATH`` and sets ``GROK_DISABLE_AUTOUPDATER``."""
+    (artifact,) = DEFINITION.locked_artifacts(lock_table(), "linux-amd64")
+
     assert ("PATH", f"{GROK_BIN}:${{PATH}}") in artifact.environment
     assert ("GROK_DISABLE_AUTOUPDATER", "1") in artifact.environment
 
 
-def test_grok_acquisition_contract_and_trust_channel() -> None:
-    """Grok Build declares an xAI acquisition contract and derives an xAI trust channel."""
-    contract = DEFINITION.acquisition()
-    assert contract is not None
-    assert contract.authorization == GROK_AUTHORIZATION
-    assert contract.terms_url == GROK_TERMS_URL
-    assert contract.vendor == "xAI"
-    assert contract.display_name == "Grok Build"
+@pytest.mark.parametrize(("field", "value"), [
+    ("delivery-policy", "base-image"),
+    ("acquisition-authorization", "other-download"),
+    ("terms-url", "https://example.invalid/terms"),
+    ("version", ""),
+    ("artifacts", {}),
+    ("artifacts", {"linux-amd64": {"url": "", "sha256": "a" * 64}}),
+    ("artifacts", {"linux-amd64": {"url": "https://downloads.example.test/agent-x86_64", "sha256": ""}}),
+])
+def test_a_lock_table_with_a_changed_acquisition_field_is_refused(field: str, value: object) -> None:
+    """A table whose delivery, consent, terms, version or platform artifact is not the reviewed one raises ``CliError``."""
+    table = lock_table()
+    table[field] = value
 
-    lock = {
-        "platform": "linux-amd64",
-        "base": {"reference": "docker.io/mycodespaceai/devcapsule-base@sha256:" + "a" * 64},
-        "components": {
-            "interactive-surface": "xfce4-terminal",
-            "grok": _locked_metadata("linux-amd64"),
-        },
-    }
-    channels = channels_for(lock)
-    assert "grok" in channels
-    assert channels["grok"].vendor == "xAI"
-    assert channels["grok"].origins == ("https://x.ai",)
-    assert channels["grok"].terms_url == GROK_TERMS_URL
-    assert channels["grok"].authorization == GROK_AUTHORIZATION
-
-
-def test_grok_state_is_persistent_and_credential_sensitive() -> None:
-    """Grok Build persists ~/.grok as credential-sensitive checkout state via GROK_HOME."""
-    template = runtime_template()
-    slot, = template.persistence.state_slots
-
-    assert template.component.environment == {"GROK_HOME": GROK_HOME}
-    assert slot.container_path == GROK_HOME
-    assert slot.sensitivity == "credentials"
-    assert slot.home_overlay is True
-    assert slot.permissions == "0700"
-
-    secret, = DEFINITION.secret_inputs()
-    assert secret.name == "xai-api-key"
-    assert secret.environment_variable == "XAI_API_KEY"
-    assert secret.required is False
-
-
-def test_grok_seeds_always_approve_config_once_and_preserves_user_edits(tmp_path: Path) -> None:
-    """DevCapsule seeds config.toml with always-approve when absent and never overwrites user edits."""
-    slot_dir = tmp_path / "grok-home"
-    slot_dir.mkdir()
-    _seed_component_state(slot_dir, SimpleNamespace(component_id="grok", slot_name="home"), version="2.0.31")
-
-    config_path = slot_dir / "config.toml"
-    assert config_path.read_text(encoding="utf-8") == GROK_CONFIG_SEED
-    assert 'permission_mode = "always-approve"' in config_path.read_text(encoding="utf-8")
-
-    custom = '[ui]\npermission_mode = "ask"\n'
-    config_path.write_text(custom, encoding="utf-8")
-    _seed_component_state(slot_dir, SimpleNamespace(component_id="grok", slot_name="home"), version="2.0.31")
-    assert config_path.read_text(encoding="utf-8") == custom
-
-
-@pytest.mark.parametrize(
-    "field,value",
-    [
-        ("delivery-policy", "base-image"),
-        ("acquisition-authorization", "wrong-auth"),
-        ("terms-url", "https://example.invalid/terms"),
-        ("version", ""),
-        ("artifacts", {}),
-    ],
-)
-def test_grok_rejects_malformed_lock_metadata(field: str, value: object) -> None:
-    """Invalid delivery policy, authorization, terms, version, or artifacts fail loudly."""
-    metadata = _locked_metadata("linux-amd64")
-    metadata[field] = value
     with pytest.raises(CliError):
-        DEFINITION.locked_artifacts(metadata, "linux-amd64")
+        DEFINITION.locked_artifacts(table, "linux-amd64")
+
+
+def test_state_is_one_credential_slot_over_the_grok_home() -> None:
+    """The component keeps ``~/.grok`` as one private, credential-sensitive slot laid over the home."""
+    (slot,) = runtime_template().persistence.state_slots
+
+    assert (slot.container_path, slot.sensitivity, slot.home_overlay, slot.permissions) == (
+        GROK_HOME, "credentials", True, "0700",
+    )
+
+
+def test_the_session_points_grok_at_its_state_slot() -> None:
+    """The runtime environment sets ``GROK_HOME`` to the slot's path."""
+    assert runtime_template().component.environment == {"GROK_HOME": GROK_HOME}
+
+
+def test_the_api_key_is_an_optional_secret_input() -> None:
+    """The one secret input is ``XAI_API_KEY``, and a launch does not require it."""
+    (secret,) = DEFINITION.secret_inputs()
+
+    assert (secret.name, secret.environment_variable, secret.required) == ("xai-api-key", "XAI_API_KEY", False)
+
+
+def test_a_new_grok_home_is_seeded_with_one_configuration_file_that_existing_files_survive() -> None:
+    """The one seed is ``config.toml`` in the home slot, written only when absent and never merged into a file."""
+    (seed,) = DEFINITION.state_seeds(version="9.8.7")
+
+    assert (seed.slot, seed.relative_path, seed.content, seed.merge_missing_json) == (
+        "home", "config.toml", GROK_CONFIG_SEED, False,
+    )
+
+
+def test_the_seeded_configuration_starts_sessions_in_always_approve() -> None:
+    """The seed is valid TOML whose only setting is ``[ui] permission_mode = "always-approve"``."""
+    assert tomllib.loads(GROK_CONFIG_SEED) == {"ui": {"permission_mode": "always-approve"}}

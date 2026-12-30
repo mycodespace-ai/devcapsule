@@ -103,6 +103,7 @@ __all__ = [
     "sha256_file",
     "surface_materialization_spec",
     "surface_profile",
+    "unpack_surface_archive",
     "unpacked_tree",
     "validate_base_image",
     "validate_locked_artifact",
@@ -265,6 +266,21 @@ ENTRYPOINT_CONTRACT = (
 
 UNPACKED_DIRECTORY = "unpacked"
 UNPACKED_MARKER = ".devcapsule-unpacked.json"
+
+
+DEB_SURFACE_DIRECTORY = "installation"
+
+
+def unpack_surface_archive(profile: SurfaceMaterialization, archive: Path, destination: Path) -> Path:
+    """Unpack a verified surface archive into the nonexistent ``destination`` and return its installation tree.
+
+    A ``.deb`` surface yields only its ``deb_subdir``. The tree is a child of
+    ``destination``, never ``destination`` itself: the cache writes its
+    completion marker beside the tree, and the image copies the tree whole.
+    """
+    if profile.deb_subdir is not None:
+        return extract_deb_directory(archive, profile.deb_subdir, destination / DEB_SURFACE_DIRECTORY)
+    return normalize_archive_directory(archive, destination)
 
 
 def unpacked_tree(cache_root: Path, sha256: str, unpack: Callable[[Path], Path]) -> Path:
@@ -978,14 +994,10 @@ def ensure_materialized_surface(
             else:
                 say(f"Preparing the unpacked {component_id} archive.")
                 try:
-                    deb_subdir = profile.deb_subdir
-
-                    def _unpack_surface(destination: Path) -> Path:
-                        if deb_subdir is not None:
-                            return extract_deb_directory(acquisition.path, deb_subdir, destination)
-                        return normalize_archive_directory(acquisition.path, destination)
-
-                    surface_root = unpacked_tree(cache_root, artifact.sha256, _unpack_surface)
+                    surface_root = unpacked_tree(
+                        cache_root, artifact.sha256,
+                        lambda destination: unpack_surface_archive(profile, acquisition.path, destination),
+                    )
                 except OSError as exc:
                     raise CliError(
                         f"Cannot unpack the verified {component_id} archive beneath "

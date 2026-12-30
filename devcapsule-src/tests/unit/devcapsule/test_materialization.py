@@ -44,9 +44,12 @@ from devcapsule.materialization import (
     parse_locked_environment,
     sha256_file,
     surface_materialization_spec,
+    surface_profile,
+    unpack_surface_archive,
     validate_base_image,
     verify_materialized_image,
 )
+from tests.deb_fixture import regular, write_deb
 from devcapsule.webconsole_bundle import BUNDLE_RESOURCE_NAME, LAUNCHER_WEBCONSOLE_PATH, build_webconsole_bundle
 
 
@@ -83,6 +86,53 @@ def codium_fixture_archive(path: Path) -> bytes:
             info.size = len(content)
             archive.addfile(info, io.BytesIO(content))
     return path.read_bytes()
+
+
+def vscode_fixture_archive(path: Path) -> bytes:
+    """A VS Code archive: one wrapping directory, and the sandbox helper setuid as the vendor ships it."""
+    with tarfile.open(path, "w:gz") as archive:
+        for member, mode, content in (
+            ("VSCode-linux-x64/code", 0o755, b"electron-binary-fixture"),
+            ("VSCode-linux-x64/bin/code", 0o755, b"#!/bin/sh\n"),
+            ("VSCode-linux-x64/chrome-sandbox", 0o4755, b"sandbox-helper-fixture"),
+        ):
+            info = tarfile.TarInfo(member)
+            info.mode = mode
+            info.size = len(content)
+            archive.addfile(info, io.BytesIO(content))
+    return path.read_bytes()
+
+
+def grok_build_fixture_package(path: Path, *, launcher: bool = True) -> bytes:
+    """A Grok Build package: the installation under ``usr/share/cursor`` and a desktop entry beside it."""
+    write_deb(path, [
+        regular("./usr/share/cursor/cursor", b"electron-binary-fixture", 0o755),
+        *([regular("./usr/share/cursor/bin/grok-build", b"#!/bin/sh\n", 0o755)] if launcher else []),
+        regular("./usr/share/cursor/chrome-sandbox", b"sandbox-helper-fixture", 0o4755),
+        regular("./usr/share/applications/cursor.desktop", b"[Desktop Entry]\n"),
+    ])
+    return path.read_bytes()
+
+
+def vscode_lock(**changed: object) -> dict[str, object]:
+    """A platform lock whose surface is ``vscode``, with fields of its table replaced."""
+    return {
+        "platform": "linux-amd64",
+        "base": {"reference": "docker.io/example/base@sha256:abc"},
+        "components": {
+            "interactive-surface": "vscode",
+            "vscode": {
+                "version": "9.8.7",
+                "delivery-policy": "local-materialization",
+                "acquisition-authorization": "vscode-download",
+                "terms-url": "https://code.visualstudio.com/license",
+                "url": "https://downloads.example.test/code-stable-x64.tar.gz",
+                "sha256": "c" * 64,
+                **changed,
+            },
+        },
+        "materialization": {"recipe": "vscode-local-materialization", "recipe-version": "2"},
+    }
 
 
 def artifact(path: Path, digest: str = "a" * 64) -> ArtifactSpec:
@@ -427,6 +477,107 @@ def test_codium_materialization_rejects_archive_missing_codium_layout(tmp_path: 
             recipe_id="vscode-local-materialization",
             component_id="codium",
         )
+
+
+def test_vscode_materialization_installs_the_wrapped_archive_without_a_setuid_sandbox(tmp_path: Path) -> None:
+    """``vscode`` materialization copies the archive's one wrapped directory to ``/opt/vscode`` with no setuid file and no ``chmod 4755``."""
+    source = tmp_path / "code-stable-x64.tar.gz"
+    payload = vscode_fixture_archive(source)
+    spec = ArtifactSpec("9.8.7", source.as_uri(), hashlib.sha256(payload).hexdigest(), None)
+    installed: list[Path] = []
+    built: dict[str, ImageDetails] = {}
+
+    def build(build_spec: ImageBuildSpec) -> None:
+        plan = build_spec.build_plan()
+        built[plan.image] = image_details(plan.image, dict(plan.labels))
+        installed.extend(copy.source for stage in plan.stages for copy in stage.plan.directories
+                         if copy.destination == "/opt/vscode")
+        assert not any("chmod" in step.args and "4755" in step.args for step in plan.exec_steps)
+        assert (installed[0] / "chrome-sandbox").stat().st_mode & 0o7777 == 0o755
+
+    image, created = ensure_materialized_surface(
+        base_reference="base:debug", base_identity="sha256:base", platform="linux-amd64", artifact=spec,
+        cache_root=tmp_path / "cache", inspect_image=built.get, build=build,
+        recipe_id="vscode-local-materialization", recipe_version="2", component_id="vscode",
+    )
+
+    assert created is True and image.startswith("devcapsule-local-vscode:")
+    assert len(installed) == 1 and installed[0].name == "VSCode-linux-x64"
+
+
+def test_grok_build_materialization_installs_only_the_package_subtree_without_a_setuid_sandbox(tmp_path: Path) -> None:
+    """``grok-build`` materialization copies ``usr/share/cursor`` of the package, and nothing else, to ``/opt/grok-build``."""
+    source = tmp_path / "cursor_9.8.7_amd64.deb"
+    payload = grok_build_fixture_package(source)
+    spec = ArtifactSpec("9.8.7", source.as_uri(), hashlib.sha256(payload).hexdigest(), None)
+    installed: dict[str, int] = {}
+    built: dict[str, ImageDetails] = {}
+
+    def build(build_spec: ImageBuildSpec) -> None:
+        plan = build_spec.build_plan()
+        built[plan.image] = image_details(plan.image, dict(plan.labels))
+        (root,) = (copy.source for stage in plan.stages for copy in stage.plan.directories
+                   if copy.destination == "/opt/grok-build")
+        installed.update((path.relative_to(root).as_posix(), path.stat().st_mode & 0o7777)
+                         for path in root.rglob("*") if path.is_file())
+        assert not any("chmod" in step.args and "4755" in step.args for step in plan.exec_steps)
+
+    image, created = ensure_materialized_surface(
+        base_reference="base:debug", base_identity="sha256:base", platform="linux-amd64", artifact=spec,
+        cache_root=tmp_path / "cache", inspect_image=built.get, build=build,
+        recipe_id="grok-build-local-materialization", recipe_version="1", component_id="grok-build",
+    )
+
+    assert created is True and image.startswith("devcapsule-local-grok-build:")
+    assert installed == {"cursor": 0o755, "bin/grok-build": 0o755, "chrome-sandbox": 0o755}
+
+
+def test_grok_build_materialization_rejects_a_package_missing_the_launcher(tmp_path: Path) -> None:
+    """``ensure_materialized_surface`` refuses a ``grok-build`` package whose subtree lacks ``bin/grok-build``."""
+    source = tmp_path / "cursor_9.8.7_amd64.deb"
+    payload = grok_build_fixture_package(source, launcher=False)
+    spec = ArtifactSpec("9.8.7", source.as_uri(), hashlib.sha256(payload).hexdigest(), None)
+
+    with pytest.raises(CliError, match="does not contain bin/grok-build"):
+        ensure_materialized_surface(
+            base_reference="base:debug", base_identity="sha256:base", platform="linux-amd64", artifact=spec,
+            cache_root=tmp_path / "cache", inspect_image=lambda _reference: None, build=lambda _spec: None,
+            recipe_id="grok-build-local-materialization", recipe_version="1", component_id="grok-build",
+        )
+
+
+def test_unpack_surface_archive_returns_a_package_subtree_inside_its_destination(tmp_path: Path) -> None:
+    """For a ``.deb`` surface the installation tree is a child of the destination, so the cache marker stays outside it."""
+    source = tmp_path / "cursor_9.8.7_amd64.deb"
+    grok_build_fixture_package(source)
+    destination = tmp_path / "unpacked"
+
+    root = unpack_surface_archive(surface_profile("grok-build"), source, destination)
+
+    assert root.parent == destination and (root / "cursor").is_file()
+
+
+def test_parse_locked_environment_reads_a_vscode_lock() -> None:
+    """``parse_locked_environment`` reads the surface, its artifact pin and the reviewed recipe from a ``vscode`` lock."""
+    locked = parse_locked_environment(vscode_lock())
+
+    assert (locked.component_id, locked.recipe_id, locked.recipe_version) == ("vscode", "vscode-local-materialization", "2")
+    assert (locked.artifact.url, locked.artifact.sha256) == (
+        "https://downloads.example.test/code-stable-x64.tar.gz", "c" * 64)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("delivery-policy", "base-image"),
+    ("acquisition-authorization", "other-download"),
+    ("terms-url", "https://example.invalid/terms"),
+    ("version", ""),
+    ("url", ""),
+    ("sha256", ""),
+])
+def test_parse_locked_environment_rejects_a_vscode_lock_with_a_changed_acquisition_field(field: str, value: str) -> None:
+    """A ``vscode`` lock whose delivery, consent, terms, version, URL or digest was changed raises ``CliError``."""
+    with pytest.raises(CliError):
+        parse_locked_environment(vscode_lock(**{field: value}))
 
 
 def test_parse_locked_environment_reads_codium_lock_without_variant() -> None:

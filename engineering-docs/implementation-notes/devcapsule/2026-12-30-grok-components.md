@@ -22,23 +22,36 @@ Requirements: `R-PRODUCT-001`, `R-PRODUCT-002`, `R-SCOPE-001`, `R-DOCS-002`
   - Reuses the `vscode` runtime adapter (`/opt/grok-build/cursor --user-data-dir=/ide-user-data --extensions-dir=/ide-extensions --no-sandbox <project>`) with durable checkout slots `user-data`, `extensions`, `cursor-state` (`~/.cursor`), and `cache`.
   - `GrokBuildDiscovery` reads `https://api2.cursor.sh/updates/api/download/stable/{linux-x64,linux-arm64}/cursor`.
 
+## Origin and review
+
+Grok wrote the first version of this change on a machine of its own and sent it as a patch.
+It could not run the suites that need our Docker host.
+The implementor pair applied the patch as commit `b0044d17` and checked each claim again here.
+The sections below record only what ran in this repository's capsule.
+
+## What the check of the patch changed
+
+- **Cache marker inside the installation.** The `.deb` subtree was unpacked straight into the cache directory that `unpacked_tree` marks. The marker file `.devcapsule-unpacked.json` was therefore copied into `/opt/grok-build`. `unpack_surface_archive` now unpacks the subtree into a child directory, as the tar surfaces already do.
+- **Sign-in sensitivity.** The `grok-build/user-data` slot holds the editor's sign-in. Its sensitivity is now `credentials`, not `personal`.
+- **Seed value.** The patch cited `grok inspect` as proof of the seeded `permission_mode`. `grok inspect` accepts any value, so it proves nothing. The value `always-approve` is correct: the binary's own `26-config-reference.md` lists `default / ask / auto / always-approve / bypassPermissions` for `ui.permission_mode`. `GROK_DISABLE_AUTOUPDATER` is documented in its `14-headless-mode.md`.
+- **Legacy VS Code tests.** The patch renamed `tests/test_vscode_component.py` into the unit tree and kept its patches, its multi-action tests and its command-line process. The file is now split by unit: `components/test_vscode.py`, `container_runtime/components/test_vscode.py`, `container_runtime/test_session.py`, `launch/pycharm/test_launcher.py`, `test_materialization.py`, `components/test_discovery.py`, `configuration/test_authorization.py`, `configuration/test_capability_selection.py` and `tests/unit/tests/e2e/test_ide_session.py`. The two command-line flows are integration tests in `tests/integration/test_vscode_selection.py`. No new or changed unit test patches anything.
+- **Injected readers.** `VscodeDiscovery` now takes its feed reader as a value, as `EclipseDiscovery` does. `tests/e2e/ide_session.py` gained the pure `init_arguments`.
+- **Extraction tests.** The `.deb` tests moved to `components/test_directory_artifacts.py`, one refusal per case, built with `tests/deb_fixture.py`.
+
 ## Validation
 
-- **Live `linux-amd64` Docker container smoke (2026-12-30):**
-  - Ran against pinned `recipe-11` base `docker.io/mycodespaceai/devcapsule-base@sha256:be0337ebf88cad8be2bda1e5219547da8182c82067134c217c4d60f69a2799b1` (`v0.3.2.dev0-local-linux-x86_64`) using a locally built CPython 3.12 PEX scie.
-  - Both `grok-build` (`3.36.19`) and `grok` (`2.0.31`) materialized cleanly after SHA-256 verification.
-  - Contained desktop and web console both answered HTTP 200; X11 top-level window `class='cursor cursor' name='Grok Build'` owned the display; `/opt/grok-build/cursor` ran with `--user-data-dir=/ide-user-data --extensions-dir=/ide-extensions --no-sandbox`; `/opt/grok-build/chrome-sandbox` had mode `0755`; `/ide-user-data`, `/ide-extensions`, `/home/devcapsule/.cursor`, and `/home/devcapsule/.grok` were `0700` owned by uid/gid `1000:1000`.
-  - Inside the container as uid `1000`: `which grok` -> `/opt/grok/bin/grok`, `grok --version` -> `grok 2.0.31 (6601fc1d2a9d, public 1.0.122) [unified]`, `GROK_HOME=/home/devcapsule/.grok`, `GROK_DISABLE_AUTOUPDATER=1`, `XAI_API_KEY` unset by default, seeded `~/.grok/config.toml` (`0600`) loaded cleanly by `grok inspect`, and `grok agent-host unpack` unpacked the embedded runtime into writable `/home/devcapsule/.grok/runtime/`.
-- **Unverified scope:**
-  - Native `linux-arm64` execution has not run on an arm64 Docker host; accordingly, `_LINUX_ARM64_MATRIX` omits `_VerifiedEdge` entries for `grok` and `grok-build` so `linux-arm64` selection honestly requires `--unverified`.
-  - Interactive provider sign-in (OAuth / API-key chat turn) and cross-restart credential persistence were not exercised in this automated smoke.
+All runs are from 2026-12-30 on `linux-amd64`, in this repository's capsule.
 
-## Official IDE smoke for `grok-build`
+- **Pins.** The four artifacts were downloaded from the pinned URLs. Each SHA-256 equals its pin. `https://x.ai/cli/unified/latest` answered `2.0.31` and the Cursor update feed answered `3.36.19` at commit `f95ea835`.
+- **Real packages.** `extract_deb_directory` unpacked both real `.deb` files (5056 files for amd64, 3773 for arm64). No file kept a setuid or setgid bit.
+- **Gate.** `nox -s build`: 4423 passed, 815 deselected, 1 xfailed, 1 xpassed; mypy clean on 446 files; test conventions 0 breaches; documentation contract passed.
+- **IDE smoke.** `nox -s ide-smoke -- --display --surface grok-build`: 1 passed. Evidence run `20261230T060256Z-376bbd`: console HTTP 200, X11 window `class='cursor cursor' name='Grok Build'`, 1600x1000 capture with 190 distinct colours, container removed. The image's `/opt/grok-build` holds no marker file and no setuid file; `chrome-sandbox` is `0755`.
+- **What the window shows.** The dialog "An OS keyring couldn't be identified" lies over the screen "Grok Build's AI features require you to be logged in". The smoke proves that the IDE owns a window. It does not prove a usable editor.
+- **Live capsule.** `pytest -m docker tests/integration/test_all_components_instantiation.py`: 1 passed. It requires `grok-agent`, authorizes `grok-download` and runs `grok --version` in the capsule. A manual run as uid `1000` printed `grok 2.0.31 (6601fc1d2a9d, public 1.0.122) [unified]`.
+- **Integration.** The resolution matrix, Grok, all-components, VS Code selection and project-init integration tests: 94 passed, 1 deselected.
 
-- `grok-build` is now a row in `SURFACES` in `devcapsule-src/tests/e2e/ide_session.py`, next to `vscode`: needs `("grok-build-ide",)`, window class `cursor`, consent `("grok-build-download", "true")`.
-- `nox -s pex` built `dist/devcapsule-local.pex`; `nox -s ide-smoke -- --display --surface grok-build` ran `test_ide_comes_alive[grok-build]`: **1 passed**, 7 deselected, in 24.22 s.
-- Evidence run `20261230T020451Z-6e7bf8`: desktop answered, web console answered HTTP 200 and refused a tokenless request with 403, X11 top-level window `class='cursor cursor' name='Grok Build'`, 1600x1000 capture with 197 distinct colours, container removed afterwards.
-- What the window shows: first the dialog "An OS keyring couldn't be identified for storing the encryption related data in your current desktop environment", then, after choosing "Use weaker encryption", the Grok Build welcome screen with **Log In** and **Sign Up** and the caption "Grok Build's AI features require you to be logged in". The smoke proves the IDE process owns a window; it does not prove a usable editor.
-- A recorded session through `tests.e2e.scenario_recorder serve`/`ctl` (with `grok-agent` and `browser-automation` added to the surface for that run) confirmed the same screens. `Control+`` and `Control+Shift+`` did not open an integrated terminal on the logged-out screen, and a second window started with `--classic` showed the same login screen. So the integrated terminal running `grok --version` could not be recorded without signing in, which was not done.
-- The legacy `tests/test_vscode_component.py` asserted that every surface other than `vscode` has no consents. Editing a legacy test is refused by the conventions gate, so the file was retired into `tests/unit/devcapsule/components/test_vscode.py`. Its command-line calls now start `python -m devcapsule` as a process, and the surface test also checks the `grok-build` row.
-- `grok` agent: the repository's docker-marked `test_all_supported_components_instantiate_live_capsule` already requires `grok-agent`, authorizes `grok-download`, and checks `grok --version` inside the live capsule. It passed (1 passed, 1 deselected).
+## Not verified
+
+- Native `linux-arm64` execution. The arm64 matrix has no verified edge for `grok` or `grok-build`, so selection there requires `--unverified`.
+- Sign-in, a model turn, and credentials that survive a relaunch, for both components.
+- The first patch's report of `grok agent-host unpack` and of slot modes inside a live Grok Build capsule was not repeated here.

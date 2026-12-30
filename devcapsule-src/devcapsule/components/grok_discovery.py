@@ -11,6 +11,14 @@ from devcapsule.components.channels import ChannelReport, ChannelVersion
 from devcapsule.components.grok_pin import GROK_FEED_BASE_URL
 
 
+__all__ = [
+    "GrokDiscovery",
+    "PLATFORM_ARCHITECTURES",
+    "SOURCE",
+    "USER_AGENT",
+    "read_text",
+]
+
 SOURCE = f"{GROK_FEED_BASE_URL}/latest"
 USER_AGENT = "devcapsule-component-check"
 PLATFORM_ARCHITECTURES: dict[str, str] = {

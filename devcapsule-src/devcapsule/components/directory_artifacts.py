@@ -1,4 +1,10 @@
-"""extract_tar_directory unpacks bounded toolchains with internal regular-file aliases."""
+"""Unpack a verified archive into a fresh directory, within limits and without following links.
+
+Public operations: ``extract_tar_directory`` unpacks a gzip tar of a toolchain
+whose symbolic links name regular files of the archive.
+``extract_deb_directory`` unpacks one directory subtree of a Debian binary
+package. It runs no maintainer script and installs no setuid or setgid bit.
+"""
 import os
 from pathlib import Path, PurePosixPath
 import shutil

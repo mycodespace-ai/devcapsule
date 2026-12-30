@@ -26,6 +26,15 @@ from devcapsule.components.grok_build_pin import (
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
 
 
+__all__ = [
+    "DEFINITION",
+    "GROK_BUILD_CURSOR_HOME",
+    "GROK_BUILD_INSTALLATION_PATH",
+    "GrokBuildComponent",
+    "logical_state_slots",
+    "runtime_template",
+]
+
 GROK_BUILD_INSTALLATION_PATH = "/opt/grok-build"
 GROK_BUILD_CURSOR_HOME = "/home/devcapsule/.cursor"
 
@@ -126,11 +135,13 @@ def _runtime_template() -> ComponentRuntimeTemplate:
                             "user-data",
                             "/ide-user-data",
                             kind="durable",
-                            sensitivity="personal",
+                            # The application needs a sign-in. A capsule has no OS
+                            # keyring, so the session it stores here is readable.
+                            sensitivity="credentials",
                             reconstructable=False,
                             deletion_effect=(
-                                "Removes editor settings, keybindings, snippets, "
-                                "and per-workspace state."
+                                "Removes the sign-in, editor settings, keybindings, "
+                                "snippets, and per-workspace state."
                             ),
                         ),
                         _slot(

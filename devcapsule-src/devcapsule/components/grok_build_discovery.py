@@ -12,6 +12,14 @@ from devcapsule.compat import CliError
 from devcapsule.components.channels import ChannelReport, ChannelVersion
 
 
+__all__ = [
+    "BASE_URL",
+    "GrokBuildDiscovery",
+    "PLATFORM_SLUGS",
+    "USER_AGENT",
+    "read_json",
+]
+
 BASE_URL = "https://api2.cursor.sh/updates/api/download/stable"
 USER_AGENT = "devcapsule-component-check"
 PLATFORM_SLUGS: dict[str, str] = {

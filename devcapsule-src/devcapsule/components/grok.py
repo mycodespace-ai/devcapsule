@@ -19,6 +19,17 @@ from devcapsule.components.interface import StateSeedDeclaration, resolved_state
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
 
 
+__all__ = [
+    "DEFINITION",
+    "GROK_BIN",
+    "GROK_CONFIG_SEED",
+    "GROK_EXECUTABLE",
+    "GROK_HOME",
+    "GROK_PREFIX",
+    "GrokComponent",
+    "runtime_template",
+]
+
 GROK_HOME = "/home/devcapsule/.grok"
 GROK_PREFIX = "/opt/grok"
 GROK_BIN = f"{GROK_PREFIX}/bin"

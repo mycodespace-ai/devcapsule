@@ -8,7 +8,8 @@ import pytest
 
 from devcapsule import logs
 from devcapsule.components.eclipse import DEFINITION as ECLIPSE
-from devcapsule.container_runtime.components import eclipse
+from devcapsule.components.vscode import DEFINITION as VSCODE
+from devcapsule.container_runtime.components import eclipse, vscode
 from devcapsule.container_runtime.console import CONSOLE_CHILD, ConsoleInstallation
 from devcapsule.container_runtime.contract import (
     ConsolePlan,
@@ -189,6 +190,29 @@ def test_root_starts_eclipse_as_the_capsule_user_in_the_foreground(tmp_path: Pat
 
     assert child.name == "eclipse" and child.foreground
     assert child.command == ("gosu", f"{DEVELOPER.uid}:{DEVELOPER.gid}", *eclipse.plan(plan).command)
+
+
+def test_root_starts_vscode_as_the_capsule_user_in_the_foreground(tmp_path: Path) -> None:
+    """The VS Code surface is the one foreground child and runs as the capsule user when root prepares the session."""
+    plan = RuntimePlan.for_component(
+        VSCODE.runtime_template(), project_path="/workspace/project", home=str(tmp_path), identity=DEVELOPER,
+    )
+    session = Session(plan, None, CapsuleUser(DEVELOPER, 0), image_without_console(tmp_path))
+
+    child, = session.children(())
+
+    assert child.name == "vscode" and child.foreground
+    assert child.command == ("gosu", f"{DEVELOPER.uid}:{DEVELOPER.gid}", *vscode.plan(plan).command)
+
+
+def test_environment_carries_the_variables_the_vscode_component_declares(tmp_path: Path) -> None:
+    """The session sets the component's own variables, here the suppressed WSL prompt, before the surface starts."""
+    plan = RuntimePlan.for_component(
+        VSCODE.runtime_template(), project_path="/workspace/project", home=str(tmp_path), identity=DEVELOPER,
+    )
+    session = Session(plan, None, CapsuleUser(DEVELOPER, 0), image_without_console(tmp_path))
+
+    assert session.environment({})["DONT_PROMPT_WSL_INSTALL"] == "1"
 
 
 def test_launch_refuses_a_component_whose_adapter_the_runtime_does_not_know(tmp_path: Path) -> None:

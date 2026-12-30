@@ -79,7 +79,7 @@ Two providers exist:
 | `rider/config`, `rider/plugins`, `rider/system`, `rider/log`, `rider/cache` | Rider | Settings, installed plugins, rebuildable indexes, `idea.log`, and user caches. |
 | `codium/user-data`, `codium/extensions`, `codium/cache` | VSCodium | Editor settings and workspace state, installed extensions, and user caches. |
 | `vscode/user-data`, `vscode/extensions`, `vscode/cache` | Visual Studio Code | Editor settings and workspace state, installed extensions, and user caches. |
-| `grok-build/user-data`, `grok-build/extensions`, `grok-build/cursor-state`, `grok-build/cache` | Grok Build (Agents Window) | Editor settings and workspace state, installed extensions, `~/.cursor` agent state, and user caches. |
+| `grok-build/user-data`, `grok-build/extensions`, `grok-build/cursor-state`, `grok-build/cache` | Grok Build (Agents Window) | The sign-in, editor settings and workspace state (`credentials`); installed extensions; `~/.cursor` agent state (`credentials`); and user caches. |
 | `eclipse/workspace` | Eclipse | Workspace preferences, project metadata, and local history (`/ide-workspace`). |
 | `codex/home` | Codex | `~/.codex` configuration, authentication, and local session state. |
 | `claude-code/home` | Claude Code | `~/.claude` authentication, settings, and local session state. |

@@ -15,6 +15,12 @@ would, and establish three facts from the outside, in this order:
 Everything the session leaves behind is removed on exit: the container, the
 project directory, and the checkout records the executable wrote for the
 project's slug.
+
+Public operations: ``SURFACES`` is the table of IDE surfaces, one
+``IdeSurface`` each; ``ide_session`` runs one and yields its ``SessionFacts``;
+``init_arguments`` gives the ``project init`` arguments ``initialize_project``
+runs; ``desktop_page_answers``, ``wait_for_ide_window`` and
+``capture_desktop`` establish the three facts.
 """
 
 from __future__ import annotations
@@ -179,6 +185,23 @@ def ide_session(executable: Path, surface: IdeSurface, tmp_path: Path, evidence:
         )
 
 
+def init_arguments(surface: IdeSurface, slug: str, *, platform: str | None, unverified: bool) -> list[str]:
+    """The ``project init`` arguments that create a smoke project for ``surface``.
+
+    The first need selects the IDE and the others are requirements. The
+    consents are the base, host networking, and the surface's own.
+    """
+    return [
+        "project", "init", *(["--platform", platform] if platform else []),
+        "--ide", surface.needs[0], *(flag for need in surface.needs[1:] for flag in ("--require", need)),
+        "--creator", CREATOR, "--slug", slug,
+        "--authorize", "base-image", "default",
+        "--authorize", "network", "host", "Local graphical smoke requires host networking.",
+        *(flag for node, value in surface.consents for flag in ("--authorize", node, value)),
+        *(["--unverified"] if unverified else []),
+    ]
+
+
 def initialize_project(executable: Path, surface: IdeSurface, workspace: Path, evidence: Path, slug: str) -> None:
     """``project init`` the workspace for ``surface`` as an adopter would; the log goes with the evidence.
 
@@ -194,13 +217,7 @@ def initialize_project(executable: Path, surface: IdeSurface, workspace: Path, e
     # such as linux-arm64 on Apple Silicon, whose new projects are linux-amd64.
     platform = os.environ.get("DEVCAPSULE_SMOKE_PLATFORM")
     init = subprocess.run(
-        [str(executable), "project", "init", *(["--platform", platform] if platform else []),
-         "--ide", surface.needs[0], *(flag for need in surface.needs[1:] for flag in ("--require", need)),
-         "--creator", CREATOR, "--slug", slug,
-         "--authorize", "base-image", "default",
-         "--authorize", "network", "host", "Local graphical smoke requires host networking.",
-         *(flag for node, value in surface.consents for flag in ("--authorize", node, value)),
-         *(["--unverified"] if built_base else [])],
+        [str(executable), *init_arguments(surface, slug, platform=platform, unverified=bool(built_base))],
         cwd=workspace, env=environment, text=True, capture_output=True, stdin=subprocess.DEVNULL,
         check=False, timeout=300.0,
     )
