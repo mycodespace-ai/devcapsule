@@ -1,12 +1,12 @@
 ---
-description: Add Claude Code, OpenAI Codex or the Antigravity CLI to your checkout in one command, and let it work at full speed inside the capsule's boundary.
+description: Add Claude Code, OpenAI Codex, Antigravity CLI, or Grok Build to your checkout in one command, and let it work at full speed inside the capsule's boundary.
 role: agents
 weight: 1
 updated: 2026-10-30
 ---
 # Choose an agent
 
-DevCapsule supports three coding agents. Select one or more for your checkout;
+DevCapsule supports four coding agents. Select one or more for your checkout;
 DevCapsule installs them on the next launch and preserves their local state
 and settings across container restarts.
 
@@ -15,6 +15,7 @@ and settings across container restarts.
 | Claude Code | `devcapsule project config add claude-code-agent` | `claude` | `claude-code` (`claude-code-download`) |
 | OpenAI Codex | `devcapsule project config add codex-agent` | `codex` | npm package (`@openai/codex`, SHA-256 verified) |
 | Antigravity CLI | `devcapsule project config add antigravity-agent` | `antigravity` | `antigravity-cli` (`antigravity-download`) |
+| Grok Build | `devcapsule project config add grok-agent` | `grok` | `grok` (`grok-download`) |
 
 Run the table's `config add` command in a host terminal from your
 project directory (or request `add` from the running session's [web
@@ -26,15 +27,16 @@ The console records an accepted `add` request immediately; the running
 environment stays unchanged. Save your work, stop the capsule, and run
 `devcapsule project run` to start with the updated selection.
 
-Claude Code and Antigravity CLI are proprietary binaries downloaded on your
+Claude Code, Antigravity CLI, and Grok Build are proprietary binaries downloaded on your
 machine from pinned sources and verified by SHA-256. Review the origin shown
 in the trust prompt. For Antigravity, the URL alone does not prove Google owns
 the deployment. Trust a channel once across all projects in your configuration home (`devcapsule home
 trust accept claude-code` or `devcapsule home trust accept antigravity-cli`),
 or approve it for this checkout only (`devcapsule project config authorize
-claude-code-download true` / `antigravity-download true`) after reviewing the
+claude-code-download true` / `antigravity-download true` / `grok-download true`) after reviewing the
 vendor's terms; see [Vendor software and
-trust](../configuration/software-approvals.md).
+trust](../configuration/software-approvals.md). Grok Build (`grok`) has been
+verified on Linux amd64; Linux arm64 currently requires `--unverified`.
 
 Bring your own provider account, subscription, or API key—DevCapsule does not
 bundle an AI plan and never imports credentials from your host automatically.

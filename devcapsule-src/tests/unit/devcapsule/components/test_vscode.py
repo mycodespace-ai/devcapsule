@@ -13,7 +13,7 @@ from typing import Any, cast
 
 import pytest
 
-from devcapsule import cli
+import sys
 from devcapsule.commands._run_flow import RunFlags, prepare_launch
 from devcapsule.compat import CliError, DecisionPending
 from devcapsule.components import discovery
@@ -59,7 +59,36 @@ from devcapsule.materialization import (
 from devcapsule.platforms import Platform
 from devcapsule.resolution_matrix import MATRICES
 
-pytestmark = pytest.mark.legacy
+
+class CliProcess:
+    """The devcapsule command line run as a separate process, keeping the last run's output."""
+
+    def __init__(self) -> None:
+        self.out = ""
+        self.err = ""
+
+    def main(self, arguments: list[str]) -> int:
+        """Run one command and return its exit status."""
+        result = subprocess.run(
+            [sys.executable, "-m", "devcapsule", *arguments],
+            check=False, text=True, capture_output=True, stdin=subprocess.DEVNULL,
+        )
+        self.out, self.err = result.stdout, result.stderr
+        return result.returncode
+
+    def readouterr(self) -> SimpleNamespace:
+        """The output of the last command, then clear it."""
+        captured = SimpleNamespace(out=self.out, err=self.err)
+        self.out = self.err = ""
+        return captured
+
+
+cli = CliProcess()
+
+
+def snapshot(directory: Path) -> dict[Path, bytes]:
+    """Every file under ``directory``, by relative path, with its bytes."""
+    return {p.relative_to(directory): p.read_bytes() for p in directory.rglob("*") if p.is_file()}
 
 
 MATRIX = MATRICES[Platform.LINUX_AMD64]
@@ -75,6 +104,7 @@ def _runtime_plan() -> RuntimePlan:
 
 
 def test_vscode_component_and_foreground_runtime_contract() -> None:
+    """The vscode component declares its acquisition contract and state slots, and its runtime plan starts the foreground binary unsandboxed."""
     assert DEFINITION.id == "vscode"
     assert DEFINITION.capability == "vscode-ide"
     contract = DEFINITION.acquisition()
@@ -110,6 +140,7 @@ def test_vscode_component_and_foreground_runtime_contract() -> None:
 
 
 def test_entrypoint_supervises_vscode_foreground_binary_with_wsl_prompt_suppressed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The container entrypoint supervises the vscode binary as the foreground child with the WSL install prompt suppressed."""
     children = []
     env: dict[str, str] = {}
     monkeypatch.setattr(entrypoint, "prepare_filesystem", lambda *args: None)
@@ -132,6 +163,7 @@ def test_entrypoint_supervises_vscode_foreground_binary_with_wsl_prompt_suppress
 
 
 def test_vscode_archive_unpacks_to_opt_vscode_without_setuid_sandbox(tmp_path: Path) -> None:
+    """The vscode archive unpacks to /opt/vscode and extraction strips the setuid bit from chrome-sandbox."""
     document = tomllib.loads(MATRIX.resolve(["vscode-ide", "node"]).render_lock())
     environment = parse_locked_environment(document)
     assert environment.component_id == "vscode"
@@ -201,6 +233,7 @@ def test_vscode_archive_unpacks_to_opt_vscode_without_setuid_sandbox(tmp_path: P
     ],
 )
 def test_vscode_lock_rejects_tampered_acquisition_metadata(field: str, value: str) -> None:
+    """A vscode lock whose acquisition metadata was tampered with is rejected."""
     document = tomllib.loads(MATRIX.resolve(["vscode-ide"]).render_lock())
     parsed = parse_locked_environment(document)
     assert parsed.artifact.url == document["components"]["vscode"]["url"]
@@ -213,6 +246,7 @@ def test_vscode_lock_rejects_tampered_acquisition_metadata(field: str, value: st
 
 
 def test_vscode_discovery_queries_microsoft_stable_tarball_channel(monkeypatch: pytest.MonkeyPatch) -> None:
+    """VS Code discovery queries Microsoft's stable tarball channel and refuses malformed answers."""
     seen: list[str] = []
 
     def fake_json(url: str) -> object:
@@ -254,9 +288,9 @@ def test_vscode_discovery_queries_microsoft_stable_tarball_channel(monkeypatch: 
 
 
 def test_home_trust_accepts_vscode_channel_and_respects_checkout_denial(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tests.test_run_flow import snapshot
+    """Home trust of the vscode channel lets the launch proceed, and an explicit checkout denial overrides that trust."""
 
     config_home = tmp_path / "config-home"
     monkeypatch.setenv("DEVCAPSULE_CONFIG_HOME", str(config_home))
@@ -264,7 +298,7 @@ def test_home_trust_accepts_vscode_channel_and_respects_checkout_denial(
     project.mkdir()
     assert cli.main(["project", "--path", str(project), "init", "--require", "python", "--creator", "mailto:owner@example.test"]) == 0
     assert cli.main(["project", "--path", str(project), "config", "ide", "vscode"]) == 0
-    out = capsys.readouterr().out
+    out = cli.readouterr().out
     assert "Your IDE for this checkout: vscode-ide (vscode)." in out
 
     matrix_lock = tomllib.loads(MATRIX.resolve(["vscode-ide", "python"]).render_lock())
@@ -338,6 +372,7 @@ def test_home_trust_accepts_vscode_channel_and_respects_checkout_denial(
     ],
 )
 def test_tampered_vscode_lock_establishes_no_trust_channel(broken: str) -> None:
+    """A vscode lock with tampered download metadata establishes no trust channel."""
     lock = deepcopy(tomllib.loads(MATRIX.resolve(["vscode-ide"]).render_lock()))
     metadata = lock["components"]["vscode"]
     if broken == "http":
@@ -368,6 +403,7 @@ def test_tampered_vscode_lock_establishes_no_trust_channel(broken: str) -> None:
 
 
 def test_component_channel_covers_only_valid_contract_components_and_agent_tables() -> None:
+    """Only components with a valid acquisition contract, among agents claude-code and antigravity-cli, establish a trust channel."""
     dogfood = tomllib.loads(
         MATRIX.resolve(["frontend-ide", "codex-agent", "claude-code-agent", "antigravity-agent"]).render_lock()
     )
@@ -391,6 +427,7 @@ def test_component_channel_covers_only_valid_contract_components_and_agent_table
 def test_usable_lock_keeps_pinned_surface_closure_and_refuses_missing_providers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """The usable lock keeps the pinned surface closure and refuses locks whose providers are missing."""
     codium_lock = generate_lock(CapabilityPolicy(("frontend-ide", "node")), MATRIX)
     vscode_lock = generate_lock(CapabilityPolicy(("vscode-ide", "node")), MATRIX)
     both = deepcopy(vscode_lock)
@@ -420,8 +457,9 @@ def test_usable_lock_keeps_pinned_surface_closure_and_refuses_missing_providers(
 
 
 def test_both_vscode_ide_and_frontend_ide_provider_selection_paths_work(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Both the standalone vscode-ide and the frontend-ide provider selection paths choose vscode as expected."""
     monkeypatch.setenv("DEVCAPSULE_CONFIG_HOME", str(tmp_path / "home"))
     assert MATRIX.canonical_name("codium") == "frontend-ide"
     assert MATRIX.canonical_name("vscode") == "vscode-ide"
@@ -433,18 +471,18 @@ def test_both_vscode_ide_and_frontend_ide_provider_selection_paths_work(
     assert cli.main(["project", "--path", str(project), "init", "--require", "node", "--creator", "mailto:owner@example.test"]) == 0
 
     # Path 1: frontend-ide defaults to codium, can switch to vscode via `config use` or `run --use`, and switch back.
-    capsys.readouterr()
+    cli.readouterr()
     assert cli.main(["project", "--path", str(project), "config", "ide", "frontend-ide"]) == 0
-    assert "Your IDE for this checkout: frontend-ide (codium)." in capsys.readouterr().out
+    assert "Your IDE for this checkout: frontend-ide (codium)." in cli.readouterr().out
     assert prepare_launch(project, RunFlags(), interactive=False).selected.lock["components"]["interactive-surface"] == "codium"
 
     one_shot = prepare_launch(project, RunFlags(providers=(("frontend-ide", "vscode"),)), interactive=False)
     assert one_shot.selected.lock["components"]["interactive-surface"] == "vscode"
 
     assert cli.main(["project", "--path", str(project), "config", "use", "frontend-ide", "vscode"]) == 0
-    capsys.readouterr()
+    cli.readouterr()
     assert cli.main(["project", "--path", str(project), "config", "ide", "frontend-ide"]) == 0
-    assert "Your IDE for this checkout: frontend-ide (vscode)." in capsys.readouterr().out
+    assert "Your IDE for this checkout: frontend-ide (vscode)." in cli.readouterr().out
     chosen = prepare_launch(project, RunFlags(), interactive=False)
     assert chosen.selected.lock["components"]["interactive-surface"] == "vscode"
     assert set(chosen.selected.lock["components"]) == {"interactive-surface", "vscode"}
@@ -453,56 +491,60 @@ def test_both_vscode_ide_and_frontend_ide_provider_selection_paths_work(
     _root, manifest = manifest_for(project)
     record_path = checkout_record_paths(manifest, project)[0]
     assert LocalCapabilities.read(load_toml(record_path)).providers == {}
-    capsys.readouterr()
+    cli.readouterr()
     assert cli.main(["project", "--path", str(project), "config", "ide", "frontend-ide"]) == 0
-    assert "Your IDE for this checkout: frontend-ide (codium)." in capsys.readouterr().out
+    assert "Your IDE for this checkout: frontend-ide (codium)." in cli.readouterr().out
     assert prepare_launch(project, RunFlags(), interactive=False).selected.lock["components"]["interactive-surface"] == "codium"
 
     # Path 2: switching from frontend-ide to standalone vscode-ide works cleanly; single-provider `use` refuses.
     assert cli.main(["project", "--path", str(project), "config", "use", "frontend-ide", "vscode"]) == 0
     assert cli.main(["project", "--path", str(project), "config", "ide", "vscode-ide"]) == 0
-    capsys.readouterr()
+    cli.readouterr()
     assert cli.main(["project", "--path", str(project), "config", "use", "vscode-ide", "vscode"]) == 2
-    assert "has no provider choice" in capsys.readouterr().err
+    assert "has no provider choice" in cli.readouterr().err
     standalone = prepare_launch(project, RunFlags(), interactive=False)
     assert standalone.selected.lock["components"]["interactive-surface"] == "vscode"
     assert set(standalone.selected.lock["components"]) == {"interactive-surface", "vscode"}
-    capsys.readouterr()
+    cli.readouterr()
     assert cli.main(["project", "--path", str(project), "config", "check"]) == 0
-    assert "Nothing is pending" in capsys.readouterr().out
+    assert "Nothing is pending" in cli.readouterr().out
 
     # Project-level recommendation for frontend-ide = vscode (canonical or alias key) and version-set pins print accurately.
     assert cli.main(["project", "--path", str(project), "config", "recommend", "ide", "frontend-ide"]) == 0
     assert cli.main(["project", "--path", str(project), "config", "recommend", "frontend-ide", "vscode"]) == 0
-    capsys.readouterr()
+    cli.readouterr()
     assert cli.main(["project", "--path", str(project), "config", "ide", "frontend-ide"]) == 0
-    assert "Your IDE for this checkout: frontend-ide (vscode)." in capsys.readouterr().out
+    assert "Your IDE for this checkout: frontend-ide (vscode)." in cli.readouterr().out
 
     manifest_path = project / ".devcapsule" / "devcapsule.toml"
     manifest_doc = load_toml(manifest_path)
     manifest_doc["capabilities"]["resolution"] = {"codium": "vscode"}
     manifest_path.write_text(render_toml(manifest_doc), encoding="utf-8")
-    capsys.readouterr()
+    cli.readouterr()
     assert cli.main(["project", "--path", str(project), "config", "ide", "frontend-ide"]) == 0
-    assert "Your IDE for this checkout: frontend-ide (vscode)." in capsys.readouterr().out
+    assert "Your IDE for this checkout: frontend-ide (vscode)." in cli.readouterr().out
 
     assert cli.main(["project", "--path", str(project), "config", "recommend", "codium", "none"]) == 0
-    capsys.readouterr()
+    cli.readouterr()
     assert cli.main(["project", "--path", str(project), "config", "ide", "frontend-ide"]) == 0
-    assert "Your IDE for this checkout: frontend-ide (codium)." in capsys.readouterr().out
+    assert "Your IDE for this checkout: frontend-ide (codium)." in cli.readouterr().out
     assert settings_path().is_file()
 
 
 def test_e2e_vscode_surface_passes_single_vscode_download_authorization_to_init(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The e2e vscode and grok-build surfaces each pass their single vendor download authorization to project init, and no other surface passes one."""
     from tests.e2e import ide_session as ide_session_module
 
     by_name = {surface.name: surface for surface in ide_session_module.SURFACES}
     assert by_name["vscode"].needs == ("vscode-ide", "node")
     assert by_name["vscode"].consents == (("vscode-download", "true"),)
+    assert by_name["grok-build"].needs == ("grok-build-ide",)
+    assert by_name["grok-build"].window_class == "cursor"
+    assert by_name["grok-build"].consents == (("grok-build-download", "true"),)
     for name, surface in by_name.items():
-        if name != "vscode":
+        if name not in {"vscode", "grok-build"}:
             assert surface.consents == ()
 
     calls: list[list[str]] = []
@@ -534,3 +576,20 @@ def test_e2e_vscode_surface_passes_single_vscode_download_authorization_to_init(
     evidence_codium.mkdir()
     ide_session_module.initialize_project(Path("/bin/devcapsule"), by_name["codium"], tmp_path, evidence_codium, "slug-co")
     assert "vscode-download" not in calls[-1]
+
+    evidence_grok_build = tmp_path / "evidence-grok-build"
+    evidence_grok_build.mkdir()
+    ide_session_module.initialize_project(
+        Path("/bin/devcapsule"), by_name["grok-build"], tmp_path, evidence_grok_build, "slug-gb"
+    )
+    grok_build_args = calls[-1]
+    assert [
+        grok_build_args[index + 1 : index + 3]
+        for index, token in enumerate(grok_build_args)
+        if token == "--authorize"
+    ] == [
+        ["base-image", "default"],
+        ["network", "host"],
+        ["grok-build-download", "true"],
+    ]
+    assert "vscode-download" not in grok_build_args

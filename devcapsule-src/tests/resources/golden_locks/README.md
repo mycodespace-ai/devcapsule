@@ -46,7 +46,7 @@ Each `.lock` file is a deterministic, restricted-shape TOML document (string, in
    - `[components.<component-id>]`: exact pinned lock fragment for the surface and each resolved ancillary component, including:
      - `version`, `delivery-policy` (`"local-materialization"` or `"base-image"`), and `license`.
      - Direct archive fields (`url`, `sha256`, optional `variant`, `upstream-sha512`, `npm-package`) or per-platform/multi-artifact subtables (`[components.<id>.artifacts...]`, `[components.<id>.native-packages.<pkg>]`, `build-recipe`).
-     - Vendor consent metadata (`acquisition-authorization`, `terms-url`, `distribution`) for user-acquired proprietary components (`antigravity-cli`, `claude-code`, `vscode`, `rider`, `eclipse`).
+     - Vendor consent metadata (`acquisition-authorization`, `terms-url`, `distribution`) for user-acquired proprietary components (`antigravity-cli`, `claude-code`, `grok`, `vscode`, `grok-build`, `rider`, `eclipse`).
 5. **`[materialization]` Table:**
    - `recipe` and `recipe-version`: surface materialization recipe used to unpack and configure the interactive surface layer (`"jetbrains-local-materialization"`, `"vscode-local-materialization"`, `"eclipse-local-materialization"`, or `"xfce4-terminal-deb"`).
 
@@ -64,5 +64,6 @@ Each `.lock` file is a deterministic, restricted-shape TOML document (string, in
 | `pycharm-full.lock` | `["python", "python-ide", "codex-agent", "claude-code-agent", "postgresql-client"]` | `pycharm`, `claude-code`, `codex`, `postgresql-client` |
 | `pycharm-minimal.lock` | `["python", "python-ide"]` | `pycharm` |
 | `rider-dotnet.lock` | `["dotnet-ide", "browser-automation"]` | `rider`, `playwright`, `dotnet-sdk` |
+| `grok-build-agents.lock` | `["grok-build-ide", "grok-agent"]` | `grok-build`, `grok` |
 | `vscode-node.lock` | `["node", "vscode-ide"]` | `vscode` |
 | `xfce4-terminal.lock` | `["xfce4-terminal"]` | `xfce4-terminal` |

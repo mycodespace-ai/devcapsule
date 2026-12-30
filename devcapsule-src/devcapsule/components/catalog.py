@@ -13,6 +13,8 @@ from devcapsule.components.dotnet_sdk import DEFINITION as DOTNET_SDK
 from devcapsule.components.gcloud import DEFINITION as GCLOUD
 from devcapsule.components.gh import DEFINITION as GH
 from devcapsule.components.graphviz import DEFINITION as GRAPHVIZ
+from devcapsule.components.grok import DEFINITION as GROK
+from devcapsule.components.grok_build import DEFINITION as GROK_BUILD
 from devcapsule.components.rider import DEFINITION as RIDER
 from devcapsule.components.intellij import DEFINITION as INTELLIJ
 from devcapsule.components.eclipse import DEFINITION as ECLIPSE
@@ -36,6 +38,7 @@ INTERACTIVE_SURFACES: dict[str, ComponentDefinition] = {
     PYCHARM.id: PYCHARM,
     CODIUM.id: CODIUM,
     VSCODE.id: VSCODE,
+    GROK_BUILD.id: GROK_BUILD,
     INTELLIJ.id: INTELLIJ,
     RIDER.id: RIDER,
 }
@@ -46,11 +49,13 @@ COMPONENTS: dict[str, ComponentDefinition] = {
     PYCHARM.id: PYCHARM,
     CODIUM.id: CODIUM,
     VSCODE.id: VSCODE,
+    GROK_BUILD.id: GROK_BUILD,
     INTELLIJ.id: INTELLIJ,
     RIDER.id: RIDER,
     CODEX.id: CODEX,
     CLAUDE_CODE.id: CLAUDE_CODE,
     ANTIGRAVITY_CLI.id: ANTIGRAVITY_CLI,
+    GROK.id: GROK,
     POSTGRESQL_CLIENT.id: POSTGRESQL_CLIENT,
     PLAYWRIGHT.id: PLAYWRIGHT,
     DOTNET_SDK.id: DOTNET_SDK,

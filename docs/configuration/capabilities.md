@@ -23,7 +23,7 @@ component providers:
 The **IDE** has a special launch role: its component opens the project, uses
 the capsule display, and owns the container's lifetime (the container exits
 when the IDE exits). Coding agents (`codex-agent`, `claude-code-agent`,
-`antigravity-agent`) are ordinary capabilities whose components arrive through
+`antigravity-agent`, `grok-agent`) are ordinary capabilities whose components arrive through
 vendor channels.
 
 ## Create the shared configuration
@@ -244,7 +244,7 @@ devcapsule project config add codex-agent
 ```
 
 `ide` accepts an IDE capability or component name (`pycharm`, `intellij`,
-`rider`, `eclipse`, `codium`, `vscode`). `add` adds a personal capability or
+`rider`, `eclipse`, `codium`, `vscode`, `grok-build`). `add` adds a personal capability or
 brings back a project offer you left out, and `remove` leaves out a project
 offer or removes your personal addition. Required project capabilities cannot
 be removed from a checkout. `ide`, `add`, `remove`, and `use` all accept

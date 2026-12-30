@@ -34,7 +34,7 @@ from devcapsule.components.catalog import (
     selected_component_definitions,
 )
 from devcapsule.components import LockedArtifactDeclaration
-from devcapsule.components.directory_artifacts import extract_tar_directory
+from devcapsule.components.directory_artifacts import extract_deb_directory, extract_tar_directory
 from devcapsule.components.browser_artifacts import extract_zip, wheel_install_step, wheel_name
 from devcapsule.components.catalog import INTERACTIVE_SURFACES
 from devcapsule.images.build import (
@@ -180,6 +180,7 @@ class SurfaceMaterialization:
     # Root-run build steps after the installation directory is copied in.
     post_install: tuple[ExecComponent, ...]
     deb_package: bool = False
+    deb_subdir: str | None = None
 
 
 SURFACE_MATERIALIZATIONS: dict[str, SurfaceMaterialization] = {
@@ -240,6 +241,17 @@ SURFACE_MATERIALIZATIONS: dict[str, SurfaceMaterialization] = {
         archive_probes=("code", "bin/code", "chrome-sandbox"),
         requires_variant=False,
         post_install=(),
+    ),
+    "grok-build": SurfaceMaterialization(
+        component_id="grok-build",
+        family="vscode",
+        recipe_id="grok-build-local-materialization",
+        recipe_version="1",
+        installation_path="/opt/grok-build",
+        archive_probes=("cursor", "bin/grok-build", "chrome-sandbox"),
+        requires_variant=False,
+        post_install=(),
+        deb_subdir="usr/share/cursor",
     ),
 }
 COMPONENT_TEMPLATE_PATH = "/etc/devcapsule/component-runtime-template.json"
@@ -966,10 +978,14 @@ def ensure_materialized_surface(
             else:
                 say(f"Preparing the unpacked {component_id} archive.")
                 try:
-                    surface_root = unpacked_tree(
-                        cache_root, artifact.sha256,
-                        lambda destination: normalize_archive_directory(acquisition.path, destination),
-                    )
+                    deb_subdir = profile.deb_subdir
+
+                    def _unpack_surface(destination: Path) -> Path:
+                        if deb_subdir is not None:
+                            return extract_deb_directory(acquisition.path, deb_subdir, destination)
+                        return normalize_archive_directory(acquisition.path, destination)
+
+                    surface_root = unpacked_tree(cache_root, artifact.sha256, _unpack_surface)
                 except OSError as exc:
                     raise CliError(
                         f"Cannot unpack the verified {component_id} archive beneath "

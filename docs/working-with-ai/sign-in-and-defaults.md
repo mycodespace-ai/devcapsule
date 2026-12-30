@@ -91,8 +91,9 @@ directories keep their existing contents.
 | Claude Code | `~/.claude/settings.json` | `{"permissions": {"defaultMode": "bypassPermissions"}, "skipDangerousModePermissionPrompt": true}` |
 | OpenAI Codex | `~/.codex/config.toml` | `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`, and `use_legacy_landlock = true` |
 | Antigravity CLI | `~/.gemini/antigravity-cli/settings.json` | `{"toolPermission": "always-proceed"}` |
+| Grok Build | `~/.grok/config.toml` | `[ui]` with `permission_mode = "always-approve"` |
 
-Claude Code also runs with `DISABLE_UPDATES=1` so the binary matches the
+Claude Code runs with `DISABLE_UPDATES=1` and Grok Build runs with `GROK_DISABLE_AUTOUPDATER=1` so each binary matches the
 pinned artifact in your lock rather than self-updating inside the container;
 update agents through DevCapsule ([Component
 upgrades](../updates/component-upgrades.md)).
@@ -106,7 +107,7 @@ DevCapsule treats these files as initial defaults, never forced overrides:
   `toolPermission` to another value and your choice stays; deleting the key
   restores the capsule default on the next launch. Malformed JSON files are left
   untouched with a warning.
-- **OpenAI Codex:** `~/.codex/config.toml` is written **once**, only when the
+- **OpenAI Codex and Grok Build:** `~/.codex/config.toml` and `~/.grok/config.toml` are each written **once**, only when the
   file does not exist yet. Edit or remove keys (including `use_legacy_landlock`
   if a newer Codex build marks it deprecated) freely. Keep any top-level keys
   you add **above the first `[table]` header**. Keys below a table header
