@@ -686,7 +686,7 @@ def _standing_checkout_has_ide(root: Path, matrix: Any) -> bool:
 
 def _add_owner_options(parser: argparse.ArgumentParser) -> None:
     """The options ``init`` and ``wrap`` share: the owner's own checkout, the project's identity, the matrix escape."""
-    parser.add_argument("--ide", metavar="IDE", help="Your IDE for this checkout: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide, dotnet-ide or xfce4-terminal; component names such as pycharm or vscode also work.")
+    parser.add_argument("--ide", metavar="IDE", help="Your IDE for this checkout: python-ide, frontend-ide, vscode-ide, grok-build-ide, java-ide, eclipse-ide, dotnet-ide or xfce4-terminal; component names such as pycharm or vscode also work.")
     parser.add_argument("--with", dest="capabilities", action="append", default=[], metavar="CAPABILITY",
                         help="Add a capability for your checkout. Repeatable.")
     parser.add_argument("--name", dest="project_name", help="Project display name.")
@@ -2082,7 +2082,7 @@ class ConfigIdeCommand(GrammarCommand):
     name = "ide"
     grammar = CONFIG
     capsule_access: ClassVar[CapsuleAccess] = CapsuleAccess.MUTATES
-    help = ("Choose this checkout's IDE: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide, dotnet-ide or "
+    help = ("Choose this checkout's IDE: python-ide, frontend-ide, vscode-ide, grok-build-ide, java-ide, eclipse-ide, dotnet-ide or "
             "xfce4-terminal. With --recommended, recommend it to every developer of the project instead.")
 
     @classmethod
@@ -2583,7 +2583,7 @@ class ProjectRunCommand(Command):
 
     @classmethod
     def configure(cls, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--ide", metavar="IDE", help="The IDE for this launch: python-ide, frontend-ide, vscode-ide, java-ide, eclipse-ide, dotnet-ide or xfce4-terminal.")
+        parser.add_argument("--ide", metavar="IDE", help="The IDE for this launch: python-ide, frontend-ide, vscode-ide, grok-build-ide, java-ide, eclipse-ide, dotnet-ide or xfce4-terminal.")
         parser.add_argument("--with", dest="with_capabilities", action="append", default=[], metavar="CAPABILITY", help="Add a capability for this launch; repeatable.")
         parser.add_argument("--use", action="append", default=[], metavar="CAPABILITY=COMPONENT", help="Choose a provider for this launch; repeatable.")
         _retired_option(parser, "--agent", "devcapsule project run --with CAPABILITY")

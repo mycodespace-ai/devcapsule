@@ -17,6 +17,8 @@
     {"component": "rider", "platform": "linux-amd64", "version": "2026.2.3.1"},
     {"component": "graphviz", "platform": "linux-amd64", "version": "16.1.1"},
     {"component": "gcloud", "platform": "linux-amd64", "version": "595.0.0"},
-    {"component": "gh", "platform": "linux-amd64", "version": "2.107.0"}
+    {"component": "gh", "platform": "linux-amd64", "version": "2.107.0"},
+    {"component": "grok", "platform": "linux-amd64", "version": "2.0.31"},
+    {"component": "grok-build", "platform": "linux-amd64", "version": "3.36.19"}
   ]
 }

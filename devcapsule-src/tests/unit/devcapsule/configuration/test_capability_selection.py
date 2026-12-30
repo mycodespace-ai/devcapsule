@@ -4,12 +4,13 @@ The pins are built from the matrices' own tables; no file is read.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 import pytest
 
 from devcapsule.configuration.capabilities import CapabilityPolicy
-from devcapsule.configuration.capability_selection import generate_lock, pins_for_platform, selected_lock
+from devcapsule.configuration.capability_selection import generate_lock, pins_for_platform, selected_lock, usable_lock
 from devcapsule.configuration.file_formats import ProjectConfigurationError
 from devcapsule.platforms import Platform
 from devcapsule.resolution_matrix import MATRICES, ResolutionMatrix
@@ -124,3 +125,43 @@ def test_claimed_recipe_never_proves_a_minimum_version() -> None:
     lock["base"]["reference"] = BASE_REPOSITORY + "@sha256:" + "e" * 64
     with pytest.raises(ProjectConfigurationError, match="unknown version"):
         usable_lock(policy, lock)
+
+
+def test_usable_lock_keeps_only_the_pinned_surface_of_a_lock_that_holds_two_ides() -> None:
+    """A lock that pins VS Code and also carries VSCodium's table is used with VS Code's table and recipe only."""
+    vscode = generate_lock(CapabilityPolicy(("vscode-ide", "node")), AMD64)
+    both = deepcopy(vscode)
+    both["components"]["codium"] = generate_lock(CapabilityPolicy(("frontend-ide", "node")), AMD64)["components"]["codium"]
+
+    usable, notices = usable_lock(CapabilityPolicy(("node",)), both)
+
+    assert notices == ()
+    assert set(usable["components"]) == {"interactive-surface", "vscode"}
+    assert usable["materialization"] == vscode["materialization"]
+
+
+def test_usable_lock_keeps_the_components_the_pinned_surface_requires() -> None:
+    """A pinned Rider keeps the .NET SDK it requires and drops the optional browser the policy no longer asks for."""
+    rider = generate_lock(CapabilityPolicy(("dotnet-ide", "browser-automation")), AMD64)
+
+    usable, _notices = usable_lock(CapabilityPolicy(("python",)), rider)
+
+    assert set(usable["components"]) == {"interactive-surface", "rider", "dotnet-sdk"}
+
+
+def test_usable_lock_refuses_a_pinned_surface_whose_required_component_is_absent() -> None:
+    """A lock that pins Rider without the .NET SDK table is refused and names the missing provider."""
+    rider = generate_lock(CapabilityPolicy(("dotnet-ide", "browser-automation")), AMD64)
+    del rider["components"]["dotnet-sdk"]
+
+    with pytest.raises(ProjectConfigurationError, match="missing supported providers: dotnet-sdk"):
+        usable_lock(CapabilityPolicy(("python",)), rider)
+
+
+def test_usable_lock_of_a_lock_without_components_has_no_surface_and_no_recipe() -> None:
+    """A lock with no IDE and only base-supplied capabilities yields empty component and materialization tables."""
+    unpinned = generate_lock(CapabilityPolicy(("node",)), AMD64)
+
+    usable, _notices = usable_lock(CapabilityPolicy(("node",)), unpinned)
+
+    assert (usable["components"], usable["materialization"]) == ({}, {})

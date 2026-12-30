@@ -34,7 +34,7 @@ from devcapsule.components.catalog import (
     selected_component_definitions,
 )
 from devcapsule.components import LockedArtifactDeclaration
-from devcapsule.components.directory_artifacts import extract_tar_directory
+from devcapsule.components.directory_artifacts import extract_deb_directory, extract_tar_directory
 from devcapsule.components.browser_artifacts import extract_zip, wheel_install_step, wheel_name
 from devcapsule.components.catalog import INTERACTIVE_SURFACES
 from devcapsule.images.build import (
@@ -103,6 +103,7 @@ __all__ = [
     "sha256_file",
     "surface_materialization_spec",
     "surface_profile",
+    "unpack_surface_archive",
     "unpacked_tree",
     "validate_base_image",
     "validate_locked_artifact",
@@ -180,6 +181,7 @@ class SurfaceMaterialization:
     # Root-run build steps after the installation directory is copied in.
     post_install: tuple[ExecComponent, ...]
     deb_package: bool = False
+    deb_subdir: str | None = None
 
 
 SURFACE_MATERIALIZATIONS: dict[str, SurfaceMaterialization] = {
@@ -241,6 +243,17 @@ SURFACE_MATERIALIZATIONS: dict[str, SurfaceMaterialization] = {
         requires_variant=False,
         post_install=(),
     ),
+    "grok-build": SurfaceMaterialization(
+        component_id="grok-build",
+        family="vscode",
+        recipe_id="grok-build-local-materialization",
+        recipe_version="1",
+        installation_path="/opt/grok-build",
+        archive_probes=("cursor", "bin/grok-build", "chrome-sandbox"),
+        requires_variant=False,
+        post_install=(),
+        deb_subdir="usr/share/cursor",
+    ),
 }
 COMPONENT_TEMPLATE_PATH = "/etc/devcapsule/component-runtime-template.json"
 RUNTIME_PLAN_PATH = "/etc/devcapsule/runtime-plan.json"
@@ -253,6 +266,21 @@ ENTRYPOINT_CONTRACT = (
 
 UNPACKED_DIRECTORY = "unpacked"
 UNPACKED_MARKER = ".devcapsule-unpacked.json"
+
+
+_UNPACKED_SUBDIRECTORY = "installation"
+
+
+def unpack_surface_archive(profile: SurfaceMaterialization, archive: Path, destination: Path) -> Path:
+    """Unpack a verified surface archive into the nonexistent ``destination`` and return its installation tree.
+
+    A ``.deb`` surface yields only its ``deb_subdir``. The tree is a child of
+    ``destination``, never ``destination`` itself: the cache writes its
+    completion marker beside the tree, and the image copies the tree whole.
+    """
+    if profile.deb_subdir is not None:
+        return extract_deb_directory(archive, profile.deb_subdir, destination / _UNPACKED_SUBDIRECTORY)
+    return normalize_archive_directory(archive, destination)
 
 
 def unpacked_tree(cache_root: Path, sha256: str, unpack: Callable[[Path], Path]) -> Path:
@@ -306,7 +334,7 @@ def _remove_unpacked_entry(path: Path) -> None:
 
 
 def _unpacked_root(marker: Path, sha256: str) -> str | None:
-    """Read a supported completion record whose root still exists inside the entry."""
+    """Read a supported completion record whose root is a strict subdirectory of the entry."""
     try:
         if marker.parent.is_symlink():
             return None
@@ -314,10 +342,16 @@ def _unpacked_root(marker: Path, sha256: str) -> str | None:
         if not isinstance(document, dict) or document.get("schema_version") != 1 or document.get("sha256") != sha256:
             return None
         root = document["root"]
-        if not isinstance(root, str) or not root or Path(root).is_absolute() or ".." in Path(root).parts:
+        if not isinstance(root, str) or not Path(root).parts or Path(root).is_absolute() or ".." in Path(root).parts:
             return None
         directory = marker.parent / root
-        if not directory.is_dir() or not directory.resolve().is_relative_to(marker.parent.resolve()):
+        parent_resolved = marker.parent.resolve()
+        directory_resolved = directory.resolve()
+        if (
+            not directory.is_dir()
+            or directory_resolved == parent_resolved
+            or not directory_resolved.is_relative_to(parent_resolved)
+        ):
             return None
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -968,7 +1002,7 @@ def ensure_materialized_surface(
                 try:
                     surface_root = unpacked_tree(
                         cache_root, artifact.sha256,
-                        lambda destination: normalize_archive_directory(acquisition.path, destination),
+                        lambda destination: unpack_surface_archive(profile, acquisition.path, destination),
                     )
                 except OSError as exc:
                     raise CliError(
@@ -1139,10 +1173,10 @@ def _prepare_locked_artifact(
     # unpacked once under the cache by digest, like the surface archive.
     if declaration.artifact_format == "tar-gz-directory":
         return unpacked_tree(cache_root, declaration.sha256,
-                             lambda tree: extract_tar_directory(acquired, tree))
+                             lambda tree: extract_tar_directory(acquired, tree / _UNPACKED_SUBDIRECTORY))
     if declaration.artifact_format == "zip-directory":
         return unpacked_tree(cache_root, declaration.sha256,
-                             lambda tree: extract_zip(acquired, tree))
+                             lambda tree: extract_zip(acquired, tree / _UNPACKED_SUBDIRECTORY))
     if declaration.artifact_format in {"file", "python-wheel"}:
         shutil.copyfile(acquired, destination)
         destination.chmod(0o700)

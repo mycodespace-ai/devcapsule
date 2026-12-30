@@ -32,6 +32,7 @@ GOLDEN_NEEDS = {
     "intellij-browser": ["java", "java-ide", "browser-automation"],
     "codium-node": ["node", "frontend-ide"],
     "vscode-node": ["node", "vscode-ide"],
+    "grok-build-agents": ["grok-build-ide", "grok-agent"],
     "pycharm-full": [
         "python",
         "python-ide",

@@ -45,9 +45,11 @@ installers:
 | Eclipse | [Eclipse package index](https://www.eclipse.org/downloads/packages/) | Latest stable Java package for the platform; availability does not establish installed-version support. |
 | VSCodium | [GitHub latest-release JSON](https://api.github.com/repos/VSCodium/vscodium/releases/latest) | Latest stable, non-draft release containing the platform archive. |
 | Visual Studio Code | [Microsoft stable update JSON](https://update.code.visualstudio.com/api/update/linux-x64/stable/latest) | Latest stable `tar.gz` archive URL and SHA-256 checksum for the platform. |
+| Grok Build (Agents Window) | [Cursor stable download JSON](https://api2.cursor.sh/updates/api/download/stable/linux-x64/cursor) | Latest stable Linux `.deb` release version and download URL for the platform. |
 | Codex | [npm package metadata](https://registry.npmjs.org/@openai%2fcodex) | `latest` dist-tag, exact versions, and npm deprecation strings. Unlisting means absent from npm, not that an already cached copy stops working. |
 | Claude Code | [Anthropic latest pointer](https://downloads.claude.ai/claude-code-releases/latest) and release `manifest.json` | Current `latest` release channel and platform artifact checksums (not the separate `stable` channel). |
 | Antigravity CLI | [Platform updater manifest](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | Current version and download metadata for the platform. |
+| Grok Build TUI (`grok`) | [xAI unified latest pointer](https://x.ai/cli/unified/latest) and platform `.sha256` | Latest stable unified release version verified to carry a platform `.sha256` checksum. |
 | PostgreSQL client | [PostgreSQL version JSON](https://www.postgresql.org/versions.json) | Latest upstream minor version and major-version end-of-life dates. |
 | .NET SDK | [Microsoft release index](https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json) | Latest stable SDK from active or maintenance channels; selection needs a reviewed lock update. |
 | Playwright | [PyPI package metadata](https://pypi.org/pypi/playwright/json) | Latest release with a non-yanked wheel; selection needs matching wheel and browser pins. |

@@ -11,6 +11,9 @@ from typing import Any
 import pytest
 
 from devcapsule.components.claude_code import CLAUDE_CODE_AUTHORIZATION, CLAUDE_CODE_TERMS_URL
+from devcapsule.components.grok_build_pin import GROK_BUILD_AUTHORIZATION, GROK_BUILD_TERMS_URL
+from devcapsule.components.grok_pin import GROK_AUTHORIZATION, GROK_TERMS_URL
+from devcapsule.components.vscode import VSCODE_AUTHORIZATION, VSCODE_TERMS_URL
 from devcapsule.configuration.authorization import (
     AuthorizationReview, authorization_declarations, authorization_deny_value, current_authorization_name,
     normalize_authorization_value, retired_authorization_notice, review_authorizations,
@@ -301,3 +304,195 @@ def test_a_trusted_channel_covers_another_version_from_the_same_origin() -> None
     review = _download_review(later, _checkout_answering(later, download=None), _trusting_every_channel_of(accepted))
 
     assert (review.status, review.trusted_channel, review.problem) == ("trusted", "claude-code", None)
+
+
+def _lock_with_surface(component_id: str, authorization: str, terms_url: str, /, **changed: Any) -> dict[str, Any]:
+    """A lock whose IDE is ``component_id``, downloaded from ``downloads.example.test`` under the given consent and terms."""
+    lock = _lock()
+    lock["platform"] = "linux-amd64"
+    lock["components"]["interactive-surface"] = component_id
+    lock["components"][component_id] = {
+        "version": "9.8.7", "delivery-policy": "local-materialization",
+        "acquisition-authorization": authorization, "terms-url": terms_url,
+        "url": "https://downloads.example.test/ide-archive", "sha256": "c" * 64,
+    }
+    for field, value in changed.items():
+        if value is None:
+            del lock["components"][component_id][field]
+        else:
+            lock["components"][component_id][field] = value
+    return lock
+
+
+def _lock_with_grok() -> dict[str, Any]:
+    """A lock that adds the Grok agent, downloaded from ``downloads.example.test``."""
+    lock = _lock()
+    lock["platform"] = "linux-amd64"
+    lock["components"]["grok"] = {
+        "version": "9.8.7", "delivery-policy": "local-materialization",
+        "acquisition-authorization": GROK_AUTHORIZATION, "terms-url": GROK_TERMS_URL,
+        "artifacts": {"linux-amd64": {"url": "https://downloads.example.test/agent", "sha256": "c" * 64}},
+    }
+    return lock
+
+
+def _review_named(name: str, lock: dict[str, Any], trust: HomeTrust) -> AuthorizationReview:
+    """The review of the authorization ``name`` for a checkout that authorized the lock's base and nothing else."""
+    checkout = {"authorization": {"base-image": {"reference": REFERENCE, "lock-digest": canonical_digest(lock)}}}
+    (review,) = (item for item in review_authorizations({}, lock, checkout, trust) if item.name == name)
+    return review
+
+
+VENDOR_LOCKS = [
+    pytest.param("vscode", VSCODE_AUTHORIZATION, _lock_with_surface("vscode", VSCODE_AUTHORIZATION, VSCODE_TERMS_URL), id="vscode"),
+    pytest.param("grok-build", GROK_BUILD_AUTHORIZATION,
+                 _lock_with_surface("grok-build", GROK_BUILD_AUTHORIZATION, GROK_BUILD_TERMS_URL), id="grok-build"),
+    pytest.param("grok", GROK_AUTHORIZATION, _lock_with_grok(), id="grok"),
+]
+
+
+@pytest.mark.parametrize(("channel", "authorization", "lock"), VENDOR_LOCKS)
+def test_a_vendor_download_without_trust_or_answer_stops_the_launch(
+    channel: str, authorization: str, lock: dict[str, Any],
+) -> None:
+    """Each vendor-acquired component declares its own consent, and a home that trusts nothing leaves it unanswered."""
+    review = _review_named(authorization, lock, HomeTrust())
+
+    assert (review.status, review.recorded, review.trusted_channel) == ("missing-required", "unanswered", None)
+
+
+@pytest.mark.parametrize(("channel", "authorization", "lock"), VENDOR_LOCKS)
+def test_a_vendor_download_is_answered_by_the_home_that_trusts_the_components_own_channel(
+    channel: str, authorization: str, lock: dict[str, Any],
+) -> None:
+    """A home that accepted the channels of the lock answers the download through the channel named for the component."""
+    review = _review_named(authorization, lock, _trusting_every_channel_of(lock))
+
+    assert (review.status, review.recorded, review.trusted_channel) == ("trusted", "home", channel)
+
+
+@pytest.mark.parametrize("changed", [
+    {"url": "http://downloads.example.test/ide-archive"},
+    {"url": "https://user@downloads.example.test/ide-archive"},
+    {"url": "https://@downloads.example.test/ide-archive"},
+    {"url": "https://:@downloads.example.test/ide-archive"},
+    {"url": " https://downloads.example.test/ide-archive"},
+    {"url": "https://downloads.example.test:bad/ide-archive"},
+    {"url": "https://elsewhere.example.test/ide-archive"},
+    {"url": None},
+    {"sha256": "not-a-sha256"},
+    {"sha256": None},
+], ids=["http", "credentials", "empty-username", "empty-credentials", "whitespace", "bad-port", "other-origin",
+        "missing-url", "bad-digest", "missing-digest"])
+@pytest.mark.parametrize(("component", "authorization", "terms"), [
+    ("vscode", VSCODE_AUTHORIZATION, VSCODE_TERMS_URL),
+    ("grok-build", GROK_BUILD_AUTHORIZATION, GROK_BUILD_TERMS_URL),
+])
+def test_trust_of_a_vendor_does_not_answer_a_surface_lock_whose_artifact_is_not_its_pinned_https_origin(
+    component: str, authorization: str, terms: str, changed: dict[str, Any],
+) -> None:
+    """A home that trusts the vendor's channel leaves the download unanswered when the lock's URL is not a clean
+    HTTPS address at the accepted origin or its digest is not a SHA-256."""
+    trust = _trusting_every_channel_of(_lock_with_surface(component, authorization, terms))
+
+    review = _review_named(authorization, _lock_with_surface(component, authorization, terms, **changed), trust)
+
+    assert (review.status, review.recorded, review.trusted_channel) == ("missing-required", "unanswered", None)
+
+
+@pytest.mark.parametrize("changed", [
+    {"terms-url": "https://example.invalid/license"},
+    {"acquisition-authorization": "other-download"},
+    {"version": None},
+], ids=["terms", "authorization", "missing-version"])
+@pytest.mark.parametrize(("component", "authorization", "terms"), [
+    ("vscode", VSCODE_AUTHORIZATION, VSCODE_TERMS_URL),
+    ("grok-build", GROK_BUILD_AUTHORIZATION, GROK_BUILD_TERMS_URL),
+])
+def test_a_surface_lock_with_other_terms_consent_or_no_version_is_refused_under_trust(
+    component: str, authorization: str, terms: str, changed: dict[str, Any],
+) -> None:
+    """A lock that names other terms, another consent or no version is refused outright, also by a home that trusts the vendor."""
+    trust = _trusting_every_channel_of(_lock_with_surface(component, authorization, terms))
+
+    with pytest.raises(ProjectConfigurationError, match=f"components.{component}"):
+        review_authorizations({}, _lock_with_surface(component, authorization, terms, **changed), {}, trust)
+
+
+def test_a_surface_without_an_acquisition_contract_declares_no_vendor_download() -> None:
+    """VSCodium is not a vendor download: its lock declares no consent ending in ``-download``."""
+    lock = _lock_with_surface("codium", "unused", "unused")
+    del lock["components"]["codium"]["acquisition-authorization"], lock["components"]["codium"]["terms-url"]
+
+    assert not [name for name in authorization_declarations({}, lock) if name.endswith("-download")]
+
+
+def test_an_ancillary_component_without_an_acquisition_contract_declares_no_vendor_download() -> None:
+    """An ancillary component without a vendor acquisition contract, such as ``codex``, adds no ``-download`` consent."""
+    lock = _lock()
+    lock["platform"] = "linux-amd64"
+    lock["components"]["codex"] = {"version": "1.0.0", "delivery-policy": "local-materialization"}
+
+    assert not [name for name in authorization_declarations({}, lock) if name.endswith("-download")]
+
+
+@pytest.mark.parametrize("tamper", [
+    "http",
+    "credentials",
+    "empty-username",
+    "bad-port",
+    "other-origin",
+    "missing-url",
+    "bad-digest",
+    "missing-platform-artifact",
+    "unsupported-platform",
+])
+def test_trust_of_an_agent_vendor_does_not_answer_a_lock_whose_platform_artifact_left_its_pinned_https_origin(
+    tamper: str,
+) -> None:
+    """Home trust for ``grok`` leaves ``grok-download`` unanswered when the platform artifact table is tampered."""
+    trust = _trusting_every_channel_of(_lock_with_grok())
+    changed = _lock_with_grok()
+    artifact = changed["components"]["grok"]["artifacts"]["linux-amd64"]
+    if tamper == "http":
+        artifact["url"] = "http://downloads.example.test/agent"
+    elif tamper == "credentials":
+        artifact["url"] = "https://user@downloads.example.test/agent"
+    elif tamper == "empty-username":
+        artifact["url"] = "https://@downloads.example.test/agent"
+    elif tamper == "bad-port":
+        artifact["url"] = "https://downloads.example.test:bad/agent"
+    elif tamper == "other-origin":
+        artifact["url"] = "https://elsewhere.example.test/agent"
+    elif tamper == "missing-url":
+        del artifact["url"]
+    elif tamper == "bad-digest":
+        artifact["sha256"] = "not-a-sha256"
+    elif tamper == "missing-platform-artifact":
+        changed["components"]["grok"]["artifacts"] = {}
+    elif tamper == "unsupported-platform":
+        changed["platform"] = "darwin-arm64"
+
+    review = _review_named(GROK_AUTHORIZATION, changed, trust)
+
+    assert (review.status, review.recorded, review.trusted_channel) == ("missing-required", "unanswered", None)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("terms-url", "https://example.invalid/license"),
+    ("acquisition-authorization", "other-download"),
+    ("version", None),
+], ids=["terms", "authorization", "missing-version"])
+def test_an_agent_lock_with_other_terms_consent_or_no_version_is_refused_under_trust(
+    field: str, value: str | None,
+) -> None:
+    """A ``grok`` lock naming other terms, another consent or no version raises ``ProjectConfigurationError``."""
+    trust = _trusting_every_channel_of(_lock_with_grok())
+    changed = _lock_with_grok()
+    if value is None:
+        del changed["components"]["grok"][field]
+    else:
+        changed["components"]["grok"][field] = value
+
+    with pytest.raises(ProjectConfigurationError, match="components.grok"):
+        review_authorizations({}, changed, {}, trust)

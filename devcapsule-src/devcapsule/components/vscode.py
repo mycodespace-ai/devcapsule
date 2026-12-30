@@ -18,9 +18,19 @@ from devcapsule.components import (
     SecretInputDeclaration,
     StateEnvironmentDeclaration,
 )
-from devcapsule.components.discovery import VscodeDiscovery
+from devcapsule.components.discovery import VscodeDiscovery, read_json
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
 
+
+__all__ = [
+    "DEFINITION",
+    "VSCODE_AUTHORIZATION",
+    "VSCODE_INSTALLATION_PATH",
+    "VSCODE_TERMS_URL",
+    "VscodeComponent",
+    "logical_state_slots",
+    "runtime_template",
+]
 
 VSCODE_INSTALLATION_PATH = "/opt/vscode"
 VSCODE_AUTHORIZATION = "vscode-download"
@@ -31,7 +41,7 @@ class VscodeComponent(ComponentDefinition):
     """User-acquired Microsoft Visual Studio Code interactive surface."""
 
     def discovery_channel(self) -> VscodeDiscovery:
-        return VscodeDiscovery()
+        return VscodeDiscovery(read_json)
 
     def channel_omission_reason(self) -> str:
         return "IDE upgrades are outside the component-upgrade slice."

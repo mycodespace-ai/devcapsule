@@ -55,7 +55,7 @@ devcapsule project run --trust devcapsule-base
 - `project config trust list` (and `--json`, `schema-version: 1`) inspects a
   project checkout, prints the trust record path (`settings.toml`), and shows
   each channel used by that checkout's selected software (`devcapsule-base`,
-  `vscode`, `claude-code`, `antigravity-cli`) alongside any previously accepted
+  `vscode`, `grok-build`, `claude-code`, `antigravity-cli`, `grok`) alongside any previously accepted
   channels. If a channel was accepted under different origins or terms, it
   appears as not covered alongside what was previously accepted.
 - `home trust list` prints every channel accepted in the active home without

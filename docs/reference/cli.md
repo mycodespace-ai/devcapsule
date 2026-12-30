@@ -224,7 +224,7 @@ Software (stored outside the repository):
 
 | Command | Intent |
 |---|---|
-| `ide [--unverified] IDE` | Set this checkout's IDE (`python-ide`, `frontend-ide`, `vscode-ide`, `java-ide`, `eclipse-ide`, `dotnet-ide`, or a component name such as `codium` or `vscode`). |
+| `ide [--unverified] IDE` | Set this checkout's IDE (`python-ide`, `frontend-ide`, `vscode-ide`, `grok-build-ide`, `java-ide`, `eclipse-ide`, `dotnet-ide`, `xfce4-terminal`, or a component name such as `codium`, `vscode`, or `grok-build`). |
 | `add [--unverified] CAPABILITY...` | Add a personal capability not declared by the project, or bring back an offered capability you left out. |
 | `remove [--unverified] CAPABILITY...` | Leave out an offered project capability or remove a personal addition. A required capability cannot be removed. |
 | `use [--unverified] CAPABILITY COMPONENT\|default` | Pick a provider when several exist (such as `codium` or `vscode` for `frontend-ide`), or return to the project/catalog default. |

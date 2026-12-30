@@ -2,7 +2,7 @@
 
 No installer is executed and no executable payload is acquired here. A release
 pointer establishes availability, never the support/security state of old builds.
-The public discovery adapters, including EclipseDiscovery, expose check(current, platform).
+The public discovery adapters, including EclipseDiscovery and VscodeDiscovery, expose check(current, platform).
 """
 from __future__ import annotations
 
@@ -168,13 +168,17 @@ class CodiumDiscovery(VendorDiscovery):
         return _available(self.source, current, latest)
 
 
+@dataclass(frozen=True)
 class VscodeDiscovery(VendorDiscovery):
+    """Read the stable release of the platform's archive through ``read_release``, given its URL."""
+
+    read_release: Callable[[str], Any]
     source = "https://update.code.visualstudio.com/api/update/"
 
     def _check(self, current: str, platform: str) -> ChannelReport:
         arch = "linux-x64" if platform == "linux-amd64" else "linux-arm64"
         source = f"{self.source}{arch}/stable/latest"
-        release = read_json(source)
+        release = self.read_release(source)
         if not isinstance(release, Mapping):
             raise ValueError("expected a release object")
         url = release.get("url")

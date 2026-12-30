@@ -21,8 +21,11 @@ from unittest.mock import patch, Mock
 import pytest
 
 from devcapsule import logs
+from devcapsule.components import ComponentDefinition
 from devcapsule.components.codex import runtime_template as codex_runtime_template
 from devcapsule.components.codium import runtime_template as codium_runtime_template
+from devcapsule.components.grok_build import DEFINITION as GROK_BUILD
+from devcapsule.components.vscode import DEFINITION as VSCODE
 from devcapsule.components.pycharm import runtime_template as pycharm_runtime_template
 from devcapsule.components.xfce_terminal import DEFINITION as XFCE_TERMINAL
 from devcapsule.container_runtime.contract import ConsolePlan, DisplayPlan, Identity, LogsPlan, RuntimePlan
@@ -63,6 +66,8 @@ from devcapsule.launch.pycharm._launcher import (
     run_pycharm,
     write_user_files,
     channel_watcher,
+    declared_shared_memory_size,
+    launches_unsandboxed_renderers,
 )
 from devcapsule.images.contract import WebConsoleAvailability
 from devcapsule.launch.session_logs import SESSION_LOG_DESTINATION, mark_session_ended
@@ -2396,3 +2401,27 @@ def test_unmountable_staging_fails_loudly(tmp_path: Path) -> None:
     env = {"HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "nowhere")}
     with pytest.raises(PycharmRunError, match="not backed by any mount"):
         launcher.host_backed_runtime_environment(env, staging_container())
+
+
+def _electron_surface_config(tmp_path: Path, definition: ComponentDefinition) -> PycharmRunConfig:
+    """A run configuration whose surface is the given VS Code-family component."""
+    return _planned_surface_config(tmp_path, runtime_plan=RuntimePlan.for_component(
+        definition.runtime_template(), project_path="/workspace/project",
+        home="/home/devcapsule", identity=Identity(1000, 1001, "developer"),
+    ))
+
+
+@pytest.mark.parametrize("definition", [VSCODE, GROK_BUILD], ids=["vscode", "grok-build"])
+def test_a_vscode_family_surface_is_disclosed_as_launching_unsandboxed_renderers(
+    tmp_path: Path, definition: ComponentDefinition,
+) -> None:
+    """A surface whose template carries ``--no-sandbox`` is one the launch discloses as unsandboxed."""
+    assert launches_unsandboxed_renderers(_electron_surface_config(tmp_path, definition)) is True
+
+
+@pytest.mark.parametrize("definition", [VSCODE, GROK_BUILD], ids=["vscode", "grok-build"])
+def test_a_vscode_family_surface_declares_640m_of_shared_memory(
+    tmp_path: Path, definition: ComponentDefinition,
+) -> None:
+    """The launcher reads the 640 MB of ``/dev/shm`` the Chromium-family surface declares."""
+    assert declared_shared_memory_size(_electron_surface_config(tmp_path, definition)) == "640m"

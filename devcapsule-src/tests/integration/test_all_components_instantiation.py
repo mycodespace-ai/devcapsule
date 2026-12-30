@@ -59,6 +59,7 @@ EXPECTED_NON_IDE_CAPABILITIES: tuple[str, ...] = (
     "gcloud",
     "github-cli",
     "graphviz",
+    "grok-agent",
     "java",
     "maven",
     "node",
@@ -74,6 +75,7 @@ EXPECTED_NON_IDE_COMPONENTS: tuple[str, ...] = (
     "gcloud",
     "gh",
     "graphviz",
+    "grok",
     "playwright",
     "postgresql-client",
 )
@@ -81,6 +83,7 @@ EXPECTED_NON_IDE_COMPONENTS: tuple[str, ...] = (
 AGENT_DOWNLOAD_CONSENTS: tuple[tuple[str, str], ...] = (
     ("antigravity-download", "true"),
     ("claude-code-download", "true"),
+    ("grok-download", "true"),
 )
 
 
@@ -145,6 +148,9 @@ def test_all_supported_components_initialize_and_prepare_instantiation(tmp_path:
         "--authorize",
         "claude-code-download",
         "true",
+        "--authorize",
+        "grok-download",
+        "true",
     ]
     init = subprocess.run(init_args, cwd=project, env=environment, text=True, capture_output=True, timeout=60)
     assert init.returncode == 0, f"project init failed:\n{init.stdout}\n{init.stderr}"
@@ -193,6 +199,7 @@ def test_all_supported_components_initialize_and_prepare_instantiation(tmp_path:
         "gcloud",
         "gh",
         "graphviz",
+        "grok",
         "playwright",
     }
 
@@ -275,6 +282,7 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
                 "gcloud": ("gcloud", "version"),
                 "gh": ("gh", "--version"),
                 "graphviz": ("/opt/graphviz/bin/dot", "-V"),
+                "grok": ("grok", "--version"),
                 "postgresql-client": ("psql", "--version"),
                 "python": ("python3", "--version"),
                 "node": ("node", "--version"),
@@ -294,6 +302,7 @@ def test_all_supported_components_instantiate_live_capsule(built_pex: Path, tmp_
             assert latest_pins["gcloud"]["version"] in outputs["gcloud"]
             assert outputs["gh"].startswith(f"gh version {latest_pins['gh']['version']} ")
             assert latest_pins["graphviz"]["version"] in outputs["graphviz"]
+            assert latest_pins["grok"]["version"] in outputs["grok"]
             assert latest_pins["postgresql-client"]["version"] in outputs["postgresql-client"]
 
             browser = command(

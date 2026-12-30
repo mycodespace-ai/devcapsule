@@ -65,6 +65,8 @@ from devcapsule.components.gcloud_pin import (
     AMD64_595_0_0 as GCLOUD_AMD64_595_0_0,
     PINS as GCLOUD_PINS,
 )
+from devcapsule.components.grok_build_pin import PINS as GROK_BUILD_PINS
+from devcapsule.components.grok_pin import PINS as GROK_PINS
 from devcapsule.components.gh_pin import (
     AMD64_2_107_0 as GH_AMD64_2_107_0,
     PINS as GH_PINS,
@@ -99,7 +101,7 @@ class ResolutionError(ProjectConfigurationError):
     """
 
 
-_MATRIX_VERSION = "embedded-42"
+_MATRIX_VERSION = "embedded-43"
 
 
 # --------------------------------------------------------------------------
@@ -1912,6 +1914,12 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             _ComponentPin("gcloud", str(GCLOUD_AMD64_595_0_0["version"]), GCLOUD_AMD64_595_0_0),
             _ComponentPin("gcloud", str(GCLOUD_PINS["linux-amd64"]["version"]), GCLOUD_PINS["linux-amd64"]),
         ),
+        "grok-build": (
+            _ComponentPin("grok-build", str(GROK_BUILD_PINS["linux-amd64"]["version"]), GROK_BUILD_PINS["linux-amd64"]),
+        ),
+        "grok": (
+            _ComponentPin("grok", str(GROK_PINS["linux-amd64"]["version"]), GROK_PINS["linux-amd64"]),
+        ),
         "gh": (
             _ComponentPin("gh", str(GH_AMD64_2_107_0["version"]), GH_AMD64_2_107_0),
             _ComponentPin("gh", str(GH_PINS["linux-amd64"]["version"]), GH_PINS["linux-amd64"]),
@@ -2014,6 +2022,22 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
             "dotnet-sdk", "11.0.101", _BASE_FAMILY_UBUNTU_24_04,
             "linux-amd64 recipe 11 (d7047ced8556), 2026-12-21. "
             "Offline non-root net11.0 build and run. Also built and ran inside the Rider capsule.",
+        ),
+        _VerifiedEdge(
+            "grok-build", "3.36.19", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (be0337ebf88c), 2026-12-30. "
+            "IDE smoke run 20261230T104929Z-990146 (test_ide_comes_alive[grok-build]): "
+            "desktop and token-protected console HTTP 200, X11 window class='cursor cursor' "
+            "name='Grok Build', 102 distinct colours; /opt/grok-build holds no setuid file. "
+            "With --password-store=basic the window shows the log-in screen; signed-in use was not exercised.",
+        ),
+        _VerifiedEdge(
+            "grok", "2.0.31", _BASE_FAMILY_UBUNTU_24_04,
+            "linux-amd64 recipe 11 (be0337ebf88c), 2026-12-30. "
+            "Live capsule of every supported component (v0.4.1.dev0-local-linux-x86_64): verified unified "
+            "binary SHA-256, non-root uid 1000 grok --version (2.0.31 [unified]) from /opt/grok/bin on PATH, "
+            "GROK_DISABLE_AUTOUPDATER=1. The seeded [ui] permission_mode='always-approve' is the spelling "
+            "of the binary's own configuration reference; a signed-in turn was not exercised.",
         ),
         _VerifiedEdge(
             "gh", "2.108.0", _BASE_FAMILY_UBUNTU_24_04,
@@ -2379,9 +2403,11 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
         "dotnet-ide": Capability(("rider",), ide=True),
         "frontend-ide": Capability(("codium", "vscode"), ide=True),
         "vscode-ide": Capability(("vscode",), ide=True),
+        "grok-build-ide": Capability(("grok-build",), ide=True),
         "codex-agent": Capability(("codex",)),
         "claude-code-agent": Capability(("claude-code",)),
         "antigravity-agent": Capability(("antigravity-cli",)),
+        "grok-agent": Capability(("grok",)),
         "postgresql-client": Capability(("postgresql-client",)),
         "browser-automation": Capability(("playwright",)),
         "dotnet": Capability(("dotnet-sdk",)),
@@ -2415,6 +2441,10 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
         "vscode": {
             "recipe": "vscode-local-materialization",
             "recipe-version": "2",
+        },
+        "grok-build": {
+            "recipe": "grok-build-local-materialization",
+            "recipe-version": "1",
         },
     },
 )
@@ -2467,6 +2497,8 @@ def _on_linux_arm64(pin: _ComponentPin) -> _ComponentPin | None:
     graphviz = GRAPHVIZ_PINS["linux-arm64"]
     gcloud = GCLOUD_PINS["linux-arm64"]
     gh = GH_PINS["linux-arm64"]
+    grok = GROK_PINS["linux-arm64"]
+    grok_build = GROK_BUILD_PINS["linux-arm64"]
     table: Mapping[str, Any] | None
     if (pin.component_id, pin.version) == ("graphviz", graphviz["version"]):
         table = graphviz
@@ -2474,6 +2506,10 @@ def _on_linux_arm64(pin: _ComponentPin) -> _ComponentPin | None:
         table = gcloud
     elif (pin.component_id, pin.version) == ("gh", gh["version"]):
         table = gh
+    elif (pin.component_id, pin.version) == ("grok", grok["version"]):
+        table = grok
+    elif (pin.component_id, pin.version) == ("grok-build", grok_build["version"]):
+        table = grok_build
     else:
         table = LINUX_ARM64_LOCK_TABLES.get((pin.component_id, pin.version))
     if table is None and pin.lock_table.get("delivery-policy") == "base-image":

@@ -17,6 +17,7 @@ editor.
 | `python-ide` | PyCharm (`pycharm`) | Python 3 from the base image |
 | `frontend-ide` | VSCodium (`codium`, default) or Visual Studio Code (`vscode`) | Node.js and npm from the base image |
 | `vscode-ide` | Visual Studio Code (`vscode`) | Polyglot editor; combine with base or component toolchains |
+| `grok-build-ide` | Grok Build Agents Window (`grok-build`) | AI-native VS Code-family editor; combine with base or component toolchains |
 | `java-ide` | IntelliJ IDEA (`intellij`) | Temurin Java and Maven (`JAVA_HOME`, `MAVEN_HOME`) from the base image |
 | `eclipse-ide` | Eclipse IDE for Java Developers (`eclipse`) | Bundled Eclipse runtime plus Java and Maven from the base image |
 | `dotnet-ide` | JetBrains Rider (`rider`) | `.NET` SDK (`dotnet-sdk`) selected automatically |
@@ -51,6 +52,36 @@ vscode`, or approve it per checkout with `devcapsule project config authorize
 vscode-download true` after reviewing [Microsoft's Visual Studio Code license
 terms](https://code.visualstudio.com/license); see [Vendor software and
 trust](../configuration/software-approvals.md).
+
+## Choosing Grok Build (Agents Window)
+
+To select the Grok Build desktop app as your checkout's IDE, run:
+
+```bash
+devcapsule project config ide grok-build
+```
+
+(The capability name `grok-build-ide` works as well, including with `devcapsule project init --ide grok-build` or `devcapsule project run --ide grok-build`.)
+
+DevCapsule does not redistribute Grok Build in published images. On the first
+launch that needs a pinned version, DevCapsule downloads the official Linux
+`.deb` package directly on your machine, verifies its SHA-256 digest, and
+extracts `usr/share/cursor` into `/opt/grok-build` without running package
+maintainer scripts or preserving setuid bits. Trust the channel once for your
+configuration home with `devcapsule home trust accept grok-build`, or approve
+it per checkout with `devcapsule project config authorize grok-build-download
+true` after reviewing the [terms of service](https://cursor.com/terms-of-service);
+see [Vendor software and trust](../configuration/software-approvals.md). Grok
+Build has been verified on Linux amd64; Linux arm64 currently requires
+`--unverified`.
+
+A capsule has no keyring service, so DevCapsule starts Grok Build with
+`--password-store=basic`. The editor then keeps its sign-in in the checkout's
+`grok-build/user-data` slot. That store only obfuscates the sign-in: the
+slot's `0700` directory protects it, not a keyring, and any process that can
+read the slot can read the sign-in. The first window asks you to log in. Grok
+Build's AI features need your own account, and the verification above stops
+at that screen.
 
 ## Overriding a project-required IDE for one launch
 
