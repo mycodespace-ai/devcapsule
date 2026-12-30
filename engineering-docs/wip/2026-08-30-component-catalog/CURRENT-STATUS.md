@@ -69,8 +69,12 @@ Judgments taken by the implementor:
   16-test legacy `tests/test_trust.py`.
 - The `usable_lock` refusal of a provider absent from the catalog has no
   unit test. Only a patch reached it.
-- `--password-store=basic` is not added. It fixes a credential-storage
-  posture, so the owner decides.
+- `--password-store=basic` is a fixed launch argument. The owner decided
+  this on December 30, after Pair Review; the partner did not review it. IDE
+  smoke run `20261230T104929Z-990146` shows the log-in screen without the
+  keyring dialog. A Secret Service in the capsule (`gnome-libsecret`, D-Bus,
+  an unlock secret held on the host) is a later slice. That change replaces
+  the encryption key, so each user signs in again.
 - The root constraint "V1 curates three agent components" and the README
   lists are unchanged. The owner decides if `grok` joins them.
 

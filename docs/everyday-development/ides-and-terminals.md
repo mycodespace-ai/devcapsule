@@ -75,12 +75,13 @@ see [Vendor software and trust](../configuration/software-approvals.md). Grok
 Build has been verified on Linux amd64; Linux arm64 currently requires
 `--unverified`.
 
-The first window shows a dialog that says no OS keyring was identified. A
-capsule has no keyring service. Choose **Use weaker encryption** to continue;
-the editor then keeps its sign-in in the checkout's `grok-build/user-data`
-slot, protected by that slot's `0700` directory and not by a keyring. Grok
-Build then asks you to log in. Its AI features need your own account, and
-the verification above stops at that screen.
+A capsule has no keyring service, so DevCapsule starts Grok Build with
+`--password-store=basic`. The editor then keeps its sign-in in the checkout's
+`grok-build/user-data` slot. That store only obfuscates the sign-in: the
+slot's `0700` directory protects it, not a keyring, and any process that can
+read the slot can read the sign-in. The first window asks you to log in. Grok
+Build's AI features need your own account, and the verification above stops
+at that screen.
 
 ## Overriding a project-required IDE for one launch
 

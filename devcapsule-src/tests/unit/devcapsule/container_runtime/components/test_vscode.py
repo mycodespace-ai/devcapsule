@@ -11,14 +11,14 @@ from devcapsule.container_runtime.components.vscode import plan
 from devcapsule.container_runtime.contract import Identity, RuntimePlan
 
 
-@pytest.mark.parametrize(("definition", "binary"), [
-    (VSCODE, "/opt/vscode/code"),
-    (GROK_BUILD, "/opt/grok-build/cursor"),
+@pytest.mark.parametrize(("definition", "binary", "arguments"), [
+    (VSCODE, "/opt/vscode/code", ("--no-sandbox",)),
+    (GROK_BUILD, "/opt/grok-build/cursor", ("--no-sandbox", "--password-store=basic")),
 ])
 def test_launch_opens_the_project_on_the_state_slots_without_the_renderer_sandbox(
-    definition: ComponentDefinition, binary: str,
+    definition: ComponentDefinition, binary: str, arguments: tuple[str, ...],
 ) -> None:
-    """The command is the installation's foreground binary, the two slot directories, ``--no-sandbox`` and the project."""
+    """The command is the foreground binary, the two slot directories, the component's fixed arguments and the project."""
     runtime = RuntimePlan.for_component(
         definition.runtime_template(), project_path="/workspace/project",
         home="/home/devcapsule", identity=Identity(1000, 1000),
@@ -28,6 +28,6 @@ def test_launch_opens_the_project_on_the_state_slots_without_the_renderer_sandbo
         binary,
         "--user-data-dir=/ide-user-data",
         "--extensions-dir=/ide-extensions",
-        "--no-sandbox",
+        *arguments,
         "/workspace/project",
     )

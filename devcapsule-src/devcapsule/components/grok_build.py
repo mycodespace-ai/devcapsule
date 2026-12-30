@@ -125,7 +125,11 @@ def _runtime_template() -> ComponentRuntimeTemplate:
                     # session's foreground; bin/grok-build invokes the CLI wrapper
                     # with ELECTRON_RUN_AS_NODE=1 and exits immediately.
                     "launcher": "cursor",
-                    "additional_arguments": ["--no-sandbox"],
+                    # A capsule has no Secret Service, so Chromium cannot find a
+                    # keyring and the editor stops at a dialog. ``basic`` selects
+                    # Chromium's built-in store: the sign-in survives a restart, but
+                    # its encryption is obfuscation with a key fixed in Chromium.
+                    "additional_arguments": ["--no-sandbox", "--password-store=basic"],
                     "shared-memory-size": "640m",
                     "state_slot_mapping": {
                         "user-data": "user-data",
@@ -145,8 +149,9 @@ def _runtime_template() -> ComponentRuntimeTemplate:
                             "user-data",
                             "/ide-user-data",
                             kind="durable",
-                            # The application needs a sign-in. A capsule has no OS
-                            # keyring, so the session it stores here is readable.
+                            # The application needs a sign-in. The basic password
+                            # store only obfuscates it, so the session kept here is
+                            # readable by anything that can read the slot.
                             sensitivity="credentials",
                             reconstructable=False,
                             deletion_effect=(

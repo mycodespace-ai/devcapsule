@@ -100,13 +100,13 @@ def test_a_lock_table_with_a_changed_acquisition_field_is_refused(field: str, va
 
 
 def test_the_surface_runs_through_the_vscode_adapter_from_its_own_installation() -> None:
-    """The template names the ``vscode`` adapter, ``/opt/grok-build``, the ``cursor`` binary and ``--no-sandbox``."""
+    """The template names the ``vscode`` adapter, ``/opt/grok-build``, the ``cursor`` binary and its two fixed arguments."""
     template = runtime_template()
     configuration = template.component.configuration
 
     assert template.component.adapter == "vscode"
     assert (configuration["installation_path"], configuration["launcher"], configuration["additional_arguments"]) == (
-        GROK_BUILD_INSTALLATION_PATH, "cursor", ["--no-sandbox"],
+        GROK_BUILD_INSTALLATION_PATH, "cursor", ["--no-sandbox", "--password-store=basic"],
     )
 
 
