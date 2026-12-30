@@ -4,11 +4,11 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: paused after #127 merged and passed main verification. Agent review queued.
+State: active. Pair Review of PR #143 (Grok components) is in progress. PR #127 still waits for the owner's merge.
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
-Branch association: `ws-component-catalog/040-follow-up` from main `e62acb4c`.
+Branch association: `ws-component-catalog/grok` from main `1984decb` (PR #143). `ws-component-catalog/040-defaults` (PR #127) is synchronized with main `5ca5e769`.
 
 Integration target: `main`
 
@@ -37,16 +37,33 @@ No release or website publishing.
 
 ## Current State
 
-### December 22. Project lock delivered
+### December 30. Grok components from a supplied patch
 
-The owner merged [#127](https://github.com/mycodespace-ai/devcapsule/pull/127)
-at `e62acb4c`. The main tree matched `1836aeed`. The local build and
-separate unit run each recorded 4,273 passes, one expected failure and
-one unexpected pass. All 511 console tests passed. The [PR checks](https://github.com/mycodespace-ai/devcapsule/actions/runs/51075405333)
-and [main checks](https://github.com/mycodespace-ai/devcapsule/actions/runs/51077093298)
-passed. RC2 and final 0.4.0 validated the merged lock again. Sent
-maintenance the evidence at `c9580c7f030d` for its repository configuration
-bug. Retired the merged branch. No new catalog changes are in progress.
+The owner supplied a patch and a description that Grok wrote on a machine
+without our Docker host. The owner asked the Claude Code pair to add it,
+correct it, and run Pair Review with Antigravity, Gemini 4 Carbon.
+The patch adds `grok` (capability `grok-agent`, xAI binary `2.0.31`) and
+`grok-build` (capability `grok-build-ide`, Cursor `.deb` `3.36.19`).
+The matrix advances to `embedded-43`.
+
+The patch is commit `b0044d17` on `ws-component-catalog/grok`.
+Commit `6572f56f` holds the corrections. [PR #143](https://github.com/mycodespace-ai/devcapsule/pull/143)
+lists them, with the judgments for the owner. The
+[implementation note](../../implementation-notes/devcapsule/2026-12-30-grok-components.md)
+records what was verified here and what was not. The
+[review brief](evidence/2026-12-30-grok-components/review-brief.md) is committed.
+
+Judgments taken by the implementor:
+
+- The surface trust properties are tested through `review_authorizations`.
+  A new `configuration/test_trust.py` would force the refurbishment of the
+  16-test legacy `tests/test_trust.py`.
+- The `usable_lock` refusal of a provider absent from the catalog has no
+  unit test. Only a patch reached it.
+- `--password-store=basic` is not added. It fixes a credential-storage
+  posture, so the owner decides.
+- The root constraint "V1 curates three agent components" and the README
+  lists are unchanged. The owner decides if `grok` joins them.
 
 ### December 22. Resume the shared lock after 0.4.0
 
@@ -458,8 +475,14 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Review the two post-freeze agent releases against the stable feeds.
-Retain the launcher for the [later digest and recovery check](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md).
+Finish Pair Review of #143: read PR143.1, post the assessment, merge it or
+send a round brief, then repeat the gate, the IDE smoke and the live capsule
+test on the merged branch. Hand #143 to the owner.
+
+After the owner merges #127, verify the tracked lock on remote main and
+send the result to maintenance for its repository configuration bug.
+Then review the two post-freeze agent releases. Retain the launcher for
+the [later digest and recovery check](../../bugs/devcapsule/2026-12-21-compatible-base-rejected-on-digest-change.md).
 
 Earlier backlog, pending rescheduling by project-management:
 
@@ -640,7 +663,15 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
-December 22. The owner merged #127. The checkout handoff is complete. Keep the 0.4.0 pins until the separate agent review.
+December 30. #143 waits for Pair Review and then for the owner. The owner
+decides the four judgments listed under the December 30 state. Neither Grok
+product was signed in to, and no native ARM64 run exists. The review worktree
+is `~/worktrees/component-catalog-review`; remove it when the loop ends.
+Commit `b0044d17` carries no Grok trailer because its model name is unknown.
+Refurbishing `tests/test_trust.py` is a candidate slice.
+
+December 22. The owner merges #127. The previous hold for publication
+is satisfied. Keep the 0.4.0 pins until the separate agent review.
 Maintenance verified a live upgrade and rollback on 0.4.0. A digest
 unknown to this launcher and recovery on failure remain to verify.
 The Linux ARM64 base has native evidence. The four project tools still
@@ -720,6 +751,10 @@ The linux-amd64 SDK and all-components live test passed at `b1275f87`. The [rele
   `.git/recovery/` files and the website gitlink remain untouched.
 
 ## Workstream Document Index
+
+- [Antigravity, Gemini 4 Carbon review brief for PR #143](evidence/2026-12-30-grok-components/review-brief.md)
+
+- [Grok components design and validation note](../../implementation-notes/devcapsule/2026-12-30-grok-components.md) — `grok` `2.0.31` and `grok-build` `3.36.19` (`ws-component-catalog/grok`)
 
 - [Claude Fable 5.2 review brief for PR #128](evidence/2026-12-21-forward-upgrades/review-brief.md)
 
