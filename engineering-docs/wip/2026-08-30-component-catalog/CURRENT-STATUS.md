@@ -4,7 +4,7 @@ Mnemonic: `component-catalog`
 
 Start date: 2026-08-30
 
-State: active. Pair Review of PR #143 (Grok components) is in progress. PR #127 still waits for the owner's merge.
+State: paused for owner review and merge of PR #143 (Grok components, Pair Review complete) and of PR #127.
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -52,6 +52,15 @@ lists them, with the judgments for the owner. The
 [implementation note](../../implementation-notes/devcapsule/2026-12-30-grok-components.md)
 records what was verified here and what was not. The
 [review brief](evidence/2026-12-30-grok-components/review-brief.md) is committed.
+
+Pair Review is complete. Antigravity, Gemini 4 Carbon opened
+[PR #144](https://github.com/mycodespace-ai/devcapsule/pull/144). The
+implementor accepted it at `643b794e` without a round and merged it at
+`fa741869`. The gate on the merged branch: 4586 passed, mypy clean, 0
+convention breaches. IDE smoke run `20261230T071706Z-8f38e7` passed. The live
+all-components capsule test passed. Integration without Docker: 774 passed.
+The review also moved the cache marker out of the tar and zip installations
+of other components. Their cached trees are rebuilt once.
 
 Judgments taken by the implementor:
 
@@ -475,9 +484,7 @@ release acceptance. No image, digest or release ref changed in this step.
 
 ## Planned Next Step
 
-Finish Pair Review of #143: read PR143.1, post the assessment, merge it or
-send a round brief, then repeat the gate, the IDE smoke and the live capsule
-test on the merged branch. Hand #143 to the owner.
+The owner reviews and merges #143 and decides its listed judgments.
 
 After the owner merges #127, verify the tracked lock on remote main and
 send the result to maintenance for its repository configuration bug.
@@ -663,10 +670,9 @@ Earlier backlog, pending rescheduling by project-management:
 
 ## Open Threads
 
-December 30. #143 waits for Pair Review and then for the owner. The owner
+December 30. #143 waits for the owner. The owner
 decides the four judgments listed under the December 30 state. Neither Grok
-product was signed in to, and no native ARM64 run exists. The review worktree
-is `~/worktrees/component-catalog-review`; remove it when the loop ends.
+product was signed in to, and no native ARM64 run exists. The review worktree is removed.
 Commit `b0044d17` carries no Grok trailer because its model name is unknown.
 Refurbishing `tests/test_trust.py` is a candidate slice.
 

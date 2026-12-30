@@ -2026,9 +2026,9 @@ _LINUX_AMD64_MATRIX = ResolutionMatrix(
         _VerifiedEdge(
             "grok-build", "3.36.19", _BASE_FAMILY_UBUNTU_24_04,
             "linux-amd64 recipe 11 (be0337ebf88c), 2026-12-30. "
-            "IDE smoke run 20261230T060256Z-376bbd (test_ide_comes_alive[grok-build]): "
+            "IDE smoke run 20261230T071706Z-8f38e7 (test_ide_comes_alive[grok-build]): "
             "desktop and token-protected console HTTP 200, X11 window class='cursor cursor' "
-            "name='Grok Build', 190 distinct colours; /opt/grok-build holds no setuid file. "
+            "name='Grok Build', 192 distinct colours; /opt/grok-build holds no setuid file. "
             "The window shows the keyring prompt over the log-in screen; signed-in use was not exercised.",
         ),
         _VerifiedEdge(

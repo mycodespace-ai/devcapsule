@@ -44,11 +44,21 @@ All runs are from 2026-12-30 on `linux-amd64`, in this repository's capsule.
 
 - **Pins.** The four artifacts were downloaded from the pinned URLs. Each SHA-256 equals its pin. `https://x.ai/cli/unified/latest` answered `2.0.31` and the Cursor update feed answered `3.36.19` at commit `f95ea835`.
 - **Real packages.** `extract_deb_directory` unpacked both real `.deb` files (5056 files for amd64, 3773 for arm64). No file kept a setuid or setgid bit.
-- **Gate.** `nox -s build`: 4423 passed, 815 deselected, 1 xfailed, 1 xpassed; mypy clean on 446 files; test conventions 0 breaches; documentation contract passed.
-- **IDE smoke.** `nox -s ide-smoke -- --display --surface grok-build`: 1 passed. Evidence run `20261230T060256Z-376bbd`: console HTTP 200, X11 window `class='cursor cursor' name='Grok Build'`, 1600x1000 capture with 190 distinct colours, container removed. The image's `/opt/grok-build` holds no marker file and no setuid file; `chrome-sandbox` is `0755`.
+- **Gate.** `nox -s build` on the branch with PR143.1 merged: 4586 passed, 815 deselected, 1 xfailed, 1 xpassed; mypy clean on 446 files; test conventions 0 breaches; documentation contract passed.
+- **IDE smoke.** `nox -s ide-smoke -- --display --surface grok-build`: 1 passed. Evidence run `20261230T071706Z-8f38e7`, on an image built by the merged code: console HTTP 200, X11 window `class='cursor cursor' name='Grok Build'`, 1600x1000 capture with 192 distinct colours, container removed. The image's `/opt/grok-build` holds no marker file and no setuid file; `chrome-sandbox` is `0755`.
 - **What the window shows.** The dialog "An OS keyring couldn't be identified" lies over the screen "Grok Build's AI features require you to be logged in". The smoke proves that the IDE owns a window. It does not prove a usable editor.
 - **Live capsule.** `pytest -m docker tests/integration/test_all_components_instantiation.py`: 1 passed. It requires `grok-agent`, authorizes `grok-download` and runs `grok --version` in the capsule. A manual run as uid `1000` printed `grok 2.0.31 (6601fc1d2a9d, public 1.0.122) [unified]`.
-- **Integration.** The resolution matrix, Grok, all-components, VS Code selection and project-init integration tests: 94 passed, 1 deselected.
+- **Integration.** `pytest -m "integration and not docker" tests/integration`: 774 passed, 13 skipped, 3 deselected.
+
+## Pair Review
+
+Antigravity, Gemini 4 Carbon (`gemini-4-carbon-high`) reviewed PR #143 as [PR #144](https://github.com/mycodespace-ai/devcapsule/pull/144).
+The implementor accepted it without a round and merged it at `fa741869`.
+It bounded the `ar` and tar reading of `extract_deb_directory`, resolved links step by step, and removed a partial tree on failure.
+It kept the cache marker out of every unpacked installation, also for the tar and zip artifacts of other components.
+It made the Grok lock tables require an HTTPS URL and a SHA-256 digest, and made discovery same-origin, bounded and free of host-reading defaults.
+It restored four behaviours that the split of the legacy VS Code file had lost.
+The reviewer could not download the vendor packages. The implementor ran its extraction on both real packages: 5055 files and 1 link for amd64, 3772 files and 1 link for arm64.
 
 ## Not verified
 
