@@ -85,6 +85,35 @@ A capsule is a container and shares the host kernel.
 **"Only takes minutes."** With Docker and Buildx already working, yes. The
 first launch also downloads several gigabytes of images.
 
+The fastest way to try it on an existing codebase is `devcapsule project
+wrap`: in a new directory, point it at the Git URL of the code.
+
+```bash
+mkdir try-it && cd try-it && git init
+devcapsule project wrap https://github.com/you/your-project.git
+devcapsule project run
+```
+
+The configuration stays in the new directory and out of the existing
+repository. See
+[Someone else's repository](../../docs/your-project/someone-elses-repository.md).
+
+For a new project from scratch, we recommend a static website:
+
+```bash
+mkdir my-site && cd my-site
+devcapsule project init --profile static-web
+devcapsule project run
+```
+
+In a recent introductory course, *Websites and AI 101*, this worked for
+people completely new to programming, who built their own websites for the
+first time: [raouliliescu.github.io/latreiceaune](https://raouliliescu.github.io/latreiceaune)
+and [dr-anaraceanu.ro](https://dr-anaraceanu.ro). This profile also turns on
+host networking and host-browser forwarding, so that the site preview opens
+in your own browser; [A new project](../../docs/your-project/new-project.md)
+says how to decline them.
+
 ## About this entry
 
 The post above is the LinkedIn post of 2026-12-29 with a wrong link and a
