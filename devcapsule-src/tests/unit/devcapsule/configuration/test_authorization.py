@@ -425,3 +425,74 @@ def test_a_surface_without_an_acquisition_contract_declares_no_vendor_download()
     del lock["components"]["codium"]["acquisition-authorization"], lock["components"]["codium"]["terms-url"]
 
     assert not [name for name in authorization_declarations({}, lock) if name.endswith("-download")]
+
+
+def test_an_ancillary_component_without_an_acquisition_contract_declares_no_vendor_download() -> None:
+    """An ancillary component without a vendor acquisition contract, such as ``codex``, adds no ``-download`` consent."""
+    lock = _lock()
+    lock["platform"] = "linux-amd64"
+    lock["components"]["codex"] = {"version": "1.0.0", "delivery-policy": "local-materialization"}
+
+    assert not [name for name in authorization_declarations({}, lock) if name.endswith("-download")]
+
+
+@pytest.mark.parametrize("tamper", [
+    "http",
+    "credentials",
+    "empty-username",
+    "bad-port",
+    "other-origin",
+    "missing-url",
+    "bad-digest",
+    "missing-platform-artifact",
+    "unsupported-platform",
+])
+def test_trust_of_an_agent_vendor_does_not_answer_a_lock_whose_platform_artifact_left_its_pinned_https_origin(
+    tamper: str,
+) -> None:
+    """Home trust for ``grok`` leaves ``grok-download`` unanswered when the platform artifact table is tampered."""
+    trust = _trusting_every_channel_of(_lock_with_grok())
+    changed = _lock_with_grok()
+    artifact = changed["components"]["grok"]["artifacts"]["linux-amd64"]
+    if tamper == "http":
+        artifact["url"] = "http://downloads.example.test/agent"
+    elif tamper == "credentials":
+        artifact["url"] = "https://user@downloads.example.test/agent"
+    elif tamper == "empty-username":
+        artifact["url"] = "https://@downloads.example.test/agent"
+    elif tamper == "bad-port":
+        artifact["url"] = "https://downloads.example.test:bad/agent"
+    elif tamper == "other-origin":
+        artifact["url"] = "https://elsewhere.example.test/agent"
+    elif tamper == "missing-url":
+        del artifact["url"]
+    elif tamper == "bad-digest":
+        artifact["sha256"] = "not-a-sha256"
+    elif tamper == "missing-platform-artifact":
+        changed["components"]["grok"]["artifacts"] = {}
+    elif tamper == "unsupported-platform":
+        changed["platform"] = "darwin-arm64"
+
+    review = _review_named(GROK_AUTHORIZATION, changed, trust)
+
+    assert (review.status, review.recorded, review.trusted_channel) == ("missing-required", "unanswered", None)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("terms-url", "https://example.invalid/license"),
+    ("acquisition-authorization", "other-download"),
+    ("version", None),
+], ids=["terms", "authorization", "missing-version"])
+def test_an_agent_lock_with_other_terms_consent_or_no_version_is_refused_under_trust(
+    field: str, value: str | None,
+) -> None:
+    """A ``grok`` lock naming other terms, another consent or no version raises ``ProjectConfigurationError``."""
+    trust = _trusting_every_channel_of(_lock_with_grok())
+    changed = _lock_with_grok()
+    if value is None:
+        del changed["components"]["grok"][field]
+    else:
+        changed["components"]["grok"][field] = value
+
+    with pytest.raises(ProjectConfigurationError, match="components.grok"):
+        review_authorizations({}, changed, {}, trust)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from devcapsule.compat import CliError
@@ -13,7 +14,13 @@ from devcapsule.components import (
     SecretInputDeclaration,
     StateEnvironmentDeclaration,
 )
-from devcapsule.components.grok_discovery import GrokDiscovery
+from devcapsule.components.grok_discovery import (
+    PLATFORM_ARCHITECTURES,
+    GrokDiscovery,
+    is_https_download_url,
+    is_sha256_digest,
+    read_text,
+)
 from devcapsule.components.grok_pin import GROK_AUTHORIZATION, GROK_TERMS_URL
 from devcapsule.components.interface import StateSeedDeclaration, resolved_state_environment
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
@@ -52,7 +59,7 @@ class GrokComponent(ComponentDefinition):
     """Grok Build TUI acquired directly from xAI during local materialization."""
 
     def discovery_channel(self) -> GrokDiscovery:
-        return GrokDiscovery()
+        return GrokDiscovery(read_text)
 
     def channel_omission_reason(self) -> str:
         return "A checksum-pinned distribution adapter has not been implemented."
@@ -106,6 +113,8 @@ class GrokComponent(ComponentDefinition):
     def locked_artifacts(
         self, metadata: Mapping[str, object], platform: str
     ) -> tuple[LockedArtifactDeclaration, ...]:
+        if platform not in PLATFORM_ARCHITECTURES:
+            raise CliError(f"components.grok does not support platform {platform!r}.")
         if metadata.get("delivery-policy") != "local-materialization":
             raise CliError(
                 "components.grok.delivery-policy must be 'local-materialization'."
@@ -119,23 +128,27 @@ class GrokComponent(ComponentDefinition):
             raise CliError(
                 f"components.grok.terms-url must be {GROK_TERMS_URL!r}."
             )
+        version = _token(metadata.get("version"), "components.grok.version")
         artifacts = metadata.get("artifacts")
         artifact = artifacts.get(platform) if isinstance(artifacts, Mapping) else None
         if not isinstance(artifact, Mapping):
             raise CliError(f"components.grok has no artifact for {platform!r}.")
-        version = _string(metadata.get("version"), "components.grok.version")
+        url = artifact.get("url")
+        if not is_https_download_url(url):
+            raise CliError(
+                f"components.grok.artifacts.{platform}.url must be a clean HTTPS download URL."
+            )
+        sha256 = artifact.get("sha256")
+        if not is_sha256_digest(sha256):
+            raise CliError(
+                f"components.grok.artifacts.{platform}.sha256 must be a 64-character hex SHA-256 digest."
+            )
         return (
             LockedArtifactDeclaration(
                 component_id=self.id,
                 version=version,
-                url=_string(
-                    artifact.get("url"),
-                    f"components.grok.artifacts.{platform}.url",
-                ),
-                sha256=_string(
-                    artifact.get("sha256"),
-                    f"components.grok.artifacts.{platform}.sha256",
-                ),
+                url=url,
+                sha256=sha256,
                 destination=GROK_EXECUTABLE,
                 artifact_format="file",
                 environment=(
@@ -146,14 +159,9 @@ class GrokComponent(ComponentDefinition):
         )
 
     def runtime_template(self) -> ComponentRuntimeTemplate:
-        document = _runtime_template_mapping()
-        template = ComponentRuntimeTemplate.from_mapping(document)
+        template = ComponentRuntimeTemplate.from_mapping(_runtime_template_mapping())
         environment = resolved_state_environment(template, self.state_environment())
-        component = document["component"]
-        if not isinstance(component, dict):  # pragma: no cover - trusted constant.
-            raise AssertionError("Grok Build component mapping must be a table")
-        component["environment"] = environment
-        return ComponentRuntimeTemplate.from_mapping(document)
+        return replace(template, component=replace(template.component, environment=environment))
 
 
 def runtime_template() -> ComponentRuntimeTemplate:
@@ -193,9 +201,11 @@ def _runtime_template_mapping() -> dict[str, Any]:
     }
 
 
-def _string(value: object, field: str) -> str:
-    if not isinstance(value, str) or not value:
-        raise CliError(f"{field} must be a non-empty string.")
+def _token(value: object, field: str) -> str:
+    if not isinstance(value, str) or not value or any(
+        ch.isspace() or not ch.isprintable() for ch in value
+    ):
+        raise CliError(f"{field} must be a non-empty string without whitespace.")
     return value
 
 

@@ -21,6 +21,8 @@ from devcapsule.components import LockedArtifactDeclaration
 from devcapsule.components.gcloud import GcloudComponent
 from devcapsule.components.gh import GhComponent
 from devcapsule.components.graphviz import GraphvizComponent
+from devcapsule.components.grok_build_pin import GROK_BUILD_AUTHORIZATION, GROK_BUILD_TERMS_URL
+from devcapsule.components.grok_pin import GROK_AUTHORIZATION, GROK_TERMS_URL
 from devcapsule.images.build import ExecStep, ImageBuildSpec
 from devcapsule.materialization import (
     ENTRYPOINT_CONTRACT,
@@ -46,6 +48,7 @@ from devcapsule.materialization import (
     surface_materialization_spec,
     surface_profile,
     unpack_surface_archive,
+    unpacked_tree,
     validate_base_image,
     verify_materialized_image,
 )
@@ -103,15 +106,53 @@ def vscode_fixture_archive(path: Path) -> bytes:
     return path.read_bytes()
 
 
-def grok_build_fixture_package(path: Path, *, launcher: bool = True) -> bytes:
+def grok_build_fixture_package(path: Path, *, omit: str | None = None) -> bytes:
     """A Grok Build package: the installation under ``usr/share/cursor`` and a desktop entry beside it."""
+    entries = [
+        ("cursor", regular("./usr/share/cursor/cursor", b"electron-binary-fixture", 0o755)),
+        ("bin/grok-build", regular("./usr/share/cursor/bin/grok-build", b"#!/bin/sh\n", 0o755)),
+        ("chrome-sandbox", regular("./usr/share/cursor/chrome-sandbox", b"sandbox-helper-fixture", 0o4755)),
+    ]
     write_deb(path, [
-        regular("./usr/share/cursor/cursor", b"electron-binary-fixture", 0o755),
-        *([regular("./usr/share/cursor/bin/grok-build", b"#!/bin/sh\n", 0o755)] if launcher else []),
-        regular("./usr/share/cursor/chrome-sandbox", b"sandbox-helper-fixture", 0o4755),
+        *(entry for probe, entry in entries if probe != omit),
         regular("./usr/share/applications/cursor.desktop", b"[Desktop Entry]\n"),
     ])
     return path.read_bytes()
+
+
+def grok_build_lock(
+    *, recipe: str = "grok-build-local-materialization", **changed: object,
+) -> dict[str, object]:
+    """A platform lock whose surface is ``grok-build`` and ancillary agent is ``grok``."""
+    return {
+        "platform": "linux-amd64",
+        "base": {"reference": "docker.io/example/base@sha256:abc"},
+        "components": {
+            "interactive-surface": "grok-build",
+            "grok-build": {
+                "version": "9.8.7",
+                "delivery-policy": "local-materialization",
+                "acquisition-authorization": GROK_BUILD_AUTHORIZATION,
+                "terms-url": GROK_BUILD_TERMS_URL,
+                "url": "https://downloads.example.test/cursor_9.8.7_amd64.deb",
+                "sha256": "c" * 64,
+                **changed,
+            },
+            "grok": {
+                "version": "9.8.7",
+                "delivery-policy": "local-materialization",
+                "acquisition-authorization": GROK_AUTHORIZATION,
+                "terms-url": GROK_TERMS_URL,
+                "artifacts": {
+                    "linux-amd64": {
+                        "url": "https://downloads.example.test/agent-host-linux-x86_64",
+                        "sha256": "d" * 64,
+                    },
+                },
+            },
+        },
+        "materialization": {"recipe": recipe, "recipe-version": "1"},
+    }
 
 
 def vscode_lock(**changed: object) -> dict[str, object]:
@@ -532,13 +573,16 @@ def test_grok_build_materialization_installs_only_the_package_subtree_without_a_
     assert installed == {"cursor": 0o755, "bin/grok-build": 0o755, "chrome-sandbox": 0o755}
 
 
-def test_grok_build_materialization_rejects_a_package_missing_the_launcher(tmp_path: Path) -> None:
-    """``ensure_materialized_surface`` refuses a ``grok-build`` package whose subtree lacks ``bin/grok-build``."""
+@pytest.mark.parametrize("missing_probe", ["cursor", "bin/grok-build", "chrome-sandbox"])
+def test_grok_build_materialization_rejects_a_package_missing_a_required_file(
+    tmp_path: Path, missing_probe: str,
+) -> None:
+    """``ensure_materialized_surface`` refuses a ``grok-build`` package whose subtree lacks any required probe."""
     source = tmp_path / "cursor_9.8.7_amd64.deb"
-    payload = grok_build_fixture_package(source, launcher=False)
+    payload = grok_build_fixture_package(source, omit=missing_probe)
     spec = ArtifactSpec("9.8.7", source.as_uri(), hashlib.sha256(payload).hexdigest(), None)
 
-    with pytest.raises(CliError, match="does not contain bin/grok-build"):
+    with pytest.raises(CliError, match=f"does not contain {re.escape(missing_probe)}"):
         ensure_materialized_surface(
             base_reference="base:debug", base_identity="sha256:base", platform="linux-amd64", artifact=spec,
             cache_root=tmp_path / "cache", inspect_image=lambda _reference: None, build=lambda _spec: None,
@@ -555,6 +599,105 @@ def test_unpack_surface_archive_returns_a_package_subtree_inside_its_destination
     root = unpack_surface_archive(surface_profile("grok-build"), source, destination)
 
     assert root.parent == destination and (root / "cursor").is_file()
+
+
+def test_unpacked_tree_rebuilds_a_cache_entry_whose_marker_placed_root_at_the_entry_itself(tmp_path: Path) -> None:
+    """An earlier cache entry recording ``"root": "."`` is discarded and rebuilt into a marker-free child directory."""
+    source = tmp_path / "cursor_9.8.7_amd64.deb"
+    payload = grok_build_fixture_package(source)
+    digest = hashlib.sha256(payload).hexdigest()
+    cache = tmp_path / "cache"
+    legacy_entry = cache / UNPACKED_DIRECTORY / digest
+    legacy_entry.mkdir(parents=True)
+    (legacy_entry / "stale").write_bytes(b"old")
+    (legacy_entry / UNPACKED_MARKER).write_text(
+        json.dumps({"schema_version": 1, "sha256": digest, "root": "."}) + "\n",
+        encoding="utf-8",
+    )
+
+    root = unpacked_tree(
+        cache,
+        digest,
+        lambda destination: unpack_surface_archive(surface_profile("grok-build"), source, destination),
+    )
+
+    assert root.parent == legacy_entry
+    assert (root / "cursor").is_file()
+    assert not (root / "stale").exists()
+    assert not (root / UNPACKED_MARKER).exists()
+
+
+def test_tar_gz_directory_ancillary_installs_without_an_unpacked_cache_marker(tmp_path: Path) -> None:
+    """A ``tar-gz-directory`` ancillary artifact unpacks into a child directory so no cache marker enters the image."""
+    pycharm_source = tmp_path / "pycharm.tar.gz"
+    pycharm_spec = artifact(pycharm_source, hashlib.sha256(fixture_archive(pycharm_source)).hexdigest())
+    sdk_source = tmp_path / "sdk.tar.gz"
+    sdk_payload = member_archive(sdk_source, "sdk/dotnet")
+    sdk = LockedArtifactDeclaration(
+        component_id="dotnet-sdk",
+        version="9.8.7",
+        url=sdk_source.as_uri(),
+        sha256=hashlib.sha256(sdk_payload).hexdigest(),
+        destination="/opt/dotnet",
+        artifact_format="tar-gz-directory",
+    )
+    copied_files: list[str] = []
+    built: dict[str, ImageDetails] = {}
+
+    def build(build_spec: ImageBuildSpec) -> None:
+        plan = build_spec.build_plan()
+        built[plan.image] = image_details(plan.image, dict(plan.labels))
+        (sdk_root,) = (
+            copy.source for stage in plan.stages for copy in stage.plan.directories if copy.destination == "/opt/dotnet"
+        )
+        copied_files.extend(
+            sorted(path.relative_to(sdk_root).as_posix() for path in sdk_root.rglob("*") if path.is_file())
+        )
+
+    image, created = ensure_materialized_surface(
+        base_reference="base:debug",
+        base_identity="sha256:base",
+        platform="linux-amd64",
+        artifact=pycharm_spec,
+        ancillary_artifacts=(sdk,),
+        cache_root=tmp_path / "cache",
+        inspect_image=built.get,
+        build=build,
+    )
+
+    assert created is True and image in built
+    assert copied_files == ["sdk/dotnet"]
+
+
+def test_parse_locked_environment_reads_a_grok_build_and_grok_lock() -> None:
+    """``parse_locked_environment`` reads the ``grok-build`` surface, its recipe and the ``grok`` ancillary binary."""
+    locked = parse_locked_environment(grok_build_lock())
+
+    assert (locked.component_id, locked.recipe_id, locked.recipe_version) == (
+        "grok-build", "grok-build-local-materialization", "1",
+    )
+    assert (locked.artifact.url, locked.artifact.sha256) == (
+        "https://downloads.example.test/cursor_9.8.7_amd64.deb", "c" * 64,
+    )
+    assert len(locked.ancillary_artifacts) == 1
+    assert locked.ancillary_artifacts[0].destination == "/opt/grok/bin/grok"
+
+
+@pytest.mark.parametrize(("recipe", "field", "value"), [
+    ("grok-build-local-materialization", "delivery-policy", "base-image"),
+    ("grok-build-local-materialization", "acquisition-authorization", "other-download"),
+    ("grok-build-local-materialization", "terms-url", "https://example.invalid/terms"),
+    ("grok-build-local-materialization", "version", ""),
+    ("grok-build-local-materialization", "url", "http://downloads.example.test/cursor_9.8.7_amd64.deb"),
+    ("grok-build-local-materialization", "sha256", "z" * 64),
+    ("vscode-local-materialization", "version", "9.8.7"),
+])
+def test_parse_locked_environment_rejects_a_grok_build_lock_with_a_changed_field(
+    recipe: str, field: str, value: str,
+) -> None:
+    """A ``grok-build`` lock with a changed acquisition field or wrong materialization recipe raises ``CliError``."""
+    with pytest.raises(CliError):
+        parse_locked_environment(grok_build_lock(recipe=recipe, **{field: value}))
 
 
 def test_parse_locked_environment_reads_a_vscode_lock() -> None:
