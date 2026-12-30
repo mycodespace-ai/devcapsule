@@ -1,6 +1,6 @@
 ---
 description: Work on a repository that is not yours, and carries no DevCapsule configuration, by wrapping it as a submodule of a small project of your own.
-weight: 3
+weight: 4
 updated: 2026-12-14
 ---
 # Someone else's repository
@@ -8,6 +8,10 @@ updated: 2026-12-14
 Use a small Git repository of your own to hold the DevCapsule configuration.
 The projects you want to explore or change live inside it as submodules.
 This keeps your setup out of their repositories.
+
+To try DevCapsule on your own codebase, and to choose the toolchain, IDE
+and coding agent for it, start with
+[Try it on an existing codebase](project-wrap.md). This page has the details.
 
 Here is how to open a project for study.
 
