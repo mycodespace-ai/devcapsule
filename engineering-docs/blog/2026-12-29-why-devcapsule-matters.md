@@ -13,7 +13,7 @@ remember, and I never had to trust Anthropic and will not have to trust it,
 even after your sincere apology.
 
 It turns out that the principle for which I build
-[DevCapsule](https://devcapsule.mycodespace.ai) was right all along: you
+[DevCapsule](../../README.md) was right all along: you
 should never trust an LLM, nor its agents, not to abuse any privileges you
 give it.
 
@@ -96,7 +96,8 @@ devcapsule project run
 
 The configuration stays in the new directory and out of the existing
 repository. See
-[Someone else's repository](../../docs/your-project/someone-elses-repository.md).
+[Try it on an existing codebase: `project wrap`](../../docs/your-project/project-wrap.md)
+for the toolchain, IDE and coding agent to choose for your kind of project.
 
 For a new project from scratch, we recommend a static website:
 
