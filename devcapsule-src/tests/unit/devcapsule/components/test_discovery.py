@@ -78,11 +78,13 @@ def test_vscode_refuses_an_unsupported_platform_without_reading() -> None:
     vscode_release(url="https://user@vscode.download.prss.microsoft.com/code.tar.gz"),
     vscode_release(url="https://vscode.download.prss.microsoft.com/code.tar.gz?sig=1"),
     vscode_release(url="https://vscode.download.prss.microsoft.com/code.deb"),
+    vscode_release(url=None),
     vscode_release(sha256hash="short"),
+    vscode_release(sha256hash=None),
     vscode_release(productVersion="1.144.0-insider"),
     vscode_release(productVersion="insiders"),
     [],
-], ids=["http", "no-host", "credentials", "query", "not-a-tarball", "short-digest", "prerelease", "no-version", "not-an-object"])
+], ids=["http", "no-host", "credentials", "query", "not-a-tarball", "missing-url", "short-digest", "missing-digest", "prerelease", "no-version", "not-an-object"])
 def test_vscode_malformed_release_is_inconclusive(release: object) -> None:
     """An answer without an HTTPS tarball, a SHA-256 and a dotted stable version is reported as unavailable."""
     channel = VscodeDiscovery(lambda _url: release)

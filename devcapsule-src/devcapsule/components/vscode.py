@@ -22,6 +22,16 @@ from devcapsule.components.discovery import VscodeDiscovery, read_json
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
 
 
+__all__ = [
+    "DEFINITION",
+    "VSCODE_AUTHORIZATION",
+    "VSCODE_INSTALLATION_PATH",
+    "VSCODE_TERMS_URL",
+    "VscodeComponent",
+    "logical_state_slots",
+    "runtime_template",
+]
+
 VSCODE_INSTALLATION_PATH = "/opt/vscode"
 VSCODE_AUTHORIZATION = "vscode-download"
 VSCODE_TERMS_URL = "https://code.visualstudio.com/license"

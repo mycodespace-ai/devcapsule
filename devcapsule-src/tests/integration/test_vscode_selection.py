@@ -6,6 +6,7 @@ home and a project of its own, then prepares a launch without starting one.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -23,6 +24,7 @@ from devcapsule.configuration.file_formats import render_toml
 from devcapsule.configuration.home_channels import known_channels
 from devcapsule.configuration.storage import (
     checkout_record_paths,
+    config_root,
     load_settings,
     load_toml,
     manifest_for,
@@ -38,9 +40,10 @@ MATRIX = MATRICES[Platform.LINUX_AMD64]
 
 
 class CliProcess:
-    """The devcapsule command line run as a separate process, keeping the last run's output."""
+    """The devcapsule command line run as a separate process against ``config_home``."""
 
-    def __init__(self) -> None:
+    def __init__(self, config_home: Path) -> None:
+        self._config_home = config_home
         self.out = ""
         self.err = ""
 
@@ -48,7 +51,11 @@ class CliProcess:
         """Run one command and return its exit status."""
         result = subprocess.run(
             [sys.executable, "-m", "devcapsule", *arguments],
-            check=False, text=True, capture_output=True, stdin=subprocess.DEVNULL,
+            check=False,
+            text=True,
+            capture_output=True,
+            stdin=subprocess.DEVNULL,
+            env={**os.environ, "DEVCAPSULE_CONFIG_HOME": str(self._config_home)},
         )
         self.out, self.err = result.stdout, result.stderr
         return result.returncode
@@ -60,24 +67,20 @@ class CliProcess:
         return captured
 
 
-cli = CliProcess()
-
-
 def snapshot(directory: Path) -> dict[Path, bytes]:
     """Every file under ``directory``, by relative path, with its bytes."""
     return {p.relative_to(directory): p.read_bytes() for p in directory.rglob("*") if p.is_file()}
 
 
-def test_home_trust_accepts_vscode_channel_and_respects_checkout_denial(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_home_trust_accepts_vscode_channel_and_respects_checkout_denial(tmp_path: Path) -> None:
     """Home trust of the vscode channel lets the launch proceed, and an explicit checkout denial overrides that trust."""
-
-    config_home = tmp_path / "config-home"
-    monkeypatch.setenv("DEVCAPSULE_CONFIG_HOME", str(config_home))
+    cli = CliProcess(config_root())
     project = tmp_path / "project"
     project.mkdir()
-    assert cli.main(["project", "--path", str(project), "init", "--require", "python", "--creator", "mailto:owner@example.test"]) == 0
+    assert cli.main([
+        "project", "--path", str(project), "init", "--platform", "linux-amd64",
+        "--require", "python", "--creator", "mailto:owner@example.test",
+    ]) == 0
     assert cli.main(["project", "--path", str(project), "config", "ide", "vscode"]) == 0
     out = cli.readouterr().out
     assert "Your IDE for this checkout: vscode-ide (vscode)." in out
@@ -135,12 +138,9 @@ def test_home_trust_accepts_vscode_channel_and_respects_checkout_denial(
     assert snapshot(tmp_path) == before_denied
 
 
-
-def test_both_vscode_ide_and_frontend_ide_provider_selection_paths_work(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_both_vscode_ide_and_frontend_ide_provider_selection_paths_work(tmp_path: Path) -> None:
     """Both the standalone vscode-ide and the frontend-ide provider selection paths choose vscode as expected."""
-    monkeypatch.setenv("DEVCAPSULE_CONFIG_HOME", str(tmp_path / "home"))
+    cli = CliProcess(config_root())
     assert MATRIX.canonical_name("codium") == "frontend-ide"
     assert MATRIX.canonical_name("vscode") == "vscode-ide"
     assert cli.main(["home", "trust", "accept", BASE_CHANNEL, "--yes"]) == 0
@@ -148,7 +148,10 @@ def test_both_vscode_ide_and_frontend_ide_provider_selection_paths_work(
 
     project = tmp_path / "web"
     project.mkdir()
-    assert cli.main(["project", "--path", str(project), "init", "--require", "node", "--creator", "mailto:owner@example.test"]) == 0
+    assert cli.main([
+        "project", "--path", str(project), "init", "--platform", "linux-amd64",
+        "--require", "node", "--creator", "mailto:owner@example.test",
+    ]) == 0
 
     # Path 1: frontend-ide defaults to codium, can switch to vscode via `config use` or `run --use`, and switch back.
     cli.readouterr()
