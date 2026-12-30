@@ -15,6 +15,7 @@ from devcapsule.components.grok import (
     GROK_HOME,
     runtime_template,
 )
+from devcapsule.components.grok_discovery import GrokDiscovery
 from devcapsule.components.grok_pin import GROK_AUTHORIZATION, GROK_TERMS_URL
 
 
@@ -35,6 +36,16 @@ def lock_table() -> dict[str, object]:
 def test_the_component_provides_the_grok_agent_capability() -> None:
     """The catalog entry is the component ``grok`` and provides ``grok-agent``."""
     assert (DEFINITION.id, DEFINITION.capability) == ("grok", "grok-agent")
+
+
+def test_discovery_channel_uses_the_grok_release_feed() -> None:
+    """Upstream discovery runs through ``GrokDiscovery``."""
+    assert isinstance(DEFINITION.discovery_channel(), GrokDiscovery)
+
+
+def test_channel_omission_reason_states_why_upgrade_catalog_omits_grok() -> None:
+    """The omission reason states that a checksum-pinned distribution adapter is not yet implemented."""
+    assert "checksum-pinned" in (DEFINITION.channel_omission_reason() or "")
 
 
 def test_acquisition_is_an_xai_download_under_its_own_consent() -> None:
@@ -69,17 +80,30 @@ def test_the_image_puts_grok_on_the_path_and_turns_its_updater_off() -> None:
     assert ("GROK_DISABLE_AUTOUPDATER", "1") in artifact.environment
 
 
+def test_a_lock_table_for_an_unsupported_platform_is_refused() -> None:
+    """A capsule platform outside ``linux-amd64`` and ``linux-arm64`` raises ``CliError``."""
+    with pytest.raises(CliError, match="darwin-arm64"):
+        DEFINITION.locked_artifacts(lock_table(), "darwin-arm64")
+
+
 @pytest.mark.parametrize(("field", "value"), [
     ("delivery-policy", "base-image"),
     ("acquisition-authorization", "other-download"),
     ("terms-url", "https://example.invalid/terms"),
     ("version", ""),
+    ("version", "9.8.7 rc1"),
     ("artifacts", {}),
     ("artifacts", {"linux-amd64": {"url": "", "sha256": "a" * 64}}),
+    ("artifacts", {"linux-amd64": {"url": "http://downloads.example.test/agent-x86_64", "sha256": "a" * 64}}),
+    ("artifacts", {"linux-amd64": {"url": "file:///tmp/agent-x86_64", "sha256": "a" * 64}}),
+    ("artifacts", {"linux-amd64": {"url": "https://user@downloads.example.test/agent-x86_64", "sha256": "a" * 64}}),
+    ("artifacts", {"linux-amd64": {"url": "https://downloads.example.test:bad/agent-x86_64", "sha256": "a" * 64}}),
+    ("artifacts", {"linux-amd64": {"url": "https://downloads.example.test/agent-x86_64?sig=1", "sha256": "a" * 64}}),
     ("artifacts", {"linux-amd64": {"url": "https://downloads.example.test/agent-x86_64", "sha256": ""}}),
+    ("artifacts", {"linux-amd64": {"url": "https://downloads.example.test/agent-x86_64", "sha256": "z" * 64}}),
 ])
 def test_a_lock_table_with_a_changed_acquisition_field_is_refused(field: str, value: object) -> None:
-    """A table whose delivery, consent, terms, version or platform artifact is not the reviewed one raises ``CliError``."""
+    """A table whose delivery, consent, terms, version, HTTPS URL or SHA-256 digest is invalid raises ``CliError``."""
     table = lock_table()
     table[field] = value
 

@@ -18,11 +18,16 @@ from devcapsule.components import (
     SecretInputDeclaration,
     StateEnvironmentDeclaration,
 )
-from devcapsule.components.grok_build_discovery import GrokBuildDiscovery
+from devcapsule.components.grok_build_discovery import (
+    PLATFORM_SLUGS,
+    GrokBuildDiscovery,
+    read_json,
+)
 from devcapsule.components.grok_build_pin import (
     GROK_BUILD_AUTHORIZATION,
     GROK_BUILD_TERMS_URL,
 )
+from devcapsule.components.grok_discovery import is_https_download_url, is_sha256_digest
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
 
 
@@ -43,7 +48,7 @@ class GrokBuildComponent(ComponentDefinition):
     """User-acquired Grok Build desktop app (Agents Window) interactive surface."""
 
     def discovery_channel(self) -> GrokBuildDiscovery:
-        return GrokBuildDiscovery()
+        return GrokBuildDiscovery(read_json)
 
     def channel_omission_reason(self) -> str:
         return "IDE upgrades are outside the component-upgrade slice."
@@ -76,7 +81,8 @@ class GrokBuildComponent(ComponentDefinition):
     def locked_artifacts(
         self, metadata: Mapping[str, object], platform: str
     ) -> tuple[LockedArtifactDeclaration, ...]:
-        del platform
+        if platform not in PLATFORM_SLUGS:
+            raise CliError(f"components.grok-build does not support platform {platform!r}.")
         if metadata.get("delivery-policy") != "local-materialization":
             raise CliError(
                 "components.grok-build.delivery-policy must be 'local-materialization'."
@@ -90,9 +96,13 @@ class GrokBuildComponent(ComponentDefinition):
             raise CliError(
                 f"components.grok-build.terms-url must be {GROK_BUILD_TERMS_URL!r}."
             )
-        _string(metadata.get("version"), "components.grok-build.version")
-        _string(metadata.get("url"), "components.grok-build.url")
-        _string(metadata.get("sha256"), "components.grok-build.sha256")
+        _token(metadata.get("version"), "components.grok-build.version")
+        if not is_https_download_url(metadata.get("url")):
+            raise CliError("components.grok-build.url must be a clean HTTPS download URL.")
+        if not is_sha256_digest(metadata.get("sha256")):
+            raise CliError(
+                "components.grok-build.sha256 must be a 64-character hex SHA-256 digest."
+            )
         # Interactive surfaces materialize as a whole installation directory
         # under /opt/grok-build via SURFACE_MATERIALIZATIONS.
         return ()
@@ -213,9 +223,11 @@ def _slot(
     return value
 
 
-def _string(value: object, field: str) -> str:
-    if not isinstance(value, str) or not value:
-        raise CliError(f"{field} must be a non-empty string.")
+def _token(value: object, field: str) -> str:
+    if not isinstance(value, str) or not value or any(
+        ch.isspace() or not ch.isprintable() for ch in value
+    ):
+        raise CliError(f"{field} must be a non-empty string without whitespace.")
     return value
 
 

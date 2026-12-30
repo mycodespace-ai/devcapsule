@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 import json
 from typing import Any
-from urllib.parse import urlparse
-from urllib.request import Request, urlopen
 
 from devcapsule.compat import CliError
 from devcapsule.components.channels import ChannelReport, ChannelVersion
+from devcapsule.components.grok_discovery import (
+    is_https_download_url,
+    parse_release_version,
+    read_https_utf8,
+)
 
 
 __all__ = [
     "BASE_URL",
     "GrokBuildDiscovery",
+    "JSON_LIMIT_BYTES",
     "PLATFORM_SLUGS",
     "USER_AGENT",
     "read_json",
@@ -22,6 +27,7 @@ __all__ = [
 
 BASE_URL = "https://api2.cursor.sh/updates/api/download/stable"
 USER_AGENT = "devcapsule-component-check"
+JSON_LIMIT_BYTES = 65536
 PLATFORM_SLUGS: dict[str, str] = {
     "linux-amd64": "linux-x64",
     "linux-arm64": "linux-arm64",
@@ -29,24 +35,21 @@ PLATFORM_SLUGS: dict[str, str] = {
 
 
 def read_json(url: str, *, timeout: float = 15.0) -> Any:
-    """Read a JSON release document from the official Cursor/Grok Build update API."""
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
-    with urlopen(request, timeout=timeout) as response:  # noqa: S310 - fixed HTTPS feed URL
-        return json.loads(bytes(response.read(65536)).decode("utf-8"))
+    """Read a bounded JSON release document from the official Cursor/Grok Build HTTPS update API."""
+    text = read_https_utf8(
+        url,
+        headers={"Accept": "application/json", "User-Agent": USER_AGENT},
+        limit=JSON_LIMIT_BYTES,
+        timeout=timeout,
+    )
+    return json.loads(text)
 
 
-def _is_https_url(value: object) -> bool:
-    if not isinstance(value, str) or not value or any(ch.isspace() for ch in value):
-        return False
-    parsed = urlparse(value)
-    return parsed.scheme == "https" and bool(parsed.hostname) and parsed.username is None and parsed.password is None
-
-
+@dataclass(frozen=True)
 class GrokBuildDiscovery:
-    """Discover the latest stable Grok Build desktop Linux .deb release."""
+    """Discover the latest stable Grok Build desktop Linux .deb release via ``reader``."""
 
-    def __init__(self, reader: Callable[[str], Any] = read_json) -> None:
-        self._reader = reader
+    reader: Callable[[str], Any]
 
     def check(self, current: str, platform: str) -> ChannelReport:
         slug = PLATFORM_SLUGS.get(platform)
@@ -54,16 +57,17 @@ class GrokBuildDiscovery:
             raise CliError(f"Grok Build desktop discovery does not support platform {platform!r}.")
         source = f"{BASE_URL}/{slug}/cursor"
         try:
-            payload = self._reader(source)
-            if not isinstance(payload, dict):
+            current_version, current_parts = parse_release_version(current)
+            payload = self.reader(source)
+            if not isinstance(payload, Mapping):
                 raise ValueError("release payload must be a JSON object")
-            latest = payload.get("version")
-            if not isinstance(latest, str) or not latest.strip():
-                raise ValueError("release payload missing non-empty version")
-            latest = latest.strip()
+            raw_latest = payload.get("version")
+            if not isinstance(raw_latest, str):
+                raise ValueError("release payload missing string version")
+            latest, latest_parts = parse_release_version(raw_latest.strip())
             deb_url = payload.get("debUrl")
-            if not _is_https_url(deb_url):
-                raise ValueError("release payload missing valid HTTPS debUrl")
+            if not is_https_download_url(deb_url) or not deb_url.endswith(".deb"):
+                raise ValueError("release payload missing valid HTTPS .deb debUrl")
             candidates = (
                 (
                     ChannelVersion(
@@ -72,14 +76,14 @@ class GrokBuildDiscovery:
                         f"Stable {slug} Linux .deb release published.",
                     ),
                 )
-                if latest != current
+                if latest_parts > current_parts
                 else ()
             )
             return ChannelReport(
                 source,
                 ChannelVersion(
-                    current,
-                    "available" if latest == current else "unknown",
+                    current_version,
+                    "available" if latest == current_version else "unknown",
                     "Upstream availability does not establish installed-version support.",
                 ),
                 candidates,

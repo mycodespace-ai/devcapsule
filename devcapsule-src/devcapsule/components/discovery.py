@@ -2,7 +2,7 @@
 
 No installer is executed and no executable payload is acquired here. A release
 pointer establishes availability, never the support/security state of old builds.
-The public discovery adapters, including EclipseDiscovery, expose check(current, platform).
+The public discovery adapters, including EclipseDiscovery and VscodeDiscovery, expose check(current, platform).
 """
 from __future__ import annotations
 
