@@ -60,8 +60,7 @@ build needs a minimum JDK. `devcapsule project init --require help` and
 `devcapsule project init --ide help` list every name this release accepts;
 `wrap` takes the same names.
 
-The combinations in the table are verified on Linux x86-64 in release
-0.4.0. If `wrap` reports that a combination is unverified on your platform,
+The combinations in the table are verified on Linux x86-64 in {{tag}}. If `wrap` reports that a combination is unverified on your platform,
 it names the `--unverified` option that accepts it.
 
 Visual Studio Code is Microsoft's build and asks you to accept its
