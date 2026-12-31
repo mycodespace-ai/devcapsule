@@ -17,6 +17,7 @@ from devcapsule.images.compatibility import (
     INSTALLER_SERVICES, IncompatibleBase, LauncherRequirements, absent_optional_services, check_base,
 )
 from devcapsule.images.metadata import inspect_local_image
+from devcapsule.images.usage_host import note_image_use
 from devcapsule.materialization import (
     ImageDetails,
     LockedEnvironment,
@@ -268,6 +269,11 @@ def realize_environment(
     )
     image = require(canonical)
     deliver = warn or report
+    if require_image is None and fetch:
+        # Record only an image that the daemon itself reported; an injected
+        # lookup returns a stand-in. A lookup without fetch launches nothing
+        # and is not a use.
+        note_image_use(image, locked.component_id, selected.root, deliver or _silent)
     if deliver is not None:
         for warning in warnings:
             deliver(warning)
@@ -280,6 +286,10 @@ def realize_environment(
         created=created,
         explicit_base_override=explicit_override,
     )
+
+
+def _silent(line: str) -> None:
+    """Take a line that no caller asked to see."""
 
 
 def _image_on_this_machine(reference: str, inspect: ImageLookup) -> ImageDetails:

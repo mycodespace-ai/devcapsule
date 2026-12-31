@@ -54,6 +54,9 @@ Keep recovery resources when you need offline rollback.
 `devcapsule images list --include-legacy` lists managed base images,
 materialized IDE environments, and transitional images with legacy labels.
 Materialized images have tags such as `devcapsule-local-pycharm:<hash>`.
+The `LAST-USED` column shows the date on which this DevCapsule home last
+built or launched an image. A `-` means that this home has no record of
+that image.
 
 Stop sessions that use an image before removing it. Replace `IMAGE_TAG` below
 with an unused tag from the listing:

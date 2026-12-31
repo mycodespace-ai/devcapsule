@@ -4,7 +4,7 @@ Mnemonic: `component-upgrades`
 
 Start date: 2026-09-21
 
-State: paused 2026-12-31 for owner review of the Claude Code channel (issue #145); before that paused 2026-10-02; the consent design is fully ruled (D-0011, D-0012, D-0013, D-0010 and R-UPGRADE-001 refinements) and the 0.2.16 consent slice is the next task; the pair moves to maintenance for the 0.2.16 bug triage; R-UPGRADE-002 follow-up retained
+State: active 2026-12-31 on the storage budget, slice 1 (the image usage record); the Claude Code channel (issue #145) merged as #146; before that paused 2026-10-02; the consent design is fully ruled (D-0011, D-0012, D-0013, D-0010 and R-UPGRADE-001 refinements) and the 0.2.16 consent slice is the next task; the pair moves to maintenance for the 0.2.16 bug triage; R-UPGRADE-002 follow-up retained
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -183,6 +183,53 @@ version; `linux-arm64` beyond the pin that the channel computes; the
 manifest signature; a snapshot of component state before a trial. The real
 upgrade session ran before the review; after it only the unit suites and a
 live read of the feed ran.
+
+## Resumed 2026-12-31: Storage Budget
+
+The owner asked for a limit on local storage with removal of the least
+recently used images. The
+[design note](../../design-notes/devcapsule/2026-12-31-local-storage-budget-and-image-reaping.md)
+holds the design and the owner's seven rulings of 2026-12-31. This
+workstream builds it, each slice through a Pair Review Loop with Codex,
+GPT-6.3 Astra, at the owner's request.
+
+Slice 1, branch `ws-component-upgrades/image-usage-record`:
+
+- `devcapsule/images/usage.py` holds the record and its three changes:
+  adoption, use and repair. It takes the path, the time and the list of
+  images as values.
+- `devcapsule/images/usage_host.py` reads the home, the clock and Docker.
+- `realize_environment` records a use when it has fetched and the daemon
+  reported the image. A lookup for `--print-command` is not a use.
+- `devcapsule images list` shows a LAST-USED column.
+
+Evidence:
+
+- 37 unit cases in `tests/unit/devcapsule/images/test_usage.py`, with full
+  statement and branch coverage of `usage.py`.
+- `nox -s build`: 4686 passed, mypy clean, 0 convention breaches.
+- A real run with a throwaway home and project: `images build --type
+  environment` adopted the 56 capsule images of the store and recorded its
+  own image; a second run moved only the time of last use. The probe image,
+  project and home were removed.
+
+Judgments:
+
+- The slice is smaller than slice 1 of the note. Unpacked trees and
+  downloads are not recorded yet. `images list` does not show the unique
+  size, the reason for protection or the size of the build cache.
+- The recording is in `realize_environment` and not in the commands. The
+  legacy tests of `project run` replace that function with a stand-in that
+  has no image ID, and a legacy file cannot be edited in part.
+- The condition `require_image is None` keeps injected stand-in images out
+  of the record. It follows the pattern of the narration hooks in the same
+  function.
+- A failure to record never stops a launch. An unreadable record is set
+  aside and a new one starts as adopted, so nothing is adopted twice.
+
+Not verified: `usage_host.py` has no unit test, because it only reads the
+host; the real run above is its evidence. No test starts two launches at
+the same time. A full `project run` with a window was not repeated.
 
 ## Planned Next Step
 

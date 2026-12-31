@@ -370,6 +370,9 @@ it. The text above is updated to the rulings.
 
 ## Slices
 
+Slice 1 is in work for images only; the workstream status file records
+what it leaves for a later slice.
+
 1. The usage record for images, unpacked trees and downloads, written at
    build and launch, with the one adoption. `devcapsule images list` shows
    last use, unique size, and the reason an item is protected. It also

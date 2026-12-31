@@ -23,8 +23,10 @@ from devcapsule.commands.framework import Command, Group, capsule_platform_argum
 from devcapsule.compat import CliError
 from devcapsule.environment_realization import optional_local_image, realize_environment
 from devcapsule.images.metadata import LocalImageRecord, inspect_local_image, list_local_images
+from devcapsule.images.usage import last_use_dates, read_usage
+from devcapsule.images.usage_host import usage_path
 from devcapsule.materialization import ImageDetails
-from devcapsule.platforms import Platform
+from devcapsule.platforms import Platform, XdgHomes
 from devcapsule.configuration.execution import (
     fresh_resolved_project,
 )
@@ -48,7 +50,8 @@ class ImagesListCommand(Command):
         if not records:
             print("No DevCapsule images found in the local Docker image store.")
             return 0
-        _print_table(records)
+        usage = read_usage(usage_path(XdgHomes.from_environment()), lambda line: print(line, file=sys.stderr))
+        _print_table(records, last_use_dates(usage))
         return 0
 
 
@@ -200,8 +203,9 @@ class ImagesCommand(Group):
         }
 
 
-def _print_table(records: tuple[LocalImageRecord, ...]) -> None:
-    headers = ("KIND", "CANONICAL", "ALIASES", "IMAGE-ID", "COMPONENT", "RECIPE", "CREATED", "SIZE")
+def _print_table(records: tuple[LocalImageRecord, ...], last_used: Mapping[str, str]) -> None:
+    """Print one row for each image; ``-`` in LAST-USED marks an image that this home did not record."""
+    headers = ("KIND", "CANONICAL", "ALIASES", "IMAGE-ID", "COMPONENT", "RECIPE", "CREATED", "LAST-USED", "SIZE")
     rows = [
         (
             record.kind,
@@ -211,6 +215,7 @@ def _print_table(records: tuple[LocalImageRecord, ...]) -> None:
             record.component,
             record.recipe,
             record.created,
+            last_used.get(record.image_id, "-"),
             record.size,
         )
         for record in records
