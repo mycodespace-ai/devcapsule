@@ -9,6 +9,7 @@ import pytest
 from python_on_whales.exceptions import DockerException
 
 from devcapsule.configuration.storage import ResolvedProject
+from devcapsule.environment_realization import InspectedImage
 from devcapsule.images.usage import PresentImage
 from devcapsule.images.usage_host import InventoryImage, UsageInputs, note_image_use, present_capsule_images
 from devcapsule.materialization import ImageDetails
@@ -22,7 +23,7 @@ LABELS = {
     "devcapsule.component.id": "editor",
     "devcapsule.pex.sha256": "runtime",
 }
-IMAGE = ImageDetails(NAME, "prepared", LABELS, "linux", "amd64")
+IMAGE = InspectedImage(NAME, "prepared", LABELS, "linux", "amd64")
 
 
 def project(root: Path) -> ResolvedProject:
@@ -84,7 +85,7 @@ def test_note_records_the_prepared_image_and_inventory_in_state(tmp_path: Path) 
 @pytest.mark.parametrize("changes", [{"devcapsule.image.managed": "false"}, {"devcapsule.image.canonical-name": "other"}])
 def test_only_canonical_capsules_trigger_recording(tmp_path: Path, changes: dict[str, str]) -> None:
     """An unmanaged image or a name conflict cannot start adoption."""
-    image = ImageDetails(NAME, "other", {**LABELS, **changes}, "linux", "amd64")
+    image = InspectedImage(NAME, "other", {**LABELS, **changes}, "linux", "amd64")
     inputs = UsageInputs(lambda: home(tmp_path), lambda: 10, tuple)
 
     note_image_use(inputs, image, project(tmp_path), pytest.fail)
@@ -160,3 +161,13 @@ def test_no_reporter_still_allows_explicit_use_after_interruption(tmp_path: Path
 
     saved = tomllib.loads((directory / "usage.toml").read_text(encoding="utf-8"))
     assert set(saved["images"]) == {"prepared"} and saved["adopted"] is False
+
+
+def test_formation_labels_cannot_trigger_a_host_inventory(tmp_path: Path) -> None:
+    """A description without a daemon inspection cannot start adoption, even with complete labels."""
+    image = ImageDetails(NAME, "synthetic", LABELS, "linux", "amd64")
+    inputs = UsageInputs(lambda: home(tmp_path), lambda: 10, tuple)
+
+    note_image_use(inputs, image, project(tmp_path), pytest.fail)
+
+    assert not (tmp_path / "state").exists()

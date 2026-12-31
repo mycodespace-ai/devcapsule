@@ -12,6 +12,7 @@ from typing import Callable, Iterable, Mapping
 from python_on_whales import docker
 
 from devcapsule.configuration.storage import ResolvedProject
+from devcapsule.environment_realization import InspectedImage
 from devcapsule.images.metadata import CANONICAL_NAME_LABEL, IMAGE_KIND_LABEL, MANAGED_LABEL, MATERIALIZED_KIND
 from devcapsule.images.usage import PresentImage, record_image_use
 from devcapsule.materialization import ImageDetails
@@ -92,6 +93,8 @@ def note_image_use(inputs: UsageInputs, image: ImageDetails, selected: ResolvedP
             with suppress(Exception):
                 report(line)
 
+    if not isinstance(image, InspectedImage):
+        return
     try:
         if not _capsule(image.labels) or image.labels.get(CANONICAL_NAME_LABEL) != image.reference:
             return

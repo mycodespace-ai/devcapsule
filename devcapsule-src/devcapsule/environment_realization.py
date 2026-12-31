@@ -39,6 +39,11 @@ from devcapsule.runtime_command import RuntimeCommand
 
 
 @dataclass(frozen=True)
+class InspectedImage(ImageDetails):
+    """Details from this daemon. Formation labels alone do not establish that origin."""
+
+
+@dataclass(frozen=True)
 class RealizedEnvironment:
     """Verified canonical image and formation inputs selected for one run."""
 
@@ -323,8 +328,8 @@ def optional_local_image(reference: str) -> ImageDetails | None:
     return required_local_image(reference)
 
 
-def image_details(reference: str, image: Any) -> ImageDetails:
-    return ImageDetails(
+def image_details(reference: str, image: Any) -> InspectedImage:
+    return InspectedImage(
         reference=reference,
         identity=str(image.id),
         labels=dict(image.config.labels or {}),
