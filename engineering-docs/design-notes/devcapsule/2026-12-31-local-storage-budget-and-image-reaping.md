@@ -1,8 +1,9 @@
 # Local storage budget and the reaping of capsule images
 
-Status: proposal for the owner's ruling, 2026-12-31. Nothing here is
-implemented. Written by Claude Code, Claude Fable 5.2, at the owner's
-request.
+Status: design ruled by the owner on 2026-12-31; see
+[The owner's rulings](#the-owners-rulings). Nothing here is implemented.
+`component-upgrades` builds it. Written by Claude Code, Claude Fable 5.2,
+at the owner's request.
 
 The owner's direction, in two sentences: DevCapsule gets a default maximum
 of local storage, after which the launcher removes the least recently used
@@ -105,7 +106,7 @@ that is launching.
 | P3. Trial | While a trial is open: the image of the trial and the image of the committed set | The same table (`trial.id`, `trial.committed`) |
 | P4. Rollback | The image of each known-good version set that a rollback can still select without `--reacquire`, within the depth of [Rollback](#rollback-promises) | `version-sets/<checkout>/known-good/*.toml` |
 | P5. Base | Every base image that a protected capsule image was built from | The base reference in each protected set |
-| P6. Unrecorded | Any image that the home's usage record does not list | The usage record |
+| P6. Unrecorded | Any image that the home's usage record does not list, after the one adoption of [The usage record](#the-usage-record) | The usage record |
 
 P3 protects both sides of a trial because `discard-trial`, and a session
 that ends with a nonzero status, return the checkout to the committed set
@@ -118,7 +119,8 @@ daemon: two users of one machine, or a capsule that starts peer capsules
 through the host socket, as the dogfood capsule does. A collector cannot see
 the checkouts of another home. Without a record it cannot know that an image
 is not another home's current image. It therefore does not touch such an
-image in automatic mode.
+image in automatic mode. The owner's ruling makes one exception: the
+adoption of the images that exist when the feature first runs.
 
 ### Rollback promises
 
@@ -159,8 +161,8 @@ The proposed rule for P4:
   ready by downloads. Before it removes the image of any other known-good
   set, it tries to make the set ready by downloads from the cache. If it
   cannot, the image stays protected.
-- **Depth.** The promise applies to the newest `K` known-good sets of each
-  checkout. The proposed default is `K = 3`: the current set and two
+- **Depth.** The promise applies to the newest 3 known-good sets of each
+  checkout: the current set and two
   predecessors. Older entries stay in the history. Their images and their
   retained downloads become candidates.
 - `devcapsule project versions history` shows the state of each entry:
@@ -168,8 +170,8 @@ The proposed rule for P4:
   same when it removes the last resource of an entry beyond the depth.
 
 A bounded depth is a change to the requirement. Today the promise has no
-limit, so the storage has none. The owner decides; see
-[Decisions](#decisions-for-the-owner).
+limit, so the storage has none. The owner ruled for the bound of 3; see
+[The owner's rulings](#the-owners-rulings).
 
 ## The usage record
 
@@ -187,15 +189,25 @@ was last used. The launcher must record that itself.
 - **Repair.** An entry whose image no longer exists is dropped. An image
   that changed its ID under the same name gets a new entry.
 
-Images that existed before this feature have no entry. P6 protects them
-from automatic removal. `devcapsule images list` shows them as unrecorded,
-and the explicit command below can remove them.
+**Adoption, once.** Images that exist before this feature have no entry.
+At the first run in a home, the launcher records every capsule image that
+the daemon holds, with the creation time of the image as its time of last
+use. These images are then ordinary candidates, oldest first. The record
+keeps a mark that the adoption is done; it never repeats.
+
+The cost of adoption is on a shared daemon: an adopted image can be the
+current image of another home, which then rebuilds it at its next launch.
+The loss is time and never data. The first question to the user, below,
+names this before any removal. An image that appears later and that this
+home did not build or launch stays unrecorded, and P6 protects it.
 
 ## The budget
 
 - **What is counted.** The unique size of the recorded capsule images, as
   `docker system df -v` reports it, plus the size of each base image that
-  they use, counted once. The "size" column of `docker images` counts
+  they use, counted once, plus the two cache directories of DevCapsule,
+  `artifacts/` and `unpacked/`. The retained downloads in checkout state
+  are counted too. Docker's build cache is not counted. The "size" column of `docker images` counts
   shared layers again for every image; on the measured host it gives 463 GB
   where the unique size is 189 GB.
 - **Default.** 5 % of the capacity of the filesystem that holds Docker's
@@ -222,9 +234,27 @@ and the explicit command below can remove them.
   image of the same component. A launch that needs no build removes nothing.
 - **On request.** `devcapsule images reap` runs the same algorithm.
   `--dry-run` prints the plan. `--include-unrecorded` also considers capsule
-  images without a usage entry, after it lists them and asks.
-- **Never** while it holds a decision for the user: the collector does not
-  prompt in automatic mode. It runs the same way in a noninteractive launch.
+  images that appeared after the adoption without a usage entry, after it
+  lists them and asks.
+
+### The question at the first removal
+
+The first time an interactive launch must remove something, the launcher
+asks once. It shows the budget, the plan, and the note on a shared daemon.
+
+| Answer | Effect |
+|---|---|
+| Yes, now and from now on (default, Enter) | Remove now. Later removals happen without a question and are reported. |
+| Yes, and ask me every time | Remove now. Each later removal asks in an interactive launch. |
+| No | Remove nothing now and build. The question returns at the next launch that is over the budget. |
+
+The answer is a setting of the home, next to the budget, and the user can
+change it there.
+
+A launch without a terminal cannot ask. Before any answer exists, and under
+"ask me every time", it removes nothing, warns with the numbers, and
+builds. This paragraph is the author's reading; the owner ruled on the
+interactive case only.
 
 ## The algorithm
 
@@ -250,7 +280,7 @@ the retained or cached downloads when a checkout selects that version set.
 ## The other consumers
 
 The owner's direction names images. The measurement shows that images are
-less than half of the storage. The proposal for each of the others:
+less than half of the storage. The treatment of each of the others:
 
 - **Docker build cache (251.5 GB).** Docker removes old entries by itself.
   The measured size is close to 10 % of the disk, which is the default
@@ -262,11 +292,11 @@ less than half of the storage. The proposal for each of the others:
   DevCapsule, with its own limit, is a later decision because it changes
   how images are loaded.
 - **Unpacked trees (`unpacked/`, 32 GB).** Each tree is derived from one
-  verified download. All of them are candidates, least recently used first,
-  under a second budget or as part of the first.
-- **Download cache (`artifacts/`, 16 GB).** A download is a candidate unless
-  a protected set needs it and the checkout's retained directory does not
-  hold it. The retained copies in checkout state follow the depth rule.
+  verified download. All of them are candidates under the same budget and
+  in the same order as the images. The usage record holds their last use.
+- **Download cache (`artifacts/`, 16 GB).** Under the same budget. A
+  download is a candidate unless a protected set needs it and the
+  checkout's retained directory does not hold it. The retained copies in checkout state follow the depth rule.
 - **Duplicate bytes.** `_retain` copies a download from the cache into the
   checkout state. The same file then exists twice. A hard link would halve
   that, but the
@@ -311,8 +341,8 @@ budget, the protected set and the depth of rollback.
   records of the home. The warning of step 6 points there. The collector does not
   decide that a checkout is dead.
 - **Another home on the same daemon.** P6 covers images that this home did
-  not record. An image that both homes recorded is protected only by this
-  home's rules. The other home rebuilds it at its next launch. This is a
+  not record. An image that both homes recorded, or that this home adopted,
+  is protected only by this home's rules. The other home rebuilds it at its next launch. This is a
   cost in time and never in data.
 - **A second launcher version in one home.** The images of the other
   version have another runtime digest. They are recorded and can be current
@@ -321,35 +351,36 @@ budget, the protected set and the depth of rollback.
   as the usage record holds it, and not from the name that its own runtime
   digest gives.
 
-## Decisions for the owner
+## The owner's rulings
 
-1. **The default.** 5 % of Docker's filesystem with a floor of 40 GB, or
-   another pair of numbers.
-2. **Rollback depth.** Bound the promise of R-UPGRADE-001 to the newest `K`
-   known-good sets of a checkout, with `K = 3`, or keep it unbounded and
-   accept that those images and downloads are never candidates.
-3. **Unrecorded images.** Leave the images that exist before this feature
-   to an explicit command, as proposed, or adopt them into the record at
-   the first run with their creation time as the time of last use.
-4. **Automatic or asked.** Remove without a prompt and report, as proposed,
-   or ask at the first removal in an interactive launch.
-5. **Scope of the first slice.** Images only, or images and the two
-   DevCapsule cache directories under one budget.
-6. **The build cache.** Report only, or a builder of its own for DevCapsule.
-7. **Home of the work.** `component-upgrades` owns version sets and
-   rollback. `maintenance` owns materialization defects. One of them takes
-   the slice.
+Ruled on 2026-12-31. Each row names the alternative that was not taken.
 
-## Proposed slices
+| # | Question | Ruling | Not taken |
+|---|---|---|---|
+| 1 | Default budget | 5 % of the filesystem that holds Docker's data, and not less than 40 GB | No floor; 10 %; a fixed size |
+| 2 | Rollback depth | The newest 3 known-good sets of each checkout stay ready. Older entries stay in the history and can need `--reacquire`. R-UPGRADE-001 changes with the slice that implements this. | Unbounded; 2 sets; a bound by age |
+| 3 | Images that exist before the feature | Adopted at the first run, with the creation time as the time of last use | An explicit command only |
+| 4 | Question before removal | Ask at the first removal. The default answer accepts that removal and all later ones. The user can answer "ask me every time" instead. | No question; a question each time by default |
+| 5 | Scope of the first work | Images and the two cache directories under one budget | Images only |
+| 6 | Docker build cache | Report its size and name `docker builder prune` in the cleanup guide. DevCapsule does not prune it. | A builder of its own; a filtered prune |
+| 7 | Workstream | `component-upgrades` | `maintenance`; a new workstream |
 
-1. The usage record, written at build and launch. `devcapsule images list`
-   shows last use, unique size, and the reason an image is protected. No
-   removal. This slice alone makes the problem visible and tests the rules.
-2. `devcapsule images reap`, with `--dry-run`, for recorded images only.
-3. The budget setting and the automatic run before a build.
-4. `versions history` shows the readiness of each entry; the depth rule.
-5. The unpacked trees and the download cache.
-6. The build cache decision.
+Ruling 3 replaced the author's proposal, and ruling 4 and ruling 5 changed
+it. The text above is updated to the rulings.
+
+## Slices
+
+1. The usage record for images, unpacked trees and downloads, written at
+   build and launch, with the one adoption. `devcapsule images list` shows
+   last use, unique size, and the reason an item is protected. It also
+   shows the size of Docker's build cache. No removal.
+2. `devcapsule images reap`, with `--dry-run`.
+3. The rollback depth: `versions history` shows the readiness of each
+   entry; R-UPGRADE-001 gets the bound of 3. This comes before any
+   automatic removal, because rule P4 depends on it.
+4. The budget setting, the question at the first removal, and the
+   automatic run before a build.
+5. The user guide: cleanup, what persists, and the budget.
 
 ## What must be tested
 
@@ -363,6 +394,10 @@ budget, the protected set and the depth of rollback.
   still succeeds.
 - The order: candidates leave oldest use first; an image without an entry
   is never removed in automatic mode.
+- Adoption: it happens once; an image that appears afterwards without a
+  record is protected.
+- The question: each of the three answers; the launch without a terminal
+  before an answer exists.
 - Two homes on one daemon, as an integration test with Docker.
 - The message when the protected set alone exceeds the budget.
 - The accounting: shared layers are counted once.
