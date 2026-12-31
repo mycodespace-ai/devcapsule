@@ -3,7 +3,7 @@ description: What an update check can and cannot establish, which vendor feeds D
 aliases:
   - /docs/guides/component-freshness/
 weight: 3
-updated: 2026-12-22
+updated: 2026-12-31
 ---
 # How DevCapsule checks component freshness
 
@@ -47,7 +47,7 @@ installers:
 | Visual Studio Code | [Microsoft stable update JSON](https://update.code.visualstudio.com/api/update/linux-x64/stable/latest) | Latest stable `tar.gz` archive URL and SHA-256 checksum for the platform. |
 | Grok Build (Agents Window) | [Cursor stable download JSON](https://api2.cursor.sh/updates/api/download/stable/linux-x64/cursor) | Latest stable Linux `.deb` release version and download URL for the platform. |
 | Codex | [npm package metadata](https://registry.npmjs.org/@openai%2fcodex) | `latest` dist-tag, exact versions, and npm deprecation strings. Unlisting means absent from npm, not that an already cached copy stops working. |
-| Claude Code | [Anthropic latest pointer](https://downloads.claude.ai/claude-code-releases/latest) and release `manifest.json` | Current `latest` release channel and platform artifact checksums (not the separate `stable` channel). |
+| Claude Code | [Anthropic latest pointer](https://downloads.claude.ai/claude-code-releases/latest) and release `manifest.json` | Current `latest` release channel and platform artifact checksums. Checks report `latest`; an upgrade can also name the `stable` channel or an exact release. |
 | Antigravity CLI | [Platform updater manifest](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) | Current version and download metadata for the platform. |
 | Grok Build TUI (`grok`) | [xAI unified latest pointer](https://x.ai/cli/unified/latest) and platform `.sha256` | Latest stable unified release version verified to carry a platform `.sha256` checksum. |
 | PostgreSQL client | [PostgreSQL version JSON](https://www.postgresql.org/versions.json) | Latest upstream minor version and major-version end-of-life dates. |
@@ -63,7 +63,7 @@ backport is inside the base, the check reports major-version support dates
 without inventing minor-version upgrade prompts.
 
 You can [preview and select](component-upgrades.md) the base, the current
-IDE or Codex on one checkout. Discovery can report a vendor release before
+IDE, Codex or Claude Code on one checkout. Discovery can report a vendor release before
 there is an installable catalog pin. Each preview identifies its source.
 The remaining adapters report availability and notices.
 

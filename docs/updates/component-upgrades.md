@@ -3,7 +3,7 @@ description: Try a newer component version for one checkout, inspect the result,
 aliases:
   - /docs/guides/component-upgrades/
 weight: 4
-updated: 2026-12-21
+updated: 2026-12-31
 ---
 # Try a component upgrade and recover
 
@@ -47,6 +47,21 @@ To try a particular stable release, substitute the version you want.
 devcapsule project run --upgrade pycharm@2026.2.4
 ```
 
+Claude Code has two vendor channels. `--upgrade claude-code` takes the
+vendor's `latest` release. To follow the slower `stable` channel, or to pick
+one release, name it.
+
+```sh
+devcapsule project run --upgrade claude-code@stable
+devcapsule project run --upgrade claude-code@2.1.358
+```
+
+DevCapsule reads the version and its SHA-256 checksum from Anthropic's
+release manifest and verifies the download against it. A release that
+DevCapsule hasn't tested is reported as not yet validated. A new release can
+change your saved model or settings, and discarding the trial doesn't undo
+that.
+
 To keep a new upgrade automatically after a successful session, use
 `devcapsule project run --upgrade pycharm --save`. This commits the **whole**
 trial. Asking for an already selected version alone leaves any trial open.
@@ -70,7 +85,7 @@ To prepare and launch in one step, use `devcapsule project run --upgrade all`.
 For a subset, repeat `--upgrade COMPONENT` on `project run`.
 
 DevCapsule can install the base, your
-current IDE and Codex. If the latest stable DevCapsule release predates
+current IDE, Codex and Claude Code. If the latest stable DevCapsule release predates
 upgrade catalogs, `all` keeps catalog-only versions and reports that choice.
 [Component freshness checks](component-freshness.md) cover additional tools.
 Trust, permission and checksum checks still apply.
