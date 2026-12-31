@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 from typing import Callable
 
+from devcapsule.images.usage_host import usage_inputs
 from devcapsule import version_sets
 from devcapsule.compat import CliError
 from devcapsule.configuration.authorization import AuthorizationReview
@@ -91,7 +92,7 @@ def offer_upgrades(root: Path, *, refresh: bool = True) -> bool:
                 )
                 return consent is not None and consent.value == "yes"
 
-            version_sets.select(root, identity, unvalidated=True, authorize=authorize)
+            version_sets.select(root, identity, usage=usage_inputs(), unvalidated=True, authorize=authorize)
             print("Trial started. Use 'devcapsule project versions discard-trial' to undo all trial upgrades.")
         except (CliError, OSError) as exc:
             print(f"Upgrade could not finish: {exc}")

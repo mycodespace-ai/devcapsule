@@ -27,9 +27,12 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import fcntl
+import os
 from pathlib import Path
+import re
+import stat
 import tomllib
 from typing import Any, Callable, Iterable, Iterator, Mapping
 
@@ -66,6 +69,7 @@ class PresentImage:
     name: str
     component: str
     created: int
+    runtime_digest: str = ""
 
 
 @dataclass(frozen=True)
@@ -78,6 +82,7 @@ class ImageUse:
     first_recorded: int
     last_used: int
     checkouts: tuple[str, ...] = ()
+    runtime_digest: str = ""
 
 
 @dataclass(frozen=True)
@@ -89,11 +94,16 @@ class UsageRecord:
 
     def entry(self, image_id: str) -> ImageUse | None:
         """Return the entry of ``image_id``, or ``None`` when the home did not record that image."""
-        return next((item for item in self.images if item.image_id == image_id), None)
+        key = _canonical_id(image_id)
+        return next((item for item in self.images if item.image_id == key), None)
 
 
 NEW_RECORD = UsageRecord(adopted=False, images=())
-_STARTED_AGAIN = UsageRecord(adopted=True, images=())
+
+
+def _canonical_id(value: str) -> str:
+    """Docker can report the same full digest with or without the algorithm."""
+    return f"sha256:{value}" if re.fullmatch("[0-9a-f]{64}", value) else value
 
 
 def _with_entry(record: UsageRecord, entry: ImageUse) -> UsageRecord:
@@ -111,32 +121,36 @@ def adopted(record: UsageRecord, present: Iterable[PresentImage], now: int) -> U
     """
     if record.adopted:
         return record
-    result = replace(record, adopted=True)
+    entries = {item.image_id: item for item in record.images}
     for image in present:
-        if result.entry(image.image_id) is None:
-            result = _with_entry(result, ImageUse(
-                image.image_id, image.name, image.component,
-                first_recorded=now, last_used=min(image.created, now)))
-    return result
+        key = _canonical_id(image.image_id)
+        entries.setdefault(key, ImageUse(
+            key, image.name, image.component, first_recorded=now,
+            last_used=max(0, min(image.created, now)), runtime_digest=image.runtime_digest,
+        ))
+    return UsageRecord(True, tuple(entries[key] for key in sorted(entries)))
 
 
-def used(record: UsageRecord, image_id: str, name: str, component: str, checkout: str, now: int) -> UsageRecord:
+def used(record: UsageRecord, image_id: str, name: str, component: str, checkout: str, now: int,
+         *, runtime_digest: str = "") -> UsageRecord:
     """Record that ``checkout`` built or launched the image at ``now``.
 
     The time of last use never moves back, so a clock that was set back
     does not make a fresh image look old.
     """
+    image_id = _canonical_id(image_id)
     known = record.entry(image_id)
     if known is None:
-        return _with_entry(record, ImageUse(image_id, name, component, now, now, (checkout,)))
+        return _with_entry(record, ImageUse(image_id, name, component, now, now, (checkout,), runtime_digest))
     return _with_entry(record, replace(
         known, name=name, component=component, last_used=max(known.last_used, now),
+        runtime_digest=runtime_digest or known.runtime_digest,
         checkouts=tuple(sorted({*known.checkouts, checkout}))))
 
 
 def repaired(record: UsageRecord, present_ids: Iterable[str]) -> UsageRecord:
     """Drop the entries whose image the daemon no longer holds."""
-    present = frozenset(present_ids)
+    present = frozenset(_canonical_id(value) for value in present_ids)
     return replace(record, images=tuple(item for item in record.images if item.image_id in present))
 
 
@@ -150,6 +164,7 @@ def usage_document(record: UsageRecord) -> dict[str, Any]:
                 "name": item.name, "component": item.component,
                 "first-recorded": item.first_recorded, "last-used": item.last_used,
                 "checkouts": list(item.checkouts),
+                **({"runtime-digest": item.runtime_digest} if item.runtime_digest else {}),
             }
             for item in record.images
         },
@@ -157,7 +172,8 @@ def usage_document(record: UsageRecord) -> dict[str, Any]:
 
 
 def _time(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+    # Last second of year 9999 UTC. Every accepted timestamp must print.
+    return type(value) is int and 0 <= value <= 253_402_300_799
 
 
 def parse_usage(document: Mapping[str, Any]) -> UsageRecord:
@@ -167,34 +183,48 @@ def parse_usage(document: Mapping[str, Any]) -> UsageRecord:
     key: a launcher that does not understand a record must not rewrite it.
     """
     images = document.get("images", {})
-    if (document.get("version") != FORMAT_VERSION or not isinstance(document.get("adopted"), bool)
+    version = document.get("version")
+    if (type(version) is not int or version != FORMAT_VERSION or not isinstance(document.get("adopted"), bool)
             or set(document) - _RECORD_KEYS or not isinstance(images, dict)):
         raise CliError(f"not an image usage record of format {FORMAT_VERSION}")
-    entries = []
+    entries: dict[str, ImageUse] = {}
     for image_id, fields in images.items():
-        if not isinstance(fields, dict) or set(fields) != _ENTRY_KEYS:
-            raise CliError(f"the entry of image {image_id} does not have exactly the fields {sorted(_ENTRY_KEYS)}")
+        if not isinstance(fields, dict) or set(fields) - {"runtime-digest"} != _ENTRY_KEYS:
+            raise CliError(f"the entry of image {image_id} needs {sorted(_ENTRY_KEYS)} and permits optional runtime-digest")
         checkouts = fields["checkouts"]
-        if (not image_id or not isinstance(fields["name"], str) or not isinstance(fields["component"], str)
+        digest = fields.get("runtime-digest", "")
+        if (not isinstance(image_id, str) or not image_id or not isinstance(digest, str)
+                or not isinstance(fields["name"], str) or not isinstance(fields["component"], str)
                 or not _time(fields["first-recorded"]) or not _time(fields["last-used"])
                 or not isinstance(checkouts, list) or not all(isinstance(item, str) for item in checkouts)):
             raise CliError(f"the entry of image {image_id} has a field of the wrong type")
-        entries.append(ImageUse(image_id, fields["name"], fields["component"],
-                                fields["first-recorded"], fields["last-used"], tuple(checkouts)))
-    return UsageRecord(document["adopted"], tuple(sorted(entries, key=lambda item: item.image_id)))
+        key = _canonical_id(image_id)
+        if key in entries:
+            raise CliError(f"duplicate image ID {key}")
+        entries[key] = ImageUse(key, fields["name"], fields["component"],
+                                fields["first-recorded"], fields["last-used"], tuple(checkouts), digest)
+    return UsageRecord(document["adopted"], tuple(entries[key] for key in sorted(entries)))
+
+
+class _DamagedFile(CliError):
+    """Invalid UTF-8 or TOML. An unfamiliar schema or an I/O failure is different."""
 
 
 def _load(path: Path) -> UsageRecord:
     try:
-        text = path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return NEW_RECORD
-    except (OSError, UnicodeDecodeError) as exc:
+        try:
+            mode = path.lstat().st_mode
+        except FileNotFoundError:
+            return NEW_RECORD
+        if not stat.S_ISREG(mode):
+            raise CliError(f"{path} is not a regular file")
+        document = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise _DamagedFile(f"{path} is not UTF-8 TOML: {exc}") from exc
+    except (OSError, ValueError, RecursionError, OverflowError) as exc:
         raise CliError(f"cannot read {path}: {exc}") from exc
     try:
-        return parse_usage(tomllib.loads(text))
-    except tomllib.TOMLDecodeError as exc:
-        raise CliError(f"{path} is not TOML: {exc}") from exc
+        return parse_usage(document)
     except CliError as exc:
         raise CliError(f"{path}: {exc}") from exc
 
@@ -210,18 +240,66 @@ def read_usage(path: Path, report: Callable[[str], None]) -> UsageRecord:
         return _load(path)
     except CliError as exc:
         report(f"Warning: the image usage record is unreadable; times of last use are not shown ({exc}).")
-        return _STARTED_AGAIN
+        return NEW_RECORD
 
 
 @contextmanager
 def _locked(path: Path) -> Iterator[None]:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.with_name(path.name + ".lock").open("a+b") as stream:
-        fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+    lock = path.with_name(path.name + ".lock")
+    fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)  # Closing the descriptor releases the lock.
+
+
+def _backup(path: Path) -> Path:
+    """Keep the original inode at both names until atomic_write replaces the live one."""
+    number = 0
+    while True:
+        suffix = ".unreadable" if not number else f".unreadable.{number}"
+        aside = path.with_name(path.name + suffix)
         try:
-            yield
-        finally:
-            fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+            aside.hardlink_to(path)
+        except FileExistsError:
+            number += 1
+            continue
+        return aside
+
+
+def _prepare_record(path: Path, now: int, present: Callable[[], Iterable[PresentImage]],
+                    report: Callable[[str], None]) -> UsageRecord:
+    """Reserve the inventory under the writer lock before the first Docker query."""
+    try:
+        record = _load(path)
+    except _DamagedFile as exc:
+        aside = _backup(path)
+        report(f"Warning: {exc}. Kept a copy at {aside}. Recording explicit uses only.")
+        return NEW_RECORD
+
+    # A previous launcher could move a damaged record away and then crash.
+    # Neither a backup nor a reservation proves that adoption completed.
+    backup = path.with_name(path.name + ".unreadable")
+    reservation = path.with_name(path.name + ".adoption")
+    try:
+        reservation.touch(mode=0o600, exist_ok=False)
+    except FileExistsError:
+        if not record.adopted:
+            report(f"Warning: missing or incomplete image adoption ({reservation}). Recording explicit uses only.")
+        return record
+    if record.adopted:
+        return record  # An older record now has a reservation too.
+    if backup.exists():
+        report(f"Warning: found a previous usage backup ({backup}). Recording explicit uses only.")
+        return record
+    try:
+        snapshot = tuple(present())
+    except Exception:
+        reservation.unlink()
+        raise
+    return adopted(record, snapshot, now)
 
 
 def record_image_use(
@@ -234,6 +312,7 @@ def record_image_use(
     now: int,
     present: Callable[[], Iterable[PresentImage]],
     report: Callable[[str], None],
+    runtime_digest: str = "",
 ) -> UsageRecord:
     """Record one use of one image in the file at ``path`` and return the record written.
 
@@ -242,29 +321,29 @@ def record_image_use(
     adopts the images that ``present`` returns; later calls do not call
     ``present``.
 
-    A file that cannot be understood is kept beside ``path`` with the suffix
-    ``.unreadable``, and a new record starts as already adopted. The images
-    of the old record are then unrecorded, which protects them: nothing is
-    adopted a second time. ``report`` gets one line about it.
+    A reservation beside the file prevents a second inventory even after
+    interruption or loss of the record. A failed Docker listing releases it.
+
+    Leave unsupported schemas and inaccessible files in place. For invalid
+    UTF-8 or TOML, keep a backup and record only the explicit use. The live
+    path must never disappear during recovery, even if the write fails.
     """
+    if not image_id:
+        raise CliError("cannot record an empty image ID")
+    if not _time(now):
+        raise CliError("image use time is outside the UTC date range")
     with _locked(path):
-        try:
-            record = _load(path)
-        except CliError as exc:
-            aside = path.with_name(path.name + ".unreadable")
-            path.replace(aside)
-            report(f"Warning: the image usage record was unreadable ({exc}). It is kept as {aside}; a new record starts.")
-            record = _STARTED_AGAIN
-        if not record.adopted:
-            record = adopted(record, present(), now)
-        record = used(record, image_id, name, component, checkout, now)
-        atomic_write(path, render_toml(usage_document(record)))
+        record = _prepare_record(path, now, present, report)
+        record = used(record, image_id, name, component, checkout, now, runtime_digest=runtime_digest)
+        # DEL is valid in a Unix path but TOML requires it to be escaped.
+        text = render_toml(usage_document(record)).replace("\x7f", r"\u007f")
+        atomic_write(path, text)
     return record
 
 
 def last_use_dates(record: UsageRecord) -> dict[str, str]:
-    """Return the UTC date of last use of each recorded image, by the 12-character ID that ``images list`` prints."""
+    """Return UTC dates by full digest. The table shortens IDs only for display."""
     return {
-        item.image_id.removeprefix("sha256:")[:12]: datetime.fromtimestamp(item.last_used, timezone.utc).date().isoformat()
+        item.image_id.removeprefix("sha256:"): datetime.fromtimestamp(item.last_used, UTC).date().isoformat()
         for item in record.images
     }

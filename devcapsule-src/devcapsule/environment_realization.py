@@ -17,7 +17,6 @@ from devcapsule.images.compatibility import (
     INSTALLER_SERVICES, IncompatibleBase, LauncherRequirements, absent_optional_services, check_base,
 )
 from devcapsule.images.metadata import inspect_local_image
-from devcapsule.images.usage_host import note_image_use
 from devcapsule.materialization import (
     ImageDetails,
     LockedEnvironment,
@@ -253,6 +252,15 @@ def realize_environment(
             "fetch": fetch,
         }
     )
+    # The materializer verifies its last inspection under the formation
+    # lock. Looking up the tag again afterwards could select a different ID.
+    inspected: ImageDetails | None = None
+
+    def inspect_formation(reference: str) -> ImageDetails | None:
+        nonlocal inspected
+        inspected = inspect(reference)
+        return inspected
+
     canonical, created = materialize_environment(
         base_reference=base_reference,
         base_identity=base.identity,
@@ -260,20 +268,15 @@ def realize_environment(
         artifact=locked.artifact,
         ancillary_artifacts=locked.ancillary_artifacts,
         cache_root=selected_cache,
-        inspect_image=inspect,
+        inspect_image=inspect_formation if materialize is None else inspect,
         build=build,
         recipe_id=locked.recipe_id,
         recipe_version=locked.recipe_version,
         component_id=locked.component_id,
         **narration,
     )
-    image = require(canonical)
+    image = require(canonical) if require_image is not None or inspected is None else inspected
     deliver = warn or report
-    if require_image is None and fetch:
-        # Record only an image that the daemon itself reported; an injected
-        # lookup returns a stand-in. A lookup without fetch launches nothing
-        # and is not a use.
-        note_image_use(image, locked.component_id, selected.root, deliver or _silent)
     if deliver is not None:
         for warning in warnings:
             deliver(warning)
@@ -286,10 +289,6 @@ def realize_environment(
         created=created,
         explicit_base_override=explicit_override,
     )
-
-
-def _silent(line: str) -> None:
-    """Take a line that no caller asked to see."""
 
 
 def _image_on_this_machine(reference: str, inspect: ImageLookup) -> ImageDetails:

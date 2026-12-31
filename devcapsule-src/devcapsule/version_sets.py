@@ -17,6 +17,7 @@ import time
 import tomllib
 from typing import Any, Callable, Mapping, Sequence
 
+from devcapsule.images.usage_host import UsageInputs, note_image_use
 from devcapsule.compat import CliError
 from devcapsule import trials, upgrade_catalog
 from devcapsule.components.channels import ChannelSelection
@@ -639,9 +640,10 @@ def _selection(workspace: Workspace, lock: dict[str, Any], *, follow: bool = Fal
 
 
 def _prepare_activate(workspace: Workspace, selected: ResolvedProject, report: Callable[[str], None],
-                      *, trial: bool = False) -> str | None:
+                      *, usage: UsageInputs, trial: bool = False) -> str | None:
     report("Preparing exact version set; the current choice remains active until preparation succeeds.")
-    realize_environment(selected, report=report)
+    realized = realize_environment(selected, report=report)
+    note_image_use(usage, realized.image, selected, report)
     _retain(selected.lock, workspace.state, acquire=False)
     identity = trials.activate(selected, workspace.checkout, workspace.composition, trial=trial)
     if trial:
@@ -651,7 +653,8 @@ def _prepare_activate(workspace: Workspace, selected: ResolvedProject, report: C
     return None
 
 
-def select(start: Path, preview_id: str, *, unvalidated: bool = False, acquisitions: Sequence[tuple[str, str]] = (),
+def select(start: Path, preview_id: str, *, usage: UsageInputs, unvalidated: bool = False,
+           acquisitions: Sequence[tuple[str, str]] = (),
            authorize: Callable[[AuthorizationReview], bool] | None = None, report: Callable[[str], None] = print) -> None:
     workspace = Workspace.load(start)
     _safe_id(preview_id)
@@ -662,12 +665,12 @@ def select(start: Path, preview_id: str, *, unvalidated: bool = False, acquisiti
         raise CliError("Selection changed since preview; preview again against the current set.")
     if proposal["unvalidated"] and not unvalidated:
         raise CliError("This set has not been validated by DevCapsule. Select with --unvalidated to try it deliberately.")
-    _start_trial(workspace, tomllib.loads(proposal["lock"]), [proposal["component"]], acquisitions, authorize, report)
+    _start_trial(workspace, tomllib.loads(proposal["lock"]), [proposal["component"]], acquisitions, authorize, report, usage)
 
 
 def _start_trial(workspace: Workspace, lock: dict[str, Any], changes: Sequence[str],
                  acquisitions: Sequence[tuple[str, str]], authorize: Callable[[AuthorizationReview], bool] | None,
-                 report: Callable[[str], None]) -> str:
+                 report: Callable[[str], None], usage: UsageInputs) -> str:
     # Consent, downloads and pinning concern only what would execute. Entries an
     # omission hides, or that this reader cannot interpret, are carried unchanged.
     structural = _projection(workspace, lock)
@@ -687,7 +690,7 @@ def _start_trial(workspace: Workspace, lock: dict[str, Any], changes: Sequence[s
         verify_base_before_pinning(prepared, home_trust())
     _pin_active_artifacts(workspace, lock)
     selected = _selection(workspace, lock, base=base, acquisitions=accepted)
-    identity = _prepare_activate(workspace, selected, report, trial=True)
+    identity = _prepare_activate(workspace, selected, report, usage=usage, trial=True)
     assert identity is not None
     return identity
 
@@ -710,7 +713,7 @@ def _keep_project_npm_pin(current: Mapping[str, Any], offered: Mapping[str, Any]
         current.get("artifacts", {}).get(platform, {}), offered.get("artifacts", {}).get(platform, {}))
 
 
-def upgrade(start: Path, requests: Sequence[str], *, acquisitions: Sequence[tuple[str, str]] = (),
+def upgrade(start: Path, requests: Sequence[str], *, usage: UsageInputs, acquisitions: Sequence[tuple[str, str]] = (),
             report: Callable[[str], None] = print) -> str | None:
     """Resolve the requested changes together and prepare one trial, or leave the active set intact."""
     workspace = Workspace.load(start)
@@ -771,7 +774,7 @@ def upgrade(start: Path, requests: Sequence[str], *, acquisitions: Sequence[tupl
             report(f"Not yet validated: {gap}")
     else:
         candidate.pop("unverified-combinations", None)
-    return _start_trial(workspace, candidate, changes, acquisitions, None, report)
+    return _start_trial(workspace, candidate, changes, acquisitions, None, report, usage)
 
 
 def _safe_id(identity: str) -> None:
@@ -838,7 +841,7 @@ def history(start: Path) -> str:
     return "\n".join(lines) or "No known-good version set yet. Successfully run the current set first. Earlier configuration-only snapshots are not operational rollback sets."
 
 
-def rollback(start: Path, identity: str | None = None, *, reacquire: bool = False,
+def rollback(start: Path, identity: str | None = None, *, usage: UsageInputs, reacquire: bool = False,
              acquisitions: Sequence[tuple[str, str]] = (), report: Callable[[str], None] = print) -> None:
     workspace = Workspace.load(start)
     if identity is not None:
@@ -874,11 +877,12 @@ def rollback(start: Path, identity: str | None = None, *, reacquire: bool = Fals
                 verify_materialized_image(required_local_image(name), descriptor=descriptor, canonical_name=name)
         except CliError as exc:
             raise CliError(f"Exact local rollback resources are missing: {exc}. Current choice retained. Retry with --reacquire to attempt the exact downloads; availability is not guaranteed.") from exc
-    _prepare_activate(workspace, selected, report)
+    _prepare_activate(workspace, selected, report, usage=usage)
     report("Software selection restored using current host permissions and state bindings. Vendor state/schema migrations are not reversed.")
 
 
-def follow_project(start: Path, *, apply: bool = False, acquisitions: Sequence[tuple[str, str]] = (), report: Callable[[str], None] = print) -> None:
+def follow_project(start: Path, *, usage: UsageInputs, apply: bool = False,
+                   acquisitions: Sequence[tuple[str, str]] = (), report: Callable[[str], None] = print) -> None:
     workspace = Workspace.load(start)
     from devcapsule.configuration.capability_selection import selected_lock
     personal = deepcopy(workspace.checkout)
@@ -887,7 +891,7 @@ def follow_project(start: Path, *, apply: bool = False, acquisitions: Sequence[t
     report("Project recommendation diff:\n" + _diff(workspace.lock, lock))
     report("Following the project removes the local selection, retains current personal state and host decisions, and prepares for the next launch.")
     if apply:
-        _prepare_activate(workspace, _selection(workspace, lock, follow=True, acquisitions=acquisitions), report)
+        _prepare_activate(workspace, _selection(workspace, lock, follow=True, acquisitions=acquisitions), report, usage=usage)
     else:
         report("Apply explicitly: devcapsule project versions follow-project --apply")
 
