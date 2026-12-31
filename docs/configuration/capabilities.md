@@ -24,7 +24,7 @@ The **IDE** has a special launch role: its component opens the project, uses
 the capsule display, and owns the container's lifetime (the container exits
 when the IDE exits). Coding agents (`codex-agent`, `claude-code-agent`,
 `antigravity-agent`, `grok-agent`) are ordinary capabilities whose components arrive through
-vendor channels.
+vendor channels; see [Components and channels](../updates/components-and-channels.md).
 
 ## Create the shared configuration
 

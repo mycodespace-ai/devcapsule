@@ -2,7 +2,7 @@
 description: What an update check can and cannot establish, which vendor feeds DevCapsule reads, and how the maintained status fallback works.
 aliases:
   - /docs/guides/component-freshness/
-weight: 3
+weight: 4
 updated: 2026-12-31
 ---
 # How DevCapsule checks component freshness

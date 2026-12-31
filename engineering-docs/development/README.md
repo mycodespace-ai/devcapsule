@@ -8,6 +8,7 @@ entry point; the documents here carry the detail, one subject each.
 |---|---|
 | [Developer environment](developer-environment.md) | How to set up a checkout, run the gate, build the executable, and tell the shipped CLI from the development one |
 | [Source layout](source-layout.md) | Where things live in the repository and inside the `devcapsule` package, and which boundaries are enforced |
+| [Adding and maintaining a component](components.md) | What a component is in the code, what to decide first, which files a new component touches, the rules for pins, state and channels, what to prove, and the work after the merge |
 | [Unit tests](unit-tests.md) | What `nox -s tests` runs, how the suite is organized, its fixtures and resources, and what the hosted runner does |
 | [Integration tests](integration-tests.md) | A subsystem with the real external things it uses, the services it does not test faked: the built executable, subprocesses, git, the Docker daemon; where the `docker` marker and the candidate rule apply; the gate checks that are not tests |
 | [End-to-end tests](e2e-tests.md) | The Docker-backed suites, each with its entry point, what it proves, what it needs, and the evidence it leaves |

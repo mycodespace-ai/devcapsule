@@ -2,7 +2,7 @@
 description: Try a newer component version for one checkout, inspect the result, and roll back to a known-good set or the project lock.
 aliases:
   - /docs/guides/component-upgrades/
-weight: 4
+weight: 5
 updated: 2026-12-31
 ---
 # Try a component upgrade and recover

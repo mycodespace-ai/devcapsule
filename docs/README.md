@@ -33,7 +33,7 @@ These pages describe {{tag}}; use the version switcher to inspect another releas
 | What can the capsule and its agents reach? | [Containment](containment/the-boundary.md): the default boundary, granting and withdrawing access |
 | How do sessions, persistence, and parallel checkouts work? | [Sessions](sessions/start-stop-reconnect.md): start/stop/reconnect, web console, what persists, several projects, moving machines |
 | How do people and agents share one repository? | [Collaboration](collaboration/working-in-workstreams.md): working in workstreams |
-| How do launcher and component updates work? | [Updates](updates/supported-versions.md): supported versions, launcher updates, component upgrades, component freshness |
+| How do launcher and component updates work? | [Updates](updates/supported-versions.md): supported versions, launcher updates, components and channels, component upgrades, component freshness |
 | What if something fails or I want to clean up? | [Troubleshooting](troubleshooting/first-session.md): first-session checks, diagnostics and logs, cleanup and uninstall |
 | Does it run on my operating system? | [Platforms](platforms/linux.md): Linux, Windows via WSL2, macOS |
 | What are the exact commands, nodes, and JSON fields? | [Reference](reference/cli.md): CLI reference, configuration nodes, `project info` |
