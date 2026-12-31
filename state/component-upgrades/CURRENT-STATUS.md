@@ -4,9 +4,9 @@ Mnemonic: `component-upgrades`
 
 Start date: 2026-09-21
 
-State: paused 2026-10-02; the consent design is fully ruled (D-0011, D-0012, D-0013, D-0010 and R-UPGRADE-001 refinements) and the 0.2.16 consent slice is the next task; the pair moves to maintenance for the 0.2.16 bug triage; R-UPGRADE-002 follow-up retained
+State: paused 2026-12-31 for owner review of the Claude Code channel (issue #145); before that paused 2026-10-02; the consent design is fully ruled (D-0011, D-0012, D-0013, D-0010 and R-UPGRADE-001 refinements) and the 0.2.16 consent slice is the next task; the pair moves to maintenance for the 0.2.16 bug triage; R-UPGRADE-002 follow-up retained
 
-Definition read: WORKFLOW.md@89c7023c443d, WORKFLOW-LOCAL.md@39bae456ae83
+Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Integration target: `main`
 
@@ -101,6 +101,55 @@ Ruled the same day, recorded as
 [D-0011](../../decisions/product/d-0011-vendor-trust-once-per-workstation.md):
 vendor terms once per vendor product per user; trust bound to a verified
 channel; the workstation-level record under the launcher's config root.
+
+## Resumed 2026-12-31: Claude Code Upgrade Channel
+
+The owner found that a developer could not upgrade Claude Code on an
+installed launcher, and opened
+[issue #145](https://github.com/mycodespace-ai/devcapsule/issues/145).
+The omission dated from the first slice, which delivered Codex only. No
+decision excluded Claude Code. The owner judged that a hand edit of the lock
+is not an acceptable path for a user.
+
+Branch `ws-component-upgrades/claude-channel`, from `main` at `a1765f2f`,
+adds `ClaudeChannel` and makes it the component's distribution channel.
+`project run --upgrade claude-code` takes the vendor `latest` release.
+`claude-code@stable` and `claude-code@X.Y.Z` select the other channel or one
+release. The [channels note](../../implementation-notes/devcapsule/2026-09-21-component-distribution-channels.md)
+describes the adapter and its refusals.
+
+Evidence on `linux-amd64`, with the launcher built from the branch and a
+temporary project on the lock of `main` (Claude Code `2.1.321`):
+
+- `versions check` offered `2.1.358`. `versions preview claude-code latest`
+  showed the exact pin and "Not yet validated". `preview claude-code stable`
+  resolved `2.1.352`.
+- `project run --upgrade claude-code` downloaded and verified the binary and
+  started the session. In the capsule `claude --version` printed `2.1.358`
+  and the SHA-256 of the binary equalled the manifest value.
+- The session was then killed. Its nonzero exit discarded the trial, as
+  D-0020 specifies.
+- `versions --upgrade --all` prepared base, Claude Code and Codex together.
+  `discard-trial` restored the committed set.
+
+Judgments taken by the implementor, for the owner's review:
+
+- The default follows `latest`, as R-UPGRADE-001 states for a trial without
+  a version. `stable` is available by name only.
+- An unvalidated vendor release is installable with the disclosure that the
+  requirement already defines. No new prompt was added.
+- The channel serves Claude Code only. The general rule for the other
+  single-binary agents is still open in issue #145.
+- `ClaudeDiscovery` still serves `versions check`. The channel's own `check`
+  gives the same report. One adapter for both needs injected readers in
+  `discovery.py` and the refurbishment of the legacy file
+  `tests/test_component_status.py` (12 tests), which asserts that the
+  discovery adapter has no `select`. That is a separate slice.
+
+Not done and not verified: a sign-in or a model turn on the upgraded
+version; `linux-arm64` beyond the pin that the channel computes; the
+manifest signature; a snapshot of component state before a trial; Pair
+Review, which the owner did not request for this slice.
 
 ## Planned Next Step
 
