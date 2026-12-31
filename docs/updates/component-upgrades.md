@@ -2,8 +2,8 @@
 description: Try a newer component version for one checkout, inspect the result, and roll back to a known-good set or the project lock.
 aliases:
   - /docs/guides/component-upgrades/
-weight: 4
-updated: 2026-12-21
+weight: 5
+updated: 2026-12-31
 ---
 # Try a component upgrade and recover
 
@@ -47,6 +47,21 @@ To try a particular stable release, substitute the version you want.
 devcapsule project run --upgrade pycharm@2026.2.4
 ```
 
+Claude Code has two vendor channels. `--upgrade claude-code` takes the
+vendor's `latest` release. To follow the slower `stable` channel, or to pick
+one release, name it.
+
+```sh
+devcapsule project run --upgrade claude-code@stable
+devcapsule project run --upgrade claude-code@2.1.358
+```
+
+DevCapsule reads the version and its SHA-256 checksum from Anthropic's
+release manifest and verifies the download against it. A release that
+DevCapsule hasn't tested is reported as not yet validated. A new release can
+change your saved model or settings, and discarding the trial doesn't undo
+that.
+
 To keep a new upgrade automatically after a successful session, use
 `devcapsule project run --upgrade pycharm --save`. This commits the **whole**
 trial. Asking for an already selected version alone leaves any trial open.
@@ -70,7 +85,7 @@ To prepare and launch in one step, use `devcapsule project run --upgrade all`.
 For a subset, repeat `--upgrade COMPONENT` on `project run`.
 
 DevCapsule can install the base, your
-current IDE and Codex. If the latest stable DevCapsule release predates
+current IDE, Codex and Claude Code. If the latest stable DevCapsule release predates
 upgrade catalogs, `all` keeps catalog-only versions and reports that choice.
 [Component freshness checks](component-freshness.md) cover additional tools.
 Trust, permission and checksum checks still apply.
@@ -162,7 +177,7 @@ devcapsule project versions preview base latest
 
 For `pycharm`, `intellij` and `rider`, supply `latest` or an exact stable
 version listed by JetBrains with an archive and checksum for your platform. For `base`, `eclipse`,
-`vscode` and `codium`, it reads the latest final DevCapsule release's
+`vscode`, `codium` and `grok-build`, it reads the latest final DevCapsule release's
 `release-manifest.json`. These pins can lag upstream announcements. For these
 catalog entries, an exact version or full base reference must match the one
 currently offered.
@@ -181,10 +196,12 @@ Selection starts or extends the checkout trial. Run it with
 
 ## Preview, then choose
 
-For Codex, preview either a specific version or npm's `latest` tag:
+For Codex or Claude Code, preview a specific version or a vendor label
+(`latest`, or `stable` for Claude Code):
 
 ```sh
 devcapsule project versions preview codex latest
+devcapsule project versions preview claude-code latest
 ```
 
 `preview` resolves the tag to an exact version and immutable artifact checksums
@@ -200,8 +217,8 @@ devcapsule project versions select PREVIEW_ID --unvalidated
 Only the advanced `select` command needs `--unvalidated` for an unverified
 combination. A direct `run --upgrade` already requests a trial. The flag acknowledges that the combination has not been verified by
 DevCapsule's embedded matrix; it never skips platform, dependency, trust, or
-checksum verification. Only Codex changes—the base image and other components
-stay pinned as they are.
+checksum verification. Only the requested component changes—the base image and
+other components stay pinned as they are.
 
 `select` downloads and verifies the artifacts and builds the environment image
 before updating your checkout selection. Running capsules keep their existing

@@ -7,9 +7,9 @@ Decision: [D-0010](../../decisions/product/d-0010-developer-owned-version-sets.m
 
 Read-only availability can precede installation support: definitions may override
 `discovery_channel()` with a `DiscoveryChannel` that implements only `check`.
-The default returns `distribution_channel()`. PyCharm, VSCodium, Claude Code,
-Antigravity CLI and PostgreSQL now use read-only vendor discovery; Codex retains
-its complete channel. Discovery-only candidates are visible in explicit checks
+The default returns `distribution_channel()`. PyCharm, VSCodium,
+Antigravity CLI and PostgreSQL use read-only vendor discovery. Codex and, from
+2026-12-31, Claude Code have a complete channel. Discovery-only candidates are visible in explicit checks
 but never offered as executable upgrade choices or preview reminders.
 
 `discovery_adapter_id()` identifies the shipped metadata contract independently
@@ -48,6 +48,22 @@ response is executed as Python, shell or npm installer code.
 - A definition with no channel overrides `channel_omission_reason()` with an
   intelligible reason. The curated-catalog test fails if both are absent. This
   friction is for contributors: old project configurations remain readable.
+
+`ClaudeChannel` (`components/claude_channel.py`) is the vendor-direct channel
+for a single-binary agent ([issue #145](https://github.com/mycodespace-ai/devcapsule/issues/145)).
+It reads a release pointer (`latest` or `stable`) and the `manifest.json` of
+one exact release over HTTPS on the fixed vendor origin. The component
+definition supplies the installer fields of the pin: delivery policy,
+acquisition authorization, license, terms and distribution. The release
+supplies only the version and the SHA-256; the channel composes the artifact
+URL from its own fixed root. A manifest with another version, without the
+platform, with an artifact other than the `claude` binary or without a
+SHA-256 refuses the selection. The channel declares no base family, because
+the artifact is one self-contained binary. `check` reports `latest` only.
+`versions check` still reads through `ClaudeDiscovery`; the definition keeps
+that override until `discovery.py` takes injected readers.
+The channel does not verify the manifest signature and does not snapshot
+component state before a trial.
 
 `NpmChannel` implements the meta-package plus exact platform-alias pattern used
 by Codex. It checks package identity, exact platform dependency, Node requirement,

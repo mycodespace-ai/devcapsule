@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Any
 
+from devcapsule.components.claude_channel import ClaudeChannel, read_release_text
 from devcapsule.components.discovery import ClaudeDiscovery
 from devcapsule.compat import CliError
 from devcapsule.components import (
@@ -17,6 +19,19 @@ from devcapsule.components import (
 from devcapsule.components.interface import StateSeedDeclaration, resolved_state_environment
 from devcapsule.container_runtime.contract import ComponentRuntimeTemplate
 
+__all__ = [
+    "CLAUDE_CODE_AUTHORIZATION",
+    "CLAUDE_CODE_BIN",
+    "CLAUDE_CODE_EXECUTABLE",
+    "CLAUDE_CODE_HOME",
+    "CLAUDE_CODE_INSTALLER",
+    "CLAUDE_CODE_PREFIX",
+    "CLAUDE_CODE_TERMS_URL",
+    "ClaudeCodeComponent",
+    "DEFINITION",
+    "runtime_template",
+]
+
 
 CLAUDE_CODE_HOME = "/home/devcapsule/.claude"
 CLAUDE_CODE_PREFIX = "/opt/claude"
@@ -24,16 +39,28 @@ CLAUDE_CODE_BIN = f"{CLAUDE_CODE_PREFIX}/bin"
 CLAUDE_CODE_EXECUTABLE = f"{CLAUDE_CODE_BIN}/claude"
 CLAUDE_CODE_AUTHORIZATION = "claude-code-download"
 CLAUDE_CODE_TERMS_URL = "https://www.anthropic.com/legal/commercial-terms"
+CLAUDE_CODE_INSTALLER: Mapping[str, str] = MappingProxyType(
+    {
+        "delivery-policy": "local-materialization",
+        "acquisition-authorization": CLAUDE_CODE_AUTHORIZATION,
+        "license": "Proprietary",
+        "terms-url": CLAUDE_CODE_TERMS_URL,
+        "distribution": "user-acquired-not-redistributed",
+    }
+)
+"""Lock fields shared by every Claude Code pin; a release document never changes them."""
 
 
 class ClaudeCodeComponent(ComponentDefinition):
     """Claude Code acquired directly from Anthropic during local materialization."""
 
-    def discovery_channel(self) -> ClaudeDiscovery:
-        return ClaudeDiscovery()
+    def distribution_channel(self) -> ClaudeChannel:
+        return ClaudeChannel(read_release_text, CLAUDE_CODE_INSTALLER)
 
-    def channel_omission_reason(self) -> str:
-        return 'A checksum-pinned distribution adapter has not been implemented.'
+    def discovery_channel(self) -> ClaudeDiscovery:
+        # Checks keep the discovery adapter that the status probes and the
+        # legacy status tests address; selection goes through the channel.
+        return ClaudeDiscovery()
 
     @property
     def id(self) -> str:

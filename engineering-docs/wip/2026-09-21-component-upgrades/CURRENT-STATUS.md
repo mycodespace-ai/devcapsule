@@ -4,9 +4,9 @@ Mnemonic: `component-upgrades`
 
 Start date: 2026-09-21
 
-State: paused 2026-10-02; the consent design is fully ruled (D-0011, D-0012, D-0013, D-0010 and R-UPGRADE-001 refinements) and the 0.2.16 consent slice is the next task; the pair moves to maintenance for the 0.2.16 bug triage; R-UPGRADE-002 follow-up retained
+State: paused 2026-12-31 for owner review of the Claude Code channel (issue #145); before that paused 2026-10-02; the consent design is fully ruled (D-0011, D-0012, D-0013, D-0010 and R-UPGRADE-001 refinements) and the 0.2.16 consent slice is the next task; the pair moves to maintenance for the 0.2.16 bug triage; R-UPGRADE-002 follow-up retained
 
-Definition read: WORKFLOW.md@89c7023c443d, WORKFLOW-LOCAL.md@39bae456ae83
+Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
 Integration target: `main`
 
@@ -101,6 +101,88 @@ Ruled the same day, recorded as
 [D-0011](../../decisions/product/d-0011-vendor-trust-once-per-workstation.md):
 vendor terms once per vendor product per user; trust bound to a verified
 channel; the workstation-level record under the launcher's config root.
+
+## Resumed 2026-12-31: Claude Code Upgrade Channel
+
+The owner found that a developer could not upgrade Claude Code on an
+installed launcher, and opened
+[issue #145](https://github.com/mycodespace-ai/devcapsule/issues/145).
+The omission dated from the first slice, which delivered Codex only. No
+decision excluded Claude Code. The owner judged that a hand edit of the lock
+is not an acceptable path for a user.
+
+Branch `ws-component-upgrades/claude-channel`, from `main` at `a1765f2f`,
+adds `ClaudeChannel` and makes it the component's distribution channel.
+`project run --upgrade claude-code` takes the vendor `latest` release.
+`claude-code@stable` and `claude-code@X.Y.Z` select the other channel or one
+release. The [channels note](../../implementation-notes/devcapsule/2026-09-21-component-distribution-channels.md)
+describes the adapter and its refusals.
+
+Evidence on `linux-amd64`, with the launcher built from the branch and a
+temporary project on the lock of `main` (Claude Code `2.1.321`):
+
+- `versions check` offered `2.1.358`. `versions preview claude-code latest`
+  showed the exact pin and "Not yet validated". `preview claude-code stable`
+  resolved `2.1.352`.
+- `project run --upgrade claude-code` downloaded and verified the binary and
+  started the session. In the capsule `claude --version` printed `2.1.358`
+  and the SHA-256 of the binary equalled the manifest value.
+- The session was then killed. Its nonzero exit discarded the trial, as
+  D-0020 specifies.
+- `versions --upgrade --all` prepared base, Claude Code and Codex together.
+  `discard-trial` restored the committed set.
+
+Judgments taken by the implementor, for the owner's review:
+
+- The default follows `latest`, as R-UPGRADE-001 states for a trial without
+  a version. `stable` is available by name only.
+- An unvalidated vendor release is installable with the disclosure that the
+  requirement already defines. No new prompt was added.
+- The channel serves Claude Code only. The general rule for the other
+  single-binary agents is still open in issue #145.
+- `ClaudeDiscovery` still serves `versions check`. The channel's own `check`
+  gives the same report. One adapter for both needs injected readers in
+  `discovery.py` and the refurbishment of the legacy file
+  `tests/test_component_status.py` (12 tests), which asserts that the
+  discovery adapter has no `select`. That is a separate slice.
+
+The same branch adds two pages at the owner's request:
+[Components and channels](../../../docs/updates/components-and-channels.md)
+for users and
+[Adding and maintaining a component](../../development/components.md) for
+contributors.
+
+Pair Review, at the owner's request. Antigravity, Gemini 4 Carbon opened
+[PR #147](https://github.com/mycodespace-ai/devcapsule/pull/147) after 27
+minutes. The implementor accepted it at `c7ad4dd2` without a round and
+merged it at `656ecda1`. The
+[brief](evidence/2026-12-31-claude-channel/review-brief.md) is committed.
+The review found two exception types that escaped `select`:
+`http.client.HTTPException` and `RecursionError` from a nested array inside
+the size limit. The implementor reproduced both on its own code. The review
+also refused versions with leading zeros, checked the feed URL, froze two
+mappings, declared `__all__` in `claude_code.py`, raised the channel to full
+branch coverage and corrected facts in three documents. The gate on the
+merged branch: 4649 passed, mypy clean, 0 convention breaches, 52 `devel`
+pages.
+
+Proposals of the review, not implemented:
+
+- Verify `manifest.json.sig` against a pinned public key. Each release has a
+  detached OpenPGP signature beside its manifest. The field
+  `manifestSignatureEnforcement` is inside the signed document, so a check
+  must not depend on it. The key and its rotation need an owner decision.
+- Refurbish `tests/test_component_status.py` and retire `ClaudeDiscovery`.
+- Add to the contributor page: state-slot paths outside `~/.config`, the
+  runtime adapters and the foreground launcher rule, the shared-domain trust
+  warning, the tools of an offline build stage, and the two places that hold
+  `linux-arm64` pins.
+
+Not done and not verified: a sign-in or a model turn on the upgraded
+version; `linux-arm64` beyond the pin that the channel computes; the
+manifest signature; a snapshot of component state before a trial. The real
+upgrade session ran before the review; after it only the unit suites and a
+live read of the feed ran.
 
 ## Planned Next Step
 
