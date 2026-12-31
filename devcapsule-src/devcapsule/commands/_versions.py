@@ -5,6 +5,7 @@ import argparse
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from devcapsule.images.usage_host import usage_inputs
 from devcapsule.commands.framework import Command, Group, HelpSection, STABLE_JSON_HELP, UsageError
 from devcapsule import trials, version_sets
 from devcapsule.runtime_configuration import CapsuleAccess
@@ -68,13 +69,16 @@ class VersionsCommand(Command):
         elif cls.name == "preview":
             version_sets.preview(start, arguments.component, arguments.version)
         elif cls.name == "select":
-            version_sets.select(start, arguments.preview, unvalidated=arguments.unvalidated, acquisitions=[tuple(pair) for pair in arguments.authorize])
+            version_sets.select(start, arguments.preview, usage=usage_inputs(), unvalidated=arguments.unvalidated,
+                                acquisitions=[tuple(pair) for pair in arguments.authorize])
         elif cls.name == "history":
             print(version_sets.history(start))
         elif cls.name == "rollback":
-            version_sets.rollback(start, arguments.identity, reacquire=arguments.reacquire, acquisitions=arguments.authorize)
+            version_sets.rollback(start, arguments.identity, usage=usage_inputs(), reacquire=arguments.reacquire,
+                                  acquisitions=arguments.authorize)
         elif cls.name == "follow-project":
-            version_sets.follow_project(start, apply=arguments.apply, acquisitions=arguments.authorize)
+            version_sets.follow_project(start, usage=usage_inputs(), apply=arguments.apply,
+                                        acquisitions=arguments.authorize)
         elif cls.name == "propose":
             print(version_sets.proposal(start, arguments.output))
         elif cls.name in {"dismiss", "defer"}:
@@ -109,7 +113,8 @@ class VersionsGroup(Group):
         start = _start(context)
         if arguments.upgrade:
             try:
-                trial = version_sets.upgrade(start, ["all"], acquisitions=[tuple(pair) for pair in arguments.authorize])
+                trial = version_sets.upgrade(start, ["all"], usage=usage_inputs(),
+                                             acquisitions=[tuple(pair) for pair in arguments.authorize])
             except OSError as exc:
                 raise CliError(f"Could not prepare upgrades. Check 'devcapsule project versions'. {exc}") from exc
             if trial:

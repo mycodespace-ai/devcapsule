@@ -54,9 +54,17 @@ Keep recovery resources when you need offline rollback.
 `devcapsule images list --include-legacy` lists managed base images,
 materialized IDE environments, and transitional images with legacy labels.
 Materialized images have tags such as `devcapsule-local-pycharm:<hash>`.
-The `LAST-USED` column shows the date on which this DevCapsule home last
-built or launched an image. A `-` means that this home has no record of
-that image.
+The `LAST-USED` column shows the UTC date when this home last prepared each
+capsule image for a build, trial or launch. On first use, the launcher also
+records existing capsule images on the Docker daemon. These start with
+their creation dates, even if another home built them. An unknown creation
+time starts at 1970-01-01. A `-` means no date is available.
+
+The launcher keeps `images/usage.toml` in the home's state directory.
+Keep its `.adoption` file with it. If the record disappears or the first
+inventory stops partway through, this file prevents another adoption.
+The launcher warns and records only images you prepare. If the launcher
+cannot understand a newer record, it leaves the file in place.
 
 Stop sessions that use an image before removing it. Replace `IMAGE_TAG` below
 with an unused tag from the listing:

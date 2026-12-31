@@ -41,6 +41,7 @@ class LocalImageRecord:
     recipe: str
     created: str
     size: str
+    full_id: str = ""
 
 
 def managed_labels(kind: str, canonical_name: str) -> tuple[tuple[str, str], ...]:
@@ -119,6 +120,7 @@ def _record(
         canonical_name=canonical,
         aliases=aliases,
         image_id=_short_image_id(image_id),
+        full_id=image_id,
         component=component,
         recipe=recipe,
         created=_created(created),
