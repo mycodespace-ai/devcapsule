@@ -146,10 +146,43 @@ Judgments taken by the implementor, for the owner's review:
   `tests/test_component_status.py` (12 tests), which asserts that the
   discovery adapter has no `select`. That is a separate slice.
 
+The same branch adds two pages at the owner's request:
+[Components and channels](../../../docs/updates/components-and-channels.md)
+for users and
+[Adding and maintaining a component](../../development/components.md) for
+contributors.
+
+Pair Review, at the owner's request. Antigravity, Gemini 4 Carbon opened
+[PR #147](https://github.com/mycodespace-ai/devcapsule/pull/147) after 27
+minutes. The implementor accepted it at `c7ad4dd2` without a round and
+merged it at `656ecda1`. The
+[brief](evidence/2026-12-31-claude-channel/review-brief.md) is committed.
+The review found two exception types that escaped `select`:
+`http.client.HTTPException` and `RecursionError` from a nested array inside
+the size limit. The implementor reproduced both on its own code. The review
+also refused versions with leading zeros, checked the feed URL, froze two
+mappings, declared `__all__` in `claude_code.py`, raised the channel to full
+branch coverage and corrected facts in three documents. The gate on the
+merged branch: 4649 passed, mypy clean, 0 convention breaches, 52 `devel`
+pages.
+
+Proposals of the review, not implemented:
+
+- Verify `manifest.json.sig` against a pinned public key. Each release has a
+  detached OpenPGP signature beside its manifest. The field
+  `manifestSignatureEnforcement` is inside the signed document, so a check
+  must not depend on it. The key and its rotation need an owner decision.
+- Refurbish `tests/test_component_status.py` and retire `ClaudeDiscovery`.
+- Add to the contributor page: state-slot paths outside `~/.config`, the
+  runtime adapters and the foreground launcher rule, the shared-domain trust
+  warning, the tools of an offline build stage, and the two places that hold
+  `linux-arm64` pins.
+
 Not done and not verified: a sign-in or a model turn on the upgraded
 version; `linux-arm64` beyond the pin that the channel computes; the
-manifest signature; a snapshot of component state before a trial; Pair
-Review, which the owner did not request for this slice.
+manifest signature; a snapshot of component state before a trial. The real
+upgrade session ran before the review; after it only the unit suites and a
+live read of the feed ran.
 
 ## Planned Next Step
 
