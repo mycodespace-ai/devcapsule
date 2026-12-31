@@ -11,12 +11,19 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from http.client import HTTPException
 import json
+from types import MappingProxyType
 from typing import Any
 
 from devcapsule.compat import CliError
 from devcapsule.components.channels import ChannelReport, ChannelSelection, ChannelVersion
-from devcapsule.components.grok_discovery import is_sha256_digest, parse_release_version, read_https_utf8
+from devcapsule.components.grok_discovery import (
+    is_https_download_url,
+    is_sha256_digest,
+    parse_release_version,
+    read_https_utf8,
+)
 
 __all__ = [
     "BINARY_NAME",
@@ -37,14 +44,19 @@ SOURCE = f"{RELEASES}/latest"
 LABELS = ("latest", "stable")
 """Moving vendor pointers a developer may name in place of an exact version."""
 
-PLATFORM_DIRECTORIES: dict[str, str] = {"linux-amd64": "linux-x64", "linux-arm64": "linux-arm64"}
+PLATFORM_DIRECTORIES: Mapping[str, str] = MappingProxyType(
+    {"linux-amd64": "linux-x64", "linux-arm64": "linux-arm64"}
+)
 BINARY_NAME = "claude"
 METADATA_LIMIT_BYTES = 64 * 1024
 USER_AGENT = "DevCapsule-update-check"
+_FEED_ERRORS = (OSError, HTTPException, RecursionError, ValueError, TypeError)
 
 
 def read_release_text(url: str) -> str:
     """Read one bounded UTF-8 document of the feed over HTTPS, staying on its origin."""
+    if not is_https_download_url(url):
+        raise ValueError("expected a clean HTTPS download URL")
     return read_https_utf8(url, headers={"User-Agent": USER_AGENT}, limit=METADATA_LIMIT_BYTES)
 
 
@@ -65,10 +77,10 @@ class ClaudeChannel:
         """Report the vendor's ``latest`` release when it is newer than ``current``."""
         directory = _directory(platform)
         try:
-            current_version, current_parts = parse_release_version(current)
+            current_version, current_parts = _exact_version(current)
             latest, latest_parts = self._pointer("latest")
             self._checksum(latest, directory)
-        except (OSError, ValueError, TypeError) as exc:
+        except _FEED_ERRORS as exc:
             raise CliError(f"Vendor discovery unavailable at {SOURCE}: {exc}") from exc
         candidates = (ChannelVersion(latest, "available", "Vendor latest channel"),) if latest_parts > current_parts else ()
         return ChannelReport(
@@ -85,15 +97,15 @@ class ClaudeChannel:
         """Return the exact pin for ``version``: ``latest``, ``stable`` or ``X.Y.Z``."""
         directory = _directory(platform)
         try:
-            exact = self._pointer(version)[0] if version in LABELS else parse_release_version(version)[0]
-        except (OSError, ValueError, TypeError) as exc:
+            exact = self._pointer(version)[0] if version in LABELS else _exact_version(version)[0]
+        except _FEED_ERRORS as exc:
             raise CliError(
                 f"Cannot establish Claude Code {version!r}: {exc}. "
                 "Use an exact X.Y.Z version, 'latest' or 'stable'."
             ) from exc
         try:
             checksum = self._checksum(exact, directory)
-        except (OSError, ValueError, TypeError) as exc:
+        except _FEED_ERRORS as exc:
             raise CliError(
                 f"Cannot read the Claude Code {exact} release manifest for {platform}: {exc}. "
                 "Current selection unchanged."
@@ -110,7 +122,7 @@ class ClaudeChannel:
         lines = self.reader(f"{RELEASES}/{label}").strip().splitlines()
         if len(lines) != 1:
             raise ValueError(f"the {label} pointer must contain one version line")
-        return parse_release_version(lines[0].strip())
+        return _exact_version(lines[0].strip())
 
     def _checksum(self, exact: str, directory: str) -> str:
         manifest = json.loads(self.reader(f"{RELEASES}/{exact}/manifest.json"))
@@ -126,6 +138,13 @@ class ClaudeChannel:
         if not is_sha256_digest(checksum):
             raise ValueError(f"the manifest has no SHA-256 checksum for {directory}")
         return checksum.lower()
+
+
+def _exact_version(value: str) -> tuple[str, tuple[int, int, int]]:
+    exact, parts = parse_release_version(value)
+    if f"{parts[0]}.{parts[1]}.{parts[2]}" != exact:
+        raise ValueError("expected a canonical X.Y.Z semantic version without leading zeros")
+    return exact, parts
 
 
 def _directory(platform: str) -> str:
