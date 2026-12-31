@@ -23,8 +23,10 @@ from devcapsule.commands.framework import Command, Group, capsule_platform_argum
 from devcapsule.compat import CliError
 from devcapsule.environment_realization import optional_local_image, realize_environment
 from devcapsule.images.metadata import LocalImageRecord, inspect_local_image, list_local_images
+from devcapsule.images.usage import last_use_dates, read_usage
+from devcapsule.images.usage_host import UsageInputs, note_image_use, usage_inputs, usage_path
 from devcapsule.materialization import ImageDetails
-from devcapsule.platforms import Platform
+from devcapsule.platforms import Platform, XdgHomes
 from devcapsule.configuration.execution import (
     fresh_resolved_project,
 )
@@ -48,7 +50,8 @@ class ImagesListCommand(Command):
         if not records:
             print("No DevCapsule images found in the local Docker image store.")
             return 0
-        _print_table(records)
+        usage = read_usage(usage_path(XdgHomes.from_environment()), lambda line: print(line, file=sys.stderr))
+        _print_table(records, last_use_dates(usage))
         return 0
 
 
@@ -126,6 +129,7 @@ class ImagesBuildCommand(Command):
             if arguments.capsule_platform is not None:
                 raise CliError("--platform applies only to base builds; an environment build is for its project's platform.")
             return _build_environment(
+                usage=usage_inputs(),
                 project=arguments.project,
                 base_override=arguments.base_override,
                 alias=arguments.alias,
@@ -200,8 +204,9 @@ class ImagesCommand(Group):
         }
 
 
-def _print_table(records: tuple[LocalImageRecord, ...]) -> None:
-    headers = ("KIND", "CANONICAL", "ALIASES", "IMAGE-ID", "COMPONENT", "RECIPE", "CREATED", "SIZE")
+def _print_table(records: tuple[LocalImageRecord, ...], last_used: Mapping[str, str]) -> None:
+    """Print one row for each image; ``-`` in LAST-USED means no date is available."""
+    headers = ("KIND", "CANONICAL", "ALIASES", "IMAGE-ID", "COMPONENT", "RECIPE", "CREATED", "LAST-USED", "SIZE")
     rows = [
         (
             record.kind,
@@ -211,6 +216,7 @@ def _print_table(records: tuple[LocalImageRecord, ...]) -> None:
             record.component,
             record.recipe,
             record.created,
+            last_used.get(record.full_id.removeprefix("sha256:"), "-"),
             record.size,
         )
         for record in records
@@ -224,11 +230,12 @@ def _print_table(records: tuple[LocalImageRecord, ...]) -> None:
 COMMAND = ImagesCommand
 
 
-def _build_environment(*, project: Path | None, base_override: str | None, alias: str | None) -> int:
+def _build_environment(*, usage: UsageInputs, project: Path | None, base_override: str | None, alias: str | None) -> int:
     selected = fresh_resolved_project(project or Path("."))
     realized = realize_environment(selected, base_override=base_override, report=print)
     locked = realized.locked
     canonical_details = realized.image
+    note_image_use(usage, canonical_details, selected, print)
     if alias is not None:
         _add_alias(canonical_details, alias)
 

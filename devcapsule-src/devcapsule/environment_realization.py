@@ -39,6 +39,11 @@ from devcapsule.runtime_command import RuntimeCommand
 
 
 @dataclass(frozen=True)
+class InspectedImage(ImageDetails):
+    """Details from this daemon. Formation labels alone do not establish that origin."""
+
+
+@dataclass(frozen=True)
 class RealizedEnvironment:
     """Verified canonical image and formation inputs selected for one run."""
 
@@ -252,6 +257,15 @@ def realize_environment(
             "fetch": fetch,
         }
     )
+    # The materializer verifies its last inspection under the formation
+    # lock. Looking up the tag again afterwards could select a different ID.
+    inspected: ImageDetails | None = None
+
+    def inspect_formation(reference: str) -> ImageDetails | None:
+        nonlocal inspected
+        inspected = inspect(reference)
+        return inspected
+
     canonical, created = materialize_environment(
         base_reference=base_reference,
         base_identity=base.identity,
@@ -259,14 +273,14 @@ def realize_environment(
         artifact=locked.artifact,
         ancillary_artifacts=locked.ancillary_artifacts,
         cache_root=selected_cache,
-        inspect_image=inspect,
+        inspect_image=inspect_formation if materialize is None else inspect,
         build=build,
         recipe_id=locked.recipe_id,
         recipe_version=locked.recipe_version,
         component_id=locked.component_id,
         **narration,
     )
-    image = require(canonical)
+    image = require(canonical) if require_image is not None or inspected is None else inspected
     deliver = warn or report
     if deliver is not None:
         for warning in warnings:
@@ -314,8 +328,8 @@ def optional_local_image(reference: str) -> ImageDetails | None:
     return required_local_image(reference)
 
 
-def image_details(reference: str, image: Any) -> ImageDetails:
-    return ImageDetails(
+def image_details(reference: str, image: Any) -> InspectedImage:
+    return InspectedImage(
         reference=reference,
         identity=str(image.id),
         labels=dict(image.config.labels or {}),

@@ -12,6 +12,7 @@ import subprocess
 import time
 from typing import Any, Callable, Mapping, Sequence
 
+from devcapsule.images.usage_host import UsageInputs, note_image_use
 from devcapsule.build_info import current_build_info
 from devcapsule.images.contract import web_console_availability
 from devcapsule.host_daemon import daemon_is_rootless
@@ -117,6 +118,7 @@ def launch_successor(
     checkout: Path,
     run_id: str,
     *,
+    usage: UsageInputs,
     runtime_plan_path: Path = RUNTIME_PLAN_PATH,
     environ: Mapping[str, str] | None = None,
     workspace_root: Path = WORKSPACE_ROOT,
@@ -167,6 +169,7 @@ def launch_successor(
             )
 
     realized = realize_environment(selected, prepare_base=require_display, warn=on_warning)
+    note_image_use(usage, realized.image, selected, on_warning)
     rootless_docker = daemon_is_rootless()
     runtime_plan = (
         project_runtime_plan(selected, realized.locked, uid=0, gid=0, user="root")

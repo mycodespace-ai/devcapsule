@@ -4,7 +4,7 @@ Mnemonic: `component-upgrades`
 
 Start date: 2026-09-21
 
-State: paused 2026-12-31 for owner review of the Claude Code channel (issue #145); before that paused 2026-10-02; the consent design is fully ruled (D-0011, D-0012, D-0013, D-0010 and R-UPGRADE-001 refinements) and the 0.2.16 consent slice is the next task; the pair moves to maintenance for the 0.2.16 bug triage; R-UPGRADE-002 follow-up retained
+State: active 2026-12-31 on the storage budget, slice 1 (the image usage record); the Claude Code channel (issue #145) merged as #146; before that paused 2026-10-02; the consent design is fully ruled (D-0011, D-0012, D-0013, D-0010 and R-UPGRADE-001 refinements) and the 0.2.16 consent slice is the next task; the pair moves to maintenance for the 0.2.16 bug triage; R-UPGRADE-002 follow-up retained
 
 Definition read: WORKFLOW.md@85b770bdd9e5, WORKFLOW-LOCAL.md@17b8af81f6b9
 
@@ -183,6 +183,80 @@ version; `linux-arm64` beyond the pin that the channel computes; the
 manifest signature; a snapshot of component state before a trial. The real
 upgrade session ran before the review; after it only the unit suites and a
 live read of the feed ran.
+
+## Resumed 2026-12-31: Storage Budget
+
+The owner asked for a limit on local storage with removal of the least
+recently used images. The
+[design note](../../design-notes/devcapsule/2026-12-31-local-storage-budget-and-image-reaping.md)
+holds the design and the owner's seven rulings of 2026-12-31. This
+workstream builds it, each slice through a Pair Review Loop with Codex,
+GPT-6.3 Astra, at the owner's request.
+
+Slice 1, branch `ws-component-upgrades/image-usage-record`,
+[PR #149](https://github.com/mycodespace-ai/devcapsule/pull/149), with
+PR149.1 merged at `60d9d1a5`:
+
+- `devcapsule/images/usage.py` holds the record and its three changes:
+  adoption, use and repair. It takes the path, the time and the list of
+  images as values. A reservation file `usage.toml.adoption` makes the
+  adoption happen once, also after a crash.
+- `devcapsule/images/usage_host.py` binds the home, the clock and the
+  Docker inventory as functions (`usage_inputs`) and records a use
+  (`note_image_use`). A failure there never stops a launch.
+- The callers record after a successful preparation: `project run`,
+  `images build --type environment`, the preparation of a trial, a
+  rollback or a followed project, and the recursive successor.
+  `--print-command` does not record.
+- Only an image that the daemon itself inspected is recorded
+  (`InspectedImage`), by its full ID, with the runtime digest.
+- `devcapsule images list` shows a LAST-USED column.
+
+Evidence on the merged branch:
+
+- 78 unit cases in the two mirror files; `usage.py` has full branch
+  coverage. 2 integration cases for `images list`.
+- `nox -s build`: 4727 passed in 105 seconds, mypy clean on 454 files, 0
+  convention breaches, 52 `devel` pages, web console 511 passed.
+- A real run with a throwaway home and project: `images build --type
+  environment` built an image, adopted the 56 capsule images of the store
+  and recorded its own with the runtime digest. A second run reused the
+  image. `images list` showed the date. The probe image, project and home
+  were removed.
+
+Pair Review, at the owner's request, with Codex, GPT-6.3 Astra (high
+effort). It opened [PR #150](https://github.com/mycodespace-ai/devcapsule/pull/150).
+The implementor accepted it at `4850ed79` without a round. The
+[brief](evidence/2026-12-31-storage-budget/review-brief-slice-1.md) is
+committed. Its main findings, each confirmed by the implementor:
+
+- The implementor's recording sat in `realize_environment`. About 40
+  legacy version-set tests reached it and listed the real Docker store,
+  4 seconds each; the gate took 7 minutes. The review moved the recording
+  to the callers.
+- Adoption could happen twice after a crash between the listing and the
+  write, and a damaged home was marked as adopted without evidence.
+- A record of another schema was moved away; a newer launcher would lose
+  its record. It now stays in place.
+- The date in `images list` was joined on 12 characters of the ID.
+
+Proposals of the review, not implemented:
+
+- Define what a home does after an interrupted adoption, if the owner
+  wants a new inventory. Today it records explicit uses only.
+- The future collector must hold its lock until the container exists. The
+  usage lock ends after the recording.
+- Test recovery of a second home on the same daemon before any automatic
+  removal.
+- Refurbish the legacy command tests before their callback interfaces
+  change.
+
+Left for later slices: records for unpacked trees and downloads; unique
+size, protection reasons and the build cache in `images list`.
+
+Not verified: two launches at the same time through the real commands (the
+review ran 8 threads against the module); a full `project run` with a
+window; `linux-arm64`.
 
 ## Planned Next Step
 

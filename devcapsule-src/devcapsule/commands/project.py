@@ -30,6 +30,7 @@ import termios
 import shlex
 from typing import TYPE_CHECKING, Any, Callable, ClassVar, Mapping, NoReturn, Sequence
 
+from devcapsule.images.usage_host import note_image_use, usage_inputs
 from devcapsule.launch.command_output import launch_progress, preparation_diagnostics
 from devcapsule.launch.session_logs import preparation_log
 from devcapsule.commands.framework import (
@@ -2516,7 +2517,7 @@ class RecursiveLaunchSuccessorCommand(Command):
 
         try:
             result = launch_successor(
-                root, arguments.run_id, runtime_plan_path=arguments.runtime_plan, on_running=report,
+                root, arguments.run_id, usage=usage_inputs(), runtime_plan_path=arguments.runtime_plan, on_running=report,
                 # Standard output carries the JSON report alone.
                 on_warning=lambda warning: print(warning, file=sys.stderr, flush=True),
             )
@@ -2677,7 +2678,7 @@ class ProjectRunCommand(Command):
         if arguments.upgrade:
             answers = [(answer.name, answer.value) for answer in _carrier_answers(arguments, families=("authorize",))
                        if answer.name not in _RUN_ONCE_AUTHORIZATIONS]
-            upgrade_id = version_sets.upgrade(root, arguments.upgrade, acquisitions=answers)
+            upgrade_id = version_sets.upgrade(root, arguments.upgrade, usage=usage_inputs(), acquisitions=answers)
         # An upgrade may have changed the selection: derive again from the record.
         if command_report is None:
             again = flags_after_upgrade(flags, prepared.host_overrides)
@@ -2771,6 +2772,7 @@ class ProjectRunCommand(Command):
                     else:
                         with launch_progress() as report:
                             realized = realize_environment(selected, report=report, prepare_base=prepare_display)
+                            note_image_use(usage_inputs(), realized.image, selected, report)
                     break
                 except NotOnThisMachine as missing:
                     launch = shlex.join(["devcapsule", "project", "--path", str(root), "run"])
