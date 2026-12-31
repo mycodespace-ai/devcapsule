@@ -193,43 +193,70 @@ holds the design and the owner's seven rulings of 2026-12-31. This
 workstream builds it, each slice through a Pair Review Loop with Codex,
 GPT-6.3 Astra, at the owner's request.
 
-Slice 1, branch `ws-component-upgrades/image-usage-record`:
+Slice 1, branch `ws-component-upgrades/image-usage-record`,
+[PR #149](https://github.com/mycodespace-ai/devcapsule/pull/149), with
+PR149.1 merged at `60d9d1a5`:
 
 - `devcapsule/images/usage.py` holds the record and its three changes:
   adoption, use and repair. It takes the path, the time and the list of
-  images as values.
-- `devcapsule/images/usage_host.py` reads the home, the clock and Docker.
-- `realize_environment` records a use when it has fetched and the daemon
-  reported the image. A lookup for `--print-command` is not a use.
+  images as values. A reservation file `usage.toml.adoption` makes the
+  adoption happen once, also after a crash.
+- `devcapsule/images/usage_host.py` binds the home, the clock and the
+  Docker inventory as functions (`usage_inputs`) and records a use
+  (`note_image_use`). A failure there never stops a launch.
+- The callers record after a successful preparation: `project run`,
+  `images build --type environment`, the preparation of a trial, a
+  rollback or a followed project, and the recursive successor.
+  `--print-command` does not record.
+- Only an image that the daemon itself inspected is recorded
+  (`InspectedImage`), by its full ID, with the runtime digest.
 - `devcapsule images list` shows a LAST-USED column.
 
-Evidence:
+Evidence on the merged branch:
 
-- 37 unit cases in `tests/unit/devcapsule/images/test_usage.py`, with full
-  statement and branch coverage of `usage.py`.
-- `nox -s build`: 4686 passed, mypy clean, 0 convention breaches.
+- 78 unit cases in the two mirror files; `usage.py` has full branch
+  coverage. 2 integration cases for `images list`.
+- `nox -s build`: 4727 passed in 105 seconds, mypy clean on 454 files, 0
+  convention breaches, 52 `devel` pages, web console 511 passed.
 - A real run with a throwaway home and project: `images build --type
-  environment` adopted the 56 capsule images of the store and recorded its
-  own image; a second run moved only the time of last use. The probe image,
-  project and home were removed.
+  environment` built an image, adopted the 56 capsule images of the store
+  and recorded its own with the runtime digest. A second run reused the
+  image. `images list` showed the date. The probe image, project and home
+  were removed.
 
-Judgments:
+Pair Review, at the owner's request, with Codex, GPT-6.3 Astra (high
+effort). It opened [PR #150](https://github.com/mycodespace-ai/devcapsule/pull/150).
+The implementor accepted it at `4850ed79` without a round. The
+[brief](evidence/2026-12-31-storage-budget/review-brief-slice-1.md) is
+committed. Its main findings, each confirmed by the implementor:
 
-- The slice is smaller than slice 1 of the note. Unpacked trees and
-  downloads are not recorded yet. `images list` does not show the unique
-  size, the reason for protection or the size of the build cache.
-- The recording is in `realize_environment` and not in the commands. The
-  legacy tests of `project run` replace that function with a stand-in that
-  has no image ID, and a legacy file cannot be edited in part.
-- The condition `require_image is None` keeps injected stand-in images out
-  of the record. It follows the pattern of the narration hooks in the same
-  function.
-- A failure to record never stops a launch. An unreadable record is set
-  aside and a new one starts as adopted, so nothing is adopted twice.
+- The implementor's recording sat in `realize_environment`. About 40
+  legacy version-set tests reached it and listed the real Docker store,
+  4 seconds each; the gate took 7 minutes. The review moved the recording
+  to the callers.
+- Adoption could happen twice after a crash between the listing and the
+  write, and a damaged home was marked as adopted without evidence.
+- A record of another schema was moved away; a newer launcher would lose
+  its record. It now stays in place.
+- The date in `images list` was joined on 12 characters of the ID.
 
-Not verified: `usage_host.py` has no unit test, because it only reads the
-host; the real run above is its evidence. No test starts two launches at
-the same time. A full `project run` with a window was not repeated.
+Proposals of the review, not implemented:
+
+- Define what a home does after an interrupted adoption, if the owner
+  wants a new inventory. Today it records explicit uses only.
+- The future collector must hold its lock until the container exists. The
+  usage lock ends after the recording.
+- Test recovery of a second home on the same daemon before any automatic
+  removal.
+- Refurbish the legacy command tests before their callback interfaces
+  change.
+
+Left for later slices: records for unpacked trees and downloads; unique
+size, protection reasons and the build cache in `images list`.
+
+Not verified: two launches at the same time through the real commands (the
+review ran 8 threads against the module); a full `project run` with a
+window; `linux-arm64`.
 
 ## Planned Next Step
 
