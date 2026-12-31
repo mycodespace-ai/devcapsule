@@ -177,7 +177,7 @@ devcapsule project versions preview base latest
 
 For `pycharm`, `intellij` and `rider`, supply `latest` or an exact stable
 version listed by JetBrains with an archive and checksum for your platform. For `base`, `eclipse`,
-`vscode` and `codium`, it reads the latest final DevCapsule release's
+`vscode`, `codium` and `grok-build`, it reads the latest final DevCapsule release's
 `release-manifest.json`. These pins can lag upstream announcements. For these
 catalog entries, an exact version or full base reference must match the one
 currently offered.
@@ -196,10 +196,12 @@ Selection starts or extends the checkout trial. Run it with
 
 ## Preview, then choose
 
-For Codex, preview either a specific version or npm's `latest` tag:
+For Codex or Claude Code, preview a specific version or a vendor label
+(`latest`, or `stable` for Claude Code):
 
 ```sh
 devcapsule project versions preview codex latest
+devcapsule project versions preview claude-code latest
 ```
 
 `preview` resolves the tag to an exact version and immutable artifact checksums
@@ -215,8 +217,8 @@ devcapsule project versions select PREVIEW_ID --unvalidated
 Only the advanced `select` command needs `--unvalidated` for an unverified
 combination. A direct `run --upgrade` already requests a trial. The flag acknowledges that the combination has not been verified by
 DevCapsule's embedded matrix; it never skips platform, dependency, trust, or
-checksum verification. Only Codex changes—the base image and other components
-stay pinned as they are.
+checksum verification. Only the requested component changes—the base image and
+other components stay pinned as they are.
 
 `select` downloads and verifies the artifacts and builds the environment image
 before updating your checkout selection. Running capsules keep their existing

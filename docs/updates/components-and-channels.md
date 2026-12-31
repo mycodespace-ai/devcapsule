@@ -55,7 +55,7 @@ It checks every download against a published checksum before it uses it.
 
 | Software | Comes from | Check for newer | Upgrade on your checkout |
 |---|---|---|---|
-| The base image, with Python, Node.js, Java, the Docker CLI and the PostgreSQL client | DevCapsule's published base images | When you ask for an upgrade | Yes, as `base` |
+| The base image, with Python, Node.js, Java, Maven, the Docker CLI and the PostgreSQL client | DevCapsule's published base images | When you ask for an upgrade | Yes, as `base` |
 | PyCharm, IntelliJ IDEA, Rider | JetBrains | Yes | Yes, for the IDE you use |
 | Visual Studio Code, VSCodium, Eclipse, Grok Build | Their vendors | Yes | Yes, for the IDE you use, to the version that the latest DevCapsule release publishes for it |
 | Codex | The npm registry | Yes | Yes |
@@ -103,5 +103,5 @@ Some of these tools can update themselves. DevCapsule turns that updater off
 for Claude Code and Grok. The software in a capsule is part of an image that
 DevCapsule builds from the lock file. A version that a tool installs by
 itself is not recorded in any lock file, so your checkout and your
-teammates' checkouts can no longer be compared. Use `--upgrade` to move to a
-newer version.
+teammates' checkouts can no longer be compared. Use `--upgrade` where the table
+above allows it, or update the project lock.

@@ -72,11 +72,12 @@ as a checklist. `git show --stat b0044d17` shows the full change.
 | Catalog | `devcapsule/components/catalog.py` | The entry in `COMPONENTS`, and in `INTERACTIVE_SURFACES` for an IDE |
 | Matrix | `devcapsule/resolution_matrix.py` | The capability, the pins, the verified edge, the `linux-arm64` branch; advance `_MATRIX_VERSION` |
 | Profiles | `devcapsule/profiles.py` | The one-line description of a new capability |
+| IDE only | `devcapsule/materialization.py` | A `SURFACE_MATERIALIZATIONS` entry for unpacking and probing the IDE tree |
 | IDE only | `devcapsule/commands/project.py`, `configuration/operations.py`, `configuration/storage.py` | The capability name in the help and error texts that list the IDEs |
 | IDE only | `tests/e2e/ide_session.py` | An `IdeSurface` entry, so that `nox -s ide-smoke` can launch it |
 | Status service | `component-status/policy-v1.json` | The component, platform and version that the scheduled probe watches |
-| Golden locks | `tests/resources/golden_locks/` | Regenerate with `scripts/regenerate-golden-locks.py`; add a lock that selects the component; update the README table |
-| Live capsule | `tests/integration/test_all_components_instantiation.py` | The capability, its approval and one command that proves the tool runs |
+| Golden locks | `tests/integration/test_resolution_matrix.py`, `tests/resources/golden_locks/` | Add a need in `GOLDEN_NEEDS` and a resolution test; regenerate with `scripts/regenerate-golden-locks.py`; update the README table |
+| Integration and live capsule | `tests/integration/test_<name>*.py`, `tests/integration/test_all_components_instantiation.py` | Offline recipe or archive checks; the capability, its approval and one command that proves the tool runs |
 | Unit tests | `tests/unit/devcapsule/components/test_<name>*.py` | One file for each new module; see [Unit tests](unit-tests.md) |
 | User docs | `docs/` | See [User documentation](#user-documentation) |
 | Records | `engineering-docs/implementation-notes/devcapsule/`, `index.md` | The implementation note and its index line |
@@ -92,7 +93,10 @@ as a checklist. `git show --stat b0044d17` shows the full change.
   URL. Refuse a URL that is not HTTPS and a digest that is not a SHA-256.
   `LockedArtifactDeclaration` documents the artifact formats: a single
   file, one member of a tar archive, a directory from a tar or zip archive,
-  a Debian package, a Python wheel and an npm package.
+  a Debian package, a Python wheel and an npm package. An IDE validates its
+  lock table here and returns `()` for its main archive, which
+  `SURFACE_MATERIALIZATIONS` unpacks; return declarations only for extra
+  pinned native packages.
 - **`build_recipe(version, platform)`.** Optional. Trusted commands that run
   offline in the component's own build stage. Only the exported paths enter
   the image.
@@ -153,8 +157,8 @@ newer version by itself?" in one of three ways.
 | Answer | What you implement | What the user gets |
 |---|---|---|
 | Check only | `discovery_channel()` returns an adapter with `check`; `channel_omission_reason()` states why installation is absent | `versions check` reports a newer release; the upgrade waits for a project lock change or a DevCapsule release |
-| Vendor-direct | `distribution_channel()` returns an adapter with `check` and `select` | `project run --upgrade <name>` installs a vendor release with no project work |
-| Release catalog | Nothing in the definition; `upgrade_catalog.py` reads the pin that a DevCapsule release publishes | The same command installs the version of the latest release. Today this path serves the base and the IDEs only |
+| Vendor-direct | `distribution_channel()` returns an adapter with `check` and `select` (`discovery_channel()` defaults to it) | `project run --upgrade <name>` installs a vendor release with no project work |
+| IDE or base catalog | An IDE still implements `discovery_channel()` and `channel_omission_reason()`; `upgrade_catalog.py` builds the pin from JetBrains' feed (`pycharm`, `intellij`, `rider`) or from the latest DevCapsule `release-manifest.json` (`base` and the other IDEs) | `project run --upgrade <name>` installs a fresh JetBrains release, or the version that the latest DevCapsule release publishes |
 
 A catalog test fails when a component has neither a distribution channel
 nor an omission reason. Write a reason that is true of the vendor or of the
@@ -195,7 +199,8 @@ the same change:
 - `docs/configuration/software-approvals.md` when the component needs a
   vendor approval.
 - `docs/working-with-ai/choose-an-agent.md` and `sign-in-and-defaults.md`
-  for an agent; `docs/everyday-development/ides-and-terminals.md` for an IDE.
+  for an agent; `docs/everyday-development/ides-and-terminals.md` and
+  `docs/reference/cli.md` for an IDE.
 - `docs/sessions/what-persists.md` when the component keeps state the user
   should know about.
 - `docs/updates/component-freshness.md` for the feed the adapter reads, and
